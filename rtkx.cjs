@@ -16,6 +16,9 @@ rtkx mcp-call CATALOG NAME ARGS_JSON --execute -- ABSOLUTE_EXECUTABLE [ARG ...]
 rtkx mcp-call-compact ...              explicit call with reversible result encoding
 rtkx mcp-batch CATALOG PLAN_JSON --execute -- ABSOLUTE_EXECUTABLE [ARG ...]
 rtkx mcp-batch-compact ...             one session, ordered NDJSON results
+rtkx routes-find MANIFEST [QUERY] [LIMIT] [OFFSET]
+rtkx routes-schema MANIFEST SERVER NAME [FINGERPRINT]
+rtkx mcp-route MANIFEST PLAN_JSON --execute | mcp-route-compact ...
 rtkx tools-find FILE [QUERY] [LIMIT] [OFFSET]  discover exported MCP definitions
 rtkx tools-schema FILE NAME [FINGERPRINT]    exact parsed definition
 rtkx result-compact FILE | result-expand FILE   reversible text-only MCP result
@@ -122,6 +125,12 @@ function preview(data,query,budget) {
 function run([cmd,file,arg,opt,...extra]) {
   if(cmd==='--version') return require('./package.json').version+'\n'
   if(!cmd || cmd==='--help') return help+'\n'
+  if(cmd==='routes-find'||cmd==='routes-schema'){
+    check(file && extra.length<=1 && (cmd==='routes-find'||(arg&&opt)))
+    const {loadRoutes,findRoutes,routeSchema}=require('./mcp-router.cjs')
+    const routes=loadRoutes(file)
+    return JSON.stringify(cmd==='routes-find'?findRoutes(routes,arg??'',opt===undefined?8:Number(opt),extra.length?Number(extra[0]):0):routeSchema(routes,arg,opt,extra[0]))+'\n'
+  }
   if(cmd==='result-compact'||cmd==='result-expand'){
     check(file && arg===undefined && opt===undefined && !extra.length)
     check(fs.statSync(file).size<=131072,'Result: up to 128 KiB')
@@ -262,7 +271,11 @@ async function inspect([cmd,file,arg,opt]){
 }
 if(require.main===module && ['auto','graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
   inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(e.message);process.exitCode=1})
- } else if(require.main===module && ['mcp-batch','mcp-batch-compact'].includes(process.argv[2])) {
+} else if(require.main===module && ['mcp-route','mcp-route-compact'].includes(process.argv[2])) {
+  require('./mcp-router.cjs').routedBatch(process.argv.slice(3),{compact:process.argv[2]==='mcp-route-compact'}).then(summary=>{
+    if(summary.status!=='complete')process.exitCode=1
+  }).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && ['mcp-batch','mcp-batch-compact'].includes(process.argv[2])) {
   require('./mcp-batch.cjs').batch(process.argv.slice(3),{compact:process.argv[2]==='mcp-batch-compact'}).then(summary=>{
     if(summary.status!=='complete')process.exitCode=1
   }).catch(e=>{console.error(e.message);process.exitCode=1})

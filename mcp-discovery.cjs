@@ -29,17 +29,21 @@ async function collectTools(list,{maxPages=MAX_PAGES}={}){
   }
   throw Error('Catalog exceeds page cap; no partial export produced')
 }
-async function withServer(args,operation){
+function validateLaunch(args){
   if(args[0]!=='--'||!args[1]||!path.isAbsolute(args[1])||args.length>66||
     args.slice(1).some(a=>typeof a!=='string'||a.length>8192||a.includes('\0')))
     throw Error('Expected -- ABSOLUTE_EXECUTABLE [ARG ...]')
   const command=fs.realpathSync(args[1])
   if(!fs.statSync(command).isFile())throw Error('Expected executable file')
   if(process.platform==='win32'&&!/\.exe$/i.test(command))throw Error('Use a trusted .exe, not a shell script')
+  return {command,args:args.slice(2)}
+}
+async function withServer(args,operation){
+  const launch=validateLaunch(args)
   const {Client}=require('@modelcontextprotocol/sdk/client/index.js')
   const {StdioClientTransport}=require('@modelcontextprotocol/sdk/client/stdio.js')
   const client=new Client({name:'rtkx-discovery',version:require('./package.json').version})
-  const transport=new StdioClientTransport({command,args:args.slice(2),stderr:'inherit'})
+  const transport=new StdioClientTransport({...launch,stderr:'inherit'})
   let timer
   const controller=new AbortController(),signal=controller.signal
   try{
@@ -63,4 +67,4 @@ async function withServer(args,operation){
   }
 }
 async function discover(args){return withServer(args,(_client,list)=>list())}
-module.exports={collectTools,discover,withServer}
+module.exports={collectTools,discover,withServer,validateLaunch}

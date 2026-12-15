@@ -83,6 +83,12 @@ Crie um plano JSON com 1 a 8 operações explícitas, por exemplo `[{"name":"rtk
 
 Cada resposta é emitida imediatamente como uma linha JSON com index, name, representation e result. A última linha summary informa se o lote terminou ou parou por erro da ferramenta (código de saída não zero). Se houver falha de protocolo, alteração de schema ou timeout, as linhas já emitidas continuam válidas e o diagnóstico sai em stderr; a ausência de summary completo significa que o lote não concluiu normalmente. Uma operação enviada pode ter efeitos mesmo após timeout. O prazo global continua 30 s, sem contar o encerramento; o sinal de abort impede novas chamadas após o prazo. O tamanho das respostas depende do servidor; o codec só transforma respostas compatíveis até 128 KiB. Não é sandbox, não mantém conexão entre processos CLI e ainda não intermedeia múltiplos servidores simultaneamente.
 
+### Roteamento entre servidores MCP (experimental)
+
+Crie um manifesto local explícito com até quatro servidores, por exemplo `{"servers":[{"id":"blender","catalog":"blender-tools.json","launch":["/caminho/absoluto/node","/caminho/servidor.js"]}]}`. Os catálogos são exportados e revisados previamente; caminhos relativos são resolvidos a partir do manifesto. Use `rtkx routes-find manifest.json inspect` para descobrir ferramentas em todos os catálogos, sem iniciar processos. Cada resultado identifica servidor e nome, e a fonte informa fingerprint e se há páginas ausentes. `rtkx routes-schema manifest.json blender NOME FINGERPRINT` recupera a definição integral. Nomes iguais em servidores diferentes não são misturados.
+
+Para executar, prepare um plano explícito de até oito ações como `[{"server":"blender","name":"NOME","arguments":{}}]`. Revise todo o manifesto (incluindo binários e argumentos), catálogos e plano. `rtkx mcp-route manifest.json plan.json --execute` executa na ordem indicada, reaproveitando a sessão apenas enquanto as ações consecutivas pertencem ao mesmo servidor. `mcp-route-compact` opta pelo codec. Valida toda a configuração usada antes de iniciar, confere a definição atual de cada ferramenta e emite NDJSON com alias e índice. Erro interrompe todo o restante; não há fallback, retry, execução paralela ou descoberta automática de ações. O prazo é de 30 s por bloco consecutivo, não para o plano inteiro; encerramento pode adicionar tempo. Não é sandbox nem um proxy transparente. Não publique manifestos privados ou inclua credenciais em argumentos.
+
 ## O que você pode perguntar
 
 | Pedido | Como o RTKX Plus responde |

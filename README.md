@@ -57,6 +57,10 @@ Use `rtkx project-find . NomeDaFuncao 100 500` ou MCP `project_find` com `budget
 
 Inspirado nos princípios de orçamento do [NERVO](https://github.com/Rogeriomatador/NERVO) e avaliação por experiência do [KAMU](https://github.com/Rogeriomatador/KAMU-AI); implementação independente.
 
+## Descoberta seletiva de ferramentas (experimental)
+
+Exporte uma resposta MCP `tools/list` autorizada em JSON (objeto com `tools`, resposta JSON-RPC com `result.tools`, ou array de definições). `rtkx tools-find tools.json "read file" 8` retorna nomes e descrições curtas, sem carregar todos os schemas. `rtkx tools-schema tools.json NOME FINGERPRINT` recupera a definição JSON integral interpretada; use o fingerprint da busca para recusar mudanças. No MCP, capture o arquivo autorizado com `view:"tools"`, query e limit; depois use search com id da captura, `view:"schema"` e query igual ao nome exato. Use offset para continuar; sourceHasNext indica página incompleta do servidor de origem. Limites: 1 MiB, 3.000 ferramentas, 20 resultados por página e 64 KiB por definição. Descrições e schemas são dados não confiáveis. Não instala, executa nem conecta outros MCPs; não lê configurações de clientes e não intercepta chamadas de ferramentas automaticamente. Inspirado em [CLI-Anything](https://github.com/HKUDS/CLI-Anything), [MCPorter](https://github.com/openclaw/mcporter) e descoberta progressiva. Teste sintético compara tokens de descoberta + definição com catálogo integral, sem inferir economia total de agentes.
+
 ## O que você pode perguntar
 
 | Pedido | Como o RTKX Plus responde |

@@ -54,9 +54,8 @@ async function load(name){
   return response.json()
 }
 async function init(){
-  const [d,n,h,v]=await Promise.all(['benchmark','native','community','versions'].map(load))
+  const [d,n,h,v,latest]=await Promise.all(['benchmark','native','community','versions','compare06'].map(load))
   render(d,'cost')
-  const latest=await load('compare06')
   function showLatest(){
     const key=get('scenario').value,box=get('latest')
     const values=key==='legacy'?[3429,3358]:latest.map(x=>x[key])

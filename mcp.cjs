@@ -65,6 +65,7 @@ async function serve(args) {
     tool('feedback','Vote only on user request.',{id:str,row:num,query:str,vote:{type:'integer',enum:[-1,1]}},['id','row','query','vote']),
     tool('forget','Evict snapshot.',{id:str},['id'])
   ]
+  if(root) tools.push(tool('project_find','Find a case-sensitive literal across allowed project files. Returns file, line, preview and scan limits. Verify with capture.',{query:str,limit:num},['query']))
   if(files.size||root) tools.push(tool('capture',(root?'file: path in root or f-ID. No file: list (query=glob/substring).':'file: f-ID. No file: list IDs.')+' Keeps 12 snapshots.',{file:str,...filter}))
   if(studio) tools.push(tool('studio','Official Studio MCP. First list_roblox_studios. params: studio_id + search_game_tree {datamodel_type Edit|Client|Server, path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path}.',{source:{type:'string',enum:sources},params:{type:'object'},...filter},['source']))
   function listing() {
@@ -153,6 +154,7 @@ async function serve(args) {
           return out
         }
         case 'guide':return reply(guide(a.query,a.limit))
+        case 'project_find':return reply(JSON.stringify(require('./project-search.cjs').projectFind(root,a.query,a.limit)))
         case 'capture': {
           if(!a.file) {
             const ids=JSON.stringify([...files].map(([id,f])=>[id,path.basename(f)]))

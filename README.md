@@ -43,6 +43,10 @@ Abra uma nova sessão no cliente configurado e diga **“Conecte ao RTKX Plus”
 
 O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O servidor anuncia suas instruções ao cliente e oferece o prompt `connect-rtkx`. A IA decide quando chamar a ferramenta. Outros servidores e chats remotos não passam automaticamente pelo RTKX Plus.
 
+## Busca literal no projeto (experimental)
+
+`rtkx project-find . NomeDaFuncao 20` procura o texto exato em arquivos autorizados, sem abrir cada fonte no contexto. No MCP com `--root`, use `project_find` (modo compacto: `rtkx` com `op:"project_find"`, `query:"NomeDaFuncao"` e `limit:20`). Retorna caminhos relativos, linhas e prévias; confirme o trecho atual via `capture` antes de editar. Sem índice persistente ou execução de comandos. Limites: 1.000 arquivos, 20.000 entradas, 32 MiB lidos, 100 resultados; arquivos binários, grandes ou ilegíveis são omitidos e `complete:false` sinaliza busca incompleta. A busca é sensível a maiúsculas, exclui caminhos bloqueados e não segue links simbólicos encontrados na caminhada. Nenhum percentual de economia foi medido para esta função.
+
 ## O que você pode perguntar
 
 | Pedido | Como o RTKX Plus responde |

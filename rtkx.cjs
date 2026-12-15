@@ -10,6 +10,7 @@ rtkx map FILE...               compact outline, 600 bytes per file plus path
 rtkx show FILE N:M[,N:M] [HASH]  exact ranges, inclusive
 rtkx full FILE [HASH]          original bytes
 rtkx ls [DIR] [BYTES] | rtkx wc FILE...
+rtkx project-find DIR TEXT [LIMIT]  bounded case-sensitive cross-file search
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [DIR]  (default ~/.claude/skills/rtkx)
@@ -112,6 +113,10 @@ function preview(data,query,budget) {
 function run([cmd,file,arg,opt,...extra]) {
   if(cmd==='--version') return require('./package.json').version+'\n'
   if(!cmd || cmd==='--help') return help+'\n'
+  if(cmd==='project-find') {
+    check(file && arg!==undefined && !extra.length)
+    return JSON.stringify(require('./project-search.cjs').projectFind(require('./workspace.cjs').workspace(file),arg,opt===undefined?20:Number(opt)))+'\n'
+  }
   if(cmd==='guide') return require('./guide.cjs').guide([file,arg,opt,...extra].filter(Boolean).join(' '))+'\n'
   if(cmd==='forget-profile' && file && !arg) {
     const mem=require('./memory.cjs').memory(file)

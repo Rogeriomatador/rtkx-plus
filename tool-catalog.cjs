@@ -52,4 +52,4 @@ function toolSchema(raw,name,fingerprint){
   if(Buffer.byteLength(JSON.stringify(result))>MAX_SCHEMA)throw Error('Definition exceeds 64 KiB; inspect original JSON')
   return result
 }
-module.exports={findTools,toolSchema}
+module.exports={catalog,findTools,toolSchema}

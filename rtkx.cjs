@@ -11,6 +11,7 @@ rtkx show FILE N:M[,N:M] [HASH]  exact ranges, inclusive
 rtkx full FILE [HASH]          original bytes
 rtkx ls [DIR] [BYTES] | rtkx wc FILE...
 rtkx project-find DIR TEXT [LIMIT] [TOKENS] [OFFSET]  bounded literal search
+rtkx mcp-discover -- ABSOLUTE_EXECUTABLE [ARG ...]  export trusted local MCP tools/list
 rtkx tools-find FILE [QUERY] [LIMIT] [OFFSET]  discover exported MCP definitions
 rtkx tools-schema FILE NAME [FINGERPRINT]    exact parsed definition
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
@@ -249,6 +250,8 @@ async function inspect([cmd,file,arg,opt]){
 }
 if(require.main===module && ['auto','graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
   inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='mcp-discover') {
+  require('./mcp-discovery.cjs').discover(process.argv.slice(3)).then(result=>console.log(JSON.stringify(result))).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='community-bench') {
   try {require('./community-bench.cjs').command(process.argv.slice(3))}
   catch(e){console.error(e.message);process.exitCode=1}

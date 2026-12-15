@@ -41,6 +41,7 @@ async function serve(args) {
   }
   const memory=profile?require('./memory.cjs').memory(profile):null
   const ctx=new Context(memory)
+  const searchCache=root?require('./search-cache.cjs').createSearchCache():null
   const stats={calls:0,captures:0,sourceBytes:0,replyBytes:0}
   const count=text=>meter.encode(text,[],[]).length
   if(meter) Object.assign(stats,{encoding:'o200k_base',sourceTokens:0,requestTokens:0,replyTokens:0,operations:{}})
@@ -98,6 +99,7 @@ async function serve(args) {
   const upstream=()=>connecting??=connect().catch(e=>{connecting=undefined;throw e})
   function usage() {
     const out={...stats}
+    if(searchCache)out.searchCache=searchCache.stats()
     out.savedBytes=Math.max(0,stats.sourceBytes-stats.replyBytes)
     if(meter)out.savedTokens=Math.max(0,stats.sourceTokens-stats.replyTokens-stats.requestTokens)
     if(memory){
@@ -155,7 +157,12 @@ async function serve(args) {
         }
         case 'guide':return reply(guide(a.query,a.limit))
         case 'project_find': {
-          const result=require('./project-search.cjs').projectFind(root,a.query,a.limit,a.offset)
+          const before=searchCache.stats()
+          const result=require('./project-search.cjs').projectFind(root,a.query,a.limit,a.offset,searchCache)
+          const after=searchCache.stats()
+          ledger.searchCacheHits=after.hits-before.hits
+          ledger.searchCacheMisses=after.misses-before.misses
+          ledger.searchCacheEvictions=after.evictions-before.evictions
           if(a.budgetTokens===undefined)return reply(JSON.stringify(result))
           const fitted=require('./context-governor.cjs').fitSearch(result,a.budgetTokens)
           ledger[fitted.format==='by_file'?'searchGrouped':'searchHits']=1
@@ -240,7 +247,7 @@ async function serve(args) {
     try{memory?.record(ledger)}catch{}
     return result
   })
-  server.onclose=()=>{memory?.close();client?.close()}
+  server.onclose=()=>{searchCache?.clear();memory?.close();client?.close()}
   await server.connect(new StdioServerTransport())
 }
 module.exports={serve}

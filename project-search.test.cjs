@@ -52,3 +52,18 @@ test('CLI entry uses the same bounded search',t=>{
   const {run}=require('./rtkx.cjs')
   assert.equal(JSON.parse(run(['project-find',root,'needle','1'])).hits[0].file,'a')
 })
+
+test('offset pagination recovers all hits on an unchanged tree',t=>{
+  const {write,ws}=fixture(t)
+  write('a','needle\nx\nneedle\nneedle')
+  write('sub/b','needle\nneedle')
+  const a=projectFind(ws,'needle',2)
+  const b=projectFind(ws,'needle',2,a.nextOffset)
+  const c=projectFind(ws,'needle',2,b.nextOffset)
+  assert.equal(a.nextOffset,2)
+  assert.equal(b.nextOffset,4)
+  assert.equal(c.nextOffset,undefined)
+  assert.equal(c.complete,true)
+  assert.deepEqual([...a.hits,...b.hits,...c.hits],projectFind(ws,'needle',100).hits)
+  for(const n of [-1,1.2,1000001])assert.throws(()=>projectFind(ws,'needle',2,n),/Offset/)
+})

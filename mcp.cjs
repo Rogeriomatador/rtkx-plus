@@ -65,7 +65,7 @@ async function serve(args) {
     tool('feedback','Vote only on user request.',{id:str,row:num,query:str,vote:{type:'integer',enum:[-1,1]}},['id','row','query','vote']),
     tool('forget','Evict snapshot.',{id:str},['id'])
   ]
-  if(root) tools.push(tool('project_find','Literal project search. Optional budgetTokens caps reply; by_file groups [path, [line,preview] rows].',{query:str,limit:num,budgetTokens:num},['query']))
+  if(root) tools.push(tool('project_find','Literal project search. Optional budgetTokens caps reply; by_file groups [path, [line,preview] rows].',{query:str,limit:num,budgetTokens:num,offset:num},['query']))
   if(files.size||root) tools.push(tool('capture',(root?'file: path in root or f-ID. No file: list (query=glob/substring).':'file: f-ID. No file: list IDs.')+' Keeps 12 snapshots.',{file:str,...filter}))
   if(studio) tools.push(tool('studio','Official Studio MCP. First list_roblox_studios. params: studio_id + search_game_tree {datamodel_type Edit|Client|Server, path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path}.',{source:{type:'string',enum:sources},params:{type:'object'},...filter},['source']))
   function listing() {
@@ -155,12 +155,14 @@ async function serve(args) {
         }
         case 'guide':return reply(guide(a.query,a.limit))
         case 'project_find': {
-          const result=require('./project-search.cjs').projectFind(root,a.query,a.limit)
+          const result=require('./project-search.cjs').projectFind(root,a.query,a.limit,a.offset)
           if(a.budgetTokens===undefined)return reply(JSON.stringify(result))
           const fitted=require('./context-governor.cjs').fitSearch(result,a.budgetTokens)
           ledger[fitted.format==='by_file'?'searchGrouped':'searchHits']=1
           ledger.searchBudgetOmitted=fitted.omitted
           ledger.searchBudgetReplyTokens=fitted.tokens
+          ledger.searchFormatBaselineTokens=fitted.baselineTokens
+          ledger.searchFormatSavedTokens=fitted.savedFormatTokens
           return reply(fitted.text)
         }
         case 'capture': {

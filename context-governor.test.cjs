@@ -54,3 +54,33 @@ test('CLI and MCP use the same measured governor',async t=>{
   const invalid=await client.callTool({name:'rtkx',arguments:{op:'project_find',query:'needle',budgetTokens:1}})
   assert.ok(invalid.isError)
 })
+
+test('budget continuation advances by returned hits, not pre-budget page size',()=>{
+  const result={...make(hits,false),offset:10,nextOffset:40}
+  const r=fitSearch(result,200),page=JSON.parse(r.text)
+  const restored=unpackSearch(page)
+  assert.ok(restored.length>0&&restored.length<hits.length)
+  assert.equal(page.nextOffset,10+restored.length)
+  assert.equal(r.savedFormatTokens,r.baselineTokens-r.tokens)
+  assert.ok(r.savedFormatTokens>=0)
+  const full=JSON.parse(fitSearch(result,32768).text)
+  assert.equal(full.nextOffset,40)
+})
+test('zero retained hits never produce a non-advancing continuation',()=>{
+  const result={...make(hits),offset:10}
+  const r=fitSearch(result,64,s=>unpackSearch(JSON.parse(s)).length?65:60)
+  const page=JSON.parse(r.text)
+  assert.equal(page.nextOffset,undefined)
+  assert.equal(page.omittedByBudget,hits.length)
+  assert.match(page.reason,/increase budget/)
+})
+test('CLI can resume with a positional offset',t=>{
+  const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-page-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  fs.writeFileSync(path.join(root,'a.js'),'needle\nneedle\nneedle')
+  const {run}=require('./rtkx.cjs')
+  const first=JSON.parse(run(['project-find',root,'needle','1','500']))
+  const next=JSON.parse(run(['project-find',root,'needle','1','500',String(first.nextOffset)]))
+  assert.equal(unpackSearch(next)[0].line,2)
+})

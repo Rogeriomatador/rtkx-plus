@@ -22,23 +22,31 @@ function fitSearch(result,budget,count=tokenCount){
     const prefix=hits.slice(0,n)
     const omitted=hits.length-n
     const meta={...scan,complete:scan.complete&&!omitted,omittedByBudget:omitted}
-    if(omitted)meta.reason=scan.reason?scan.reason+'; reply token budget':'reply token budget'
+    if(omitted){
+      meta.reason=scan.reason?scan.reason+'; reply token budget':'reply token budget'
+      if(Number.isInteger(scan.offset)){
+        delete meta.nextOffset
+        if(n>0&&scan.offset+n<=1000000)meta.nextOffset=scan.offset+n
+        else meta.reason+='; increase budget or narrow query'
+      }
+    }
     const groups=[]
     for(const hit of prefix){
       if(groups.at(-1)?.[0]!==hit.file)groups.push([hit.file,[]])
       groups.at(-1)[1].push([hit.line,hit.preview])
     }
     const candidates=[{...meta,hits:prefix},{...meta,format:'by_file',groups}]
-    let best
+    let best,baselineTokens
     for(const page of candidates){
       const text=JSON.stringify(page)
       if(!isDeepStrictEqual(unpackSearch(JSON.parse(text)),prefix))continue
       const tokens=count(text)
       if(!Number.isSafeInteger(tokens)||tokens<0)throw Error('Invalid token count')
+      if(!page.format)baselineTokens=tokens
       if(tokens<=budget&&(!best||tokens<best.tokens))
         best={text,tokens,format:page.format??'hits',omitted}
     }
-    if(best)return best
+    if(best)return {...best,baselineTokens,savedFormatTokens:baselineTokens-best.tokens}
   }
   throw Error('Budget too small for scan metadata; increase budgetTokens')
 }

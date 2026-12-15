@@ -10,7 +10,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test.cjs context.test.cjs next.test.cjs evidence.test.cjs v05.test.cjs v06.test.cjs project-search.test.cjs context-governor.test.cjs",
+    "test": "node --test test.cjs context.test.cjs next.test.cjs evidence.test.cjs v05.test.cjs v06.test.cjs project-search.test.cjs context-governor.test.cjs community-bench.test.cjs",
     "bench": "node bench.cjs"
   },
   "dependencies": {

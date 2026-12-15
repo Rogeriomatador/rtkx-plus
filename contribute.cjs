@@ -26,9 +26,12 @@ function contribute([file,flag,...rest]){
   if(!file||(flag&&flag!=='--submit')||rest.length||fs.statSync(file).size>16384)throw Error('Use rtkx contribute CARD.json [--submit]')
   const [title,body]=proposal(JSON.parse(fs.readFileSync(file,'utf8')))
   if(!flag)return console.log(title+'\n'+body+'\n\nPrévia local. Revise os dados antes de publicar com --submit.')
+  publishIssue(title,body)
+}
+function publishIssue(title,body){
   const r=spawnSync('gh',['issue','create','--repo','Rogeriomatador/rtkx-plus','--title',title,'--body-file','-'],
     {input:body,stdio:['pipe','inherit','inherit'],shell:false,windowsHide:true})
   if(r.error)throw r.error
   if(r.status!==0)throw Error('GitHub CLI failed')
 }
-module.exports={contribute,validate,proposal}
+module.exports={contribute,validate,proposal,publishIssue}

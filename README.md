@@ -87,6 +87,6 @@ Em quatro perguntas específicas, a leitura seletiva consumiu **97,2% menos** qu
 
 [**Uso o RTKX Plus · registrar com 👍**](https://github.com/Rogeriomatador/rtkx-plus/issues/1)　·　[Propor um guia](COMMUNITY.md)　·　[Pessoas que contribuíram](docs/contributors.md)
 
-A atualização diária usa dados públicos do GitHub. As instalações não enviam estatísticas. Gere uma prévia de proposta com `rtkx contribute ficha.json`. A opção `--submit` cria uma issue pública, sujeita a revisão antes de entrar na biblioteca.
+A atualização diária usa dados públicos do GitHub. `rtkx community-bench` executa quatro amostras sintéticas públicas e mostra uma prévia local; `rtkx community-bench --submit` publica somente esse relatório em uma issue com a conta GitHub do participante, mediante escolha explícita. Não representa uso real nem usuários únicos. Veja COMMUNITY.md. As instalações não enviam estatísticas. Gere uma prévia de proposta com `rtkx contribute ficha.json`. A opção `--submit` cria uma issue pública, sujeita a revisão antes de entrar na biblioteca.
 
 Projeto de [Rogeriomatador](https://github.com/Rogeriomatador) e RTKX Contributors · [Apache 2.0](LICENSE) · [Créditos ao time do RTK, Graphify, Tree-sitter e demais projetos](CREDITS.md).

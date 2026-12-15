@@ -21,4 +21,6 @@ jobs:
       - run: node scripts/charts.cjs
       - run: git diff --exit-code -- docs
       - run: node rtkx.cjs connect --tools compact --file example.luau
+      - run: node rtkx.cjs connect --tools compact --root .
+      - run: node rtkx.cjs outline example.luau
       - run: npm pack --ignore-scripts

@@ -1,4 +1,4 @@
-# RTKX Plus 0.4
+# RTKX Plus 0.5
 
 Encontre um objeto no Blender, leia uma função no Studio ou consulte vários trechos de um arquivo em uma chamada. [Medições, exemplos e limites](RESULTS.md) · [Como contribuir](COMMUNITY.md)
 
@@ -7,7 +7,7 @@ Encontre um objeto no Blender, leia uma função no Studio ou consulte vários t
 Instale Node.js 24 ou superior. No Windows, se necessário use npm.cmd e rtkx.cmd.
 
 ~~~sh
-npm install -g https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.4.0/rtkx-plus-local-0.4.0.tgz
+npm install -g https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.5.0/rtkx-plus-local-0.5.0.tgz
 rtkx connect
 rtkx guide "roblox ui celular"
 ~~~
@@ -30,8 +30,22 @@ Adicione a entrada rtkx ao mcpServers do cliente ou use os campos command e args
 
 > Conecte ao RTKX Plus. Chame connect ou use op connect no modo compacto. Mostre a versão e confirme separadamente quantas sessões do Studio responderam. Se eu pedir o vídeo, use video true e mostre o link apenas após o sucesso.
 
-Em clientes com suporte a prompts MCP, escolha connect-rtkx. O [prompt detalhado](connection.md) e o [clipe](https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.4.0/rtkx-connected.mp4) são opcionais. O clipe ilustra o resultado. A resposta da ferramenta confirma a conexão. A integração não intercepta chamadas feitas a outros servidores. Um cliente sem MCP pode executar os comandos de terminal se tiver shell local.
+Em clientes com suporte a prompts MCP, escolha connect-rtkx. O [prompt detalhado](connection.md) e o [clipe](https://github.com/Rogeriomatador/rtkx-plus/releases/latest/download/rtkx-connected.mp4) são opcionais. O clipe ilustra o resultado. A resposta da ferramenta confirma a conexão. A integração não intercepta chamadas feitas a outros servidores. Um cliente sem MCP pode executar os comandos de terminal se tiver shell local.
 
+### Projeto inteiro, mapa e resumo de logs (0.5)
+
+Com `--root PASTA`, qualquer arquivo de texto da pasta pode ser capturado pelo caminho relativo. Segredos (`.env`, chaves, `.pem`, credenciais e bancos `.sqlite`/`.db`) e pastas geradas (`.git`, `node_modules`, `dist`, `build`, `target`, ambientes Python) são recusados, assim como links que saem da pasta. Mesmo assim, escolha uma pasta sem dados sensíveis.
+
+~~~json
+{"op":"capture","query":"*.ts"}
+{"op":"capture","file":"src/app.ts","view":"outline"}
+{"op":"recall","id":"ID","start":120,"end":168}
+{"op":"capture","file":"logs/build.log","view":"digest","limit":60}
+~~~
+
+`outline` devolve funções, classes, tipos e títulos com `início-fim` e recuo por nível. No Luau os fins vêm da árvore sintática. Nas outras linguagens vêm de chaves, indentação ou títulos, e `~` marca os estimados. `digest` agrupa linhas iguais depois de normalizar números, horários e hashes, aponta repetições distantes com `↺linha` e marca com `!` as linhas de erro, aviso, falha, exceção e trace. Essas linhas nunca são omitidas. Sem repetição, volta o original. As duas vistas aceitam `limit` e `offset`. Na CLI: `rtkx outline arquivo [LIMITE]` e `rtkx digest arquivo [LIMITE]`.
+
+Em clientes com MCP Apps, a ferramenta `connect` aparece separada e mostra o clipe e o estado dentro da conversa. Os demais clientes recebem só o texto. Com `--memory`, `connect usage:true` soma a economia da sessão e do histórico local (`lifetime`), guardando apenas números. `rtkx forget-profile NOME` apaga tudo.
 ### Consultas MCP
 
 A versão 0.4 aceita consultas sobre relacionamentos e campos no mesmo capture, studio ou search.
@@ -75,7 +89,7 @@ O modo normal expõe ferramentas separadas. No modo compacto chame a ferramenta 
 
 ### Memória e custo
 
-O servidor mantém as seis últimas capturas em RAM. Use forget com id para liberar uma. Limites por fonte de 4 MiB UTF-8, 100 mil registros e 400 mil entradas de índice. A RAM usada pode ser maior que o texto. Para respostas do Studio muito pequenas, multimídia, erros e formatos sem suporte, o conteúdo pode passar inteiro. Trate conteúdos e nomes como dados não confiáveis. Escolha arquivos sem segredos. O assistente pode receber tudo o que for consultado, inclusive com recall raw.
+O servidor mantém as 12 capturas mais recentes em RAM, até 32 MiB no total. Use forget com id para liberar uma. Limites por fonte de 4 MiB UTF-8, 100 mil registros e 400 mil entradas de índice. A RAM usada pode ser maior que o texto. Para respostas do Studio muito pequenas, multimídia, erros e formatos sem suporte, o conteúdo pode passar inteiro. Trate conteúdos e nomes como dados não confiáveis. Escolha arquivos sem segredos. O assistente pode receber tudo o que for consultado, inclusive com recall raw.
 
 feedback aceita id, row, query e vote igual a 1 ou -1. Peça um voto quando o usuário indicar que uma linha foi útil ou incorreta. Os votos alteram a classificação, sem acrescentar fatos à fonte. Por padrão duram uma sessão. Com --memory NOME, o servidor usa SQLite em ~/.rtkx e guarda identificadores HMAC de fonte, consulta e linha com peso e data. A chave também fica local. Até 2.048 entradas por perfil, com remoção das antigas após 90 dias ao abrir ou atualizar o perfil. Uma linha idêntica pode ser reconhecida em nova posição. Para o Studio, faça a descoberta antes de consultar para identificar o lugar salvo. Para apagar votos, encerre as sessões desse perfil e rode `rtkx forget-profile NOME`. Não há envio automático de dados entre usuários.
 

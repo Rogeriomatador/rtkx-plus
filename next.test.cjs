@@ -91,7 +91,7 @@ test('compact stdio client verifies connection, exact recall, refresh, stats and
   fs.writeFileSync(f,'A\nD\nC')
   assert.match(await call('capture',{file:'f1',since:id}),/D/)
   assert.equal(await call('recall',{id,format:'raw'}),'A\nB\nC')
-  const usage=JSON.parse(await call('connect',{usage:true})).priorUsage
+  const usage=JSON.parse(await call('connect',{usage:true})).usage
   assert.equal(usage.captures,2)
   assert.equal(usage.operations.capture.calls,2)
   assert.equal(Object.values(usage.operations).reduce((n,x)=>n+x.tokens,0),usage.requestTokens+usage.replyTokens)

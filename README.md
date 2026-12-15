@@ -4,30 +4,35 @@
 
 # RTKX Plus
 
-Pergunte quais funções chamam uma rotina, quais objetos usam um material ou o que mudou desde a última consulta. O RTKX Plus lê a fonte localmente, devolve os dados pedidos e mantém o original disponível por posição. Funciona no terminal e em clientes MCP. O [RTK original](https://github.com/rtk-ai/rtk) continua disponível separadamente para Git e outros comandos.
+Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber arquivos e logs inteiros, ela recebe o **mapa** (funções, classes e títulos com as linhas de cada um) ou o **resumo** de um log (repetições agrupadas, erros sempre mantidos) e depois busca só as linhas exatas de que precisa. O original fica no servidor e pode ser recuperado linha a linha a qualquer momento. Funciona com qualquer projeto e linguagem, no terminal e em qualquer cliente MCP, com módulos extras para Roblox Studio, Luau e Blender. O [RTK original](https://github.com/rtk-ai/rtk) continua disponível separadamente para Git e outros comandos.
+
+> **English:** RTKX Plus is a local MCP server that cuts AI context tokens. Call `outline` to get symbols with exact row ranges for any language, or `digest` to collapse a log while keeping every error. Then `recall` only the rows you need. Point it at a project with `--root DIR`. Secrets and vendored folders are blocked. Measured savings: **79% across 7 real lookups** and **99% on a repetitive build log** (o200k_base). Clients that support MCP Apps play the connection clip inside the chat.
 
 ## Instalação
 
 Com Node.js 24 ou superior, instale o pacote desta versão. No PowerShell, use npm.cmd e rtkx.cmd se necessário.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.4.0/rtkx-plus-local-0.4.0.tgz
-rtkx connect
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.5.0/rtkx-plus-local-0.5.0.tgz
+rtkx setup claude --root . --memory local --meter o200k_base
+rtkx skill
 ~~~
 
 Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja permitir já no cadastro inicial.
 
-| Cliente | Comando |
+| Cliente ou fonte | Comando |
 |---|---|
-| Claude Code com CLI | `rtkx setup claude` |
-| Codex com CLI | `rtkx setup codex` |
-| Outro cliente MCP stdio | `rtkx config --tools compact` e importe a entrada gerada |
-| Roblox Studio em Windows | Abra o projeto com MCP oficial habilitado e acrescente `--studio auto` ao comando de cadastro |
-| Luau e relatórios do Blender | Acrescente `--file ui.luau --file cena.json` com os arquivos autorizados |
+| Claude Code com CLI | `rtkx setup claude --root PASTA` |
+| Codex com CLI | `rtkx setup codex --root PASTA` |
+| Outro cliente MCP stdio (Cursor, VS Code, Claude Desktop…) | `rtkx config --tools compact --root PASTA` e importe a entrada gerada |
+| Projeto inteiro | `--root PASTA` libera todos os arquivos de texto da pasta, exceto segredos e pastas geradas |
+| Roblox Studio em Windows | Abra o projeto com o MCP oficial habilitado e acrescente `--studio auto` |
+| Arquivos avulsos e relatórios do Blender | `--file ui.luau --file cena.json` |
+| Skill para Claude Code | `rtkx skill` instala o guia de uso econômico em `~/.claude/skills/rtkx` |
 
-Por exemplo, `rtkx setup claude --studio auto --memory local` registra o servidor de usuário no Claude Code e habilita preferências locais. A opção `--meter o200k_base` liga o contador de tokens por operação. Para conferir o Studio no terminal, use `rtkx connect --studio auto`. [Veja como exportar uma cena e configurar as fontes](GUIDE.md).
+`--memory local` guarda preferências e a economia acumulada, só com números. `--meter o200k_base` conta tokens por operação. `rtkx connect --root . --studio auto` testa tudo no terminal. [Veja como exportar uma cena e configurar as fontes](GUIDE.md).
 
-Abra uma nova sessão no cliente configurado e diga **“Conecte ao RTKX Plus”**. A IA deve consultar a ferramenta e devolver a versão, os arquivos permitidos e o estado do Studio. [Instruções para a IA](AGENTS.md) · [Vídeo de conexão](https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.4.0/rtkx-connected.mp4)
+Abra uma nova sessão no cliente configurado e diga **“Conecte ao RTKX Plus”**. A IA consulta a ferramenta e devolve a versão, o projeto, o estado do Studio e a economia. Em clientes com suporte a MCP Apps, como Claude.ai, Claude Desktop, VS Code Copilot e ChatGPT, o [vídeo de conexão](https://github.com/Rogeriomatador/rtkx-plus/releases/latest/download/rtkx-connected.mp4) toca dentro da própria conversa. Nos demais clientes, como o Claude Code, aparece o link. [Instruções para a IA](AGENTS.md) · [Novidades](CHANGELOG.md)
 
 O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O servidor anuncia suas instruções ao cliente e oferece o prompt `connect-rtkx`. A IA decide quando chamar a ferramenta. Outros servidores e chats remotos não passam automaticamente pelo RTKX Plus.
 
@@ -35,6 +40,9 @@ O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O serv
 
 | Pedido | Como o RTKX Plus responde |
 |---|---|
+| O que tem nesse arquivo? | `view:"outline"` (ou `rtkx outline app.ts`) lista funções, classes e títulos com `início-fim`. A IA pede só o trecho que interessa. |
+| Por que o build falhou? | `view:"digest"` (ou `rtkx digest build.log`) agrupa as linhas repetidas e mantém todos os erros, avisos e falhas com a linha original. |
+| Quais arquivos existem? | `capture` sem arquivo, com `query:"*.ts"`, lista o projeto com uma linha por pasta. |
 | Quem chama `step`? | `rtkx trace example.luau step` segue as chamadas pelo nome e indica as linhas. |
 | Quais módulos esse arquivo importa? | `rtkx imports ui.luau` retorna cada chamada direta de require com o número da linha. |
 | Quantos objetos usam cada material e quantas faces avaliadas têm? | A consulta `group` agrupa por `materials` e `evaluated.faces` e preserva as posições de cada objeto. |
@@ -42,9 +50,11 @@ O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O serv
 | Dá para reutilizar o trecho que li? | A busca em lote verifica se o intervalo pertence à mesma captura e transmite só as linhas que faltam. |
 | Como testar partículas, UI ou malha? | `rtkx guide "roblox vfx"` encontra orientações curtas com fonte e uma forma de conferir o resultado. |
 
-O grafo usa nomes e sintaxe. Confirme as linhas originais antes de editar. Os servidores guardam até seis capturas em memória. O aprendizado por votos é local e opcional. Consulte [limites, remoção e privacidade](GUIDE.md).
+O grafo usa nomes e sintaxe. No outline, `~` indica um fim estimado. Confirme as linhas originais antes de editar. Os servidores guardam até 12 capturas (32 MiB) em memória. O aprendizado por votos é local e opcional. Consulte [limites, remoção e privacidade](GUIDE.md).
 
 ## Onde economizou tokens
+
+**0.5 · Mapa + linhas exatas.** Em 7 tarefas reais (achar uma função ou seção e lê-la por inteiro, em JS, Python, Markdown e no SDK do MCP), o fluxo `outline` → `recall` usou **4.664 tokens** contra **22.237** da leitura dos arquivos inteiros: **79,0% menos**, contando pedidos e respostas ([dados](docs/data/outline.json)). Em um log de build sintético e repetitivo (701 linhas), o `digest` usou **104 tokens** contra 9.974: **99,0% menos**, com a linha de erro preservada. Num log curto e sem repetição, o `digest` devolve o original e custa só a chamada. Reproduza com `node scripts/outline-bench.cjs ARQUIVO SÍMBOLO …`.
 
 ![Em quatro perguntas, 44.120 tokens integrais e 1.236 no RTKX Plus](docs/benchmark.svg)
 

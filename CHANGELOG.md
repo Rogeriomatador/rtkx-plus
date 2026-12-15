@@ -1,0 +1,22 @@
+# Changelog
+
+## 0.5.0 · Para qualquer projeto
+
+### Novo
+- **Projeto inteiro com `--root DIR`.** A IA lê qualquer arquivo de texto da pasta pelo caminho relativo, sem cadastrar arquivo por arquivo. Segredos (`.env`, chaves, `.pem`, credenciais, bancos) e pastas geradas ou de terceiros (`.git`, `node_modules`, `dist`, `build`, ambientes Python) ficam bloqueados. Links que saem da pasta são recusados. Sem arquivo, `capture` lista o projeto com uma linha por pasta e aceita glob (`*.ts`) ou um trecho do nome.
+- **`view:"outline"` para qualquer linguagem.** Funções, classes, tipos e títulos com o intervalo `início-fim` de cada um, em JS/TS, Python, Go, Rust, Java/C#/Kotlin, C/C++, Luau, Markdown e INI. No Luau os fins vêm da árvore sintática. Nas outras linguagens vêm de chaves, indentação ou títulos, e `~` marca os fins estimados. Na CLI: `rtkx outline arquivo`.
+- **`view:"digest"` para logs e saídas de teste.** Agrupa linhas repetidas ou quase iguais (números, horários e hashes variando) e marca com ↺ os padrões já vistos. Linhas com erro, aviso, falha, exceção ou trace nunca são descartadas. Quando não há repetição, o original volta intacto. Na CLI: `rtkx digest arquivo`.
+- **Vídeo dentro da conversa (MCP Apps).** Clientes compatíveis (Claude.ai, Claude Desktop, VS Code Copilot, ChatGPT e outros) recebem uma ferramenta `connect` com um player embutido, que toca o clipe e mostra versão, Studio e economia. Clientes sem suporte continuam com o texto e o link, sem custo extra.
+- **Economia acumulada.** Com `--memory`, `connect usage:true` soma `savedBytes` e, com `--meter`, `savedTokens` da sessão e de todo o histórico local. São gravados apenas números.
+- **Skill para Claude Code e Codex.** `rtkx skill` instala `skills/rtkx/SKILL.md`, que ensina o fluxo econômico: outline ou digest, depois recall exato.
+- `scripts/outline-bench.cjs` mede tarefas reais (achar uma função e lê-la exatamente) contra a leitura do arquivo inteiro.
+
+### Melhorado
+- O servidor guarda 12 capturas em vez de 6, com limite total de 32 MiB.
+- A detecção de símbolos que prioriza buscas agora cobre muitas linguagens, não apenas Luau e Python.
+- As instruções do servidor ensinam a IA a pedir outline ou digest antes de ler arquivos inteiros. As descrições das ferramentas ficaram mais curtas.
+- O link do clipe aponta para `releases/latest` e não expira a cada versão.
+
+### Compatibilidade
+- `connect usage:true` agora devolve o campo `usage` (antes `priorUsage`), com `savedBytes`, `savedTokens` e `lifetime`.
+- Os comandos, vistas e parâmetros da 0.4 continuam iguais.

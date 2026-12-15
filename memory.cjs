@@ -21,6 +21,9 @@ function memory(profile, root=path.join(os.homedir(),'.rtkx')) {
   }
   let votes=refresh()
   const put=db.prepare('INSERT INTO votes VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET n=max(-4,min(4,n+excluded.n)),at=excluded.at')
+  // Lifetime counters: numbers only, never queries, names or content.
+  db.exec('CREATE TABLE IF NOT EXISTS usage(k TEXT PRIMARY KEY,n INTEGER)')
+  const bump=db.prepare('INSERT INTO usage VALUES(?,?) ON CONFLICT(k) DO UPDATE SET n=n+excluded.n')
   const remember=(d,i,q)=>hash(d.preferenceScope??d.scope,q,d.rows[i].replace(/^\s*\d+→/,'').trim())
   return {
     vote(d,i,q,n) {
@@ -30,7 +33,11 @@ function memory(profile, root=path.join(os.homedir(),'.rtkx')) {
     weight(d,i,q) {
       return votes.size ? (votes.get(remember(d,i,q))||0)*2 : 0
     },
-    clear(){db.exec('DELETE FROM votes');votes.clear()},
+    record(counts) {
+      for(const [k,n] of Object.entries(counts))if(/^[a-zA-Z_]{1,32}$/.test(k)&&Number.isSafeInteger(n)&&n)bump.run(k,n)
+    },
+    lifetime() {return Object.fromEntries(db.prepare('SELECT k,n FROM usage ORDER BY k').all().map(x=>[x.k,x.n]))},
+    clear(){db.exec('DELETE FROM votes; DELETE FROM usage');votes.clear()},
     get count(){return votes.size},
     close(){db.close()}
   }

@@ -1,0 +1,22 @@
+{
+  "version": "0.5.0",
+  "date": "2026-12-15",
+  "encoding": "o200k_base",
+  "method": "Per task: capture with view outline (limit 400), pick the symbol's row range, recall those rows. Cost counts both JSON requests, the outline and the recalled text. Baseline is the whole file. The script verifies that the recalled rows contain the symbol.",
+  "command": "node scripts/outline-bench.cjs mcp.cjs \"function usage\" rtkx.cjs \"function preview\" context.cjs \"search(id\" GUIDE.md \"## \" node_modules/@modelcontextprotocol/sdk/dist/cjs/server/index.js \"createMessage(\" node_modules/@modelcontextprotocol/sdk/dist/cjs/client/index.js \"callTool(\" blender/scene_report.py \"def \"",
+  "tasks": [
+    {"file": "mcp.cjs", "task": "function usage", "full": 3424, "rtkx": 431},
+    {"file": "rtkx.cjs", "task": "function preview", "full": 3357, "rtkx": 799},
+    {"file": "context.cjs", "task": "search(id", "full": 2329, "rtkx": 1022},
+    {"file": "GUIDE.md", "task": "first section", "full": 2686, "rtkx": 326},
+    {"file": "sdk server/index.js", "task": "createMessage(", "full": 4010, "rtkx": 912},
+    {"file": "sdk client/index.js", "task": "callTool(", "full": 5679, "rtkx": 945},
+    {"file": "blender/scene_report.py", "task": "first def", "full": 752, "rtkx": 229}
+  ],
+  "total": {"full": 22237, "rtkx": 4664, "saved": 0.790},
+  "digest": [
+    {"file": "synthetic build log, 701 lines, 1 error", "full": 9974, "rtkx": 104, "saved": 0.990},
+    {"file": "npm test output of this repository, mostly unique lines", "full": 709, "rtkx": 757, "note": "No repetition: the original is returned and the cost is the call overhead."}
+  ],
+  "scope": "Context tokens for these lookups. Excludes tool definitions (about 335 tokens once per session) and model reasoning. Source files change between versions, so rerun the command to compare."
+}

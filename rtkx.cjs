@@ -12,12 +12,14 @@ rtkx full FILE [HASH]          original bytes
 rtkx ls [DIR] [BYTES] | rtkx wc FILE...
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
-rtkx guide TEXT | rtkx forget-profile NAME
+rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [DIR]  (default ~/.claude/skills/rtkx)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
+rtkx outline FILE [LIMIT]       symbols with row ranges, any language
+rtkx digest FILE [LIMIT]        logs and test output: repeats collapsed, errors kept
 rtkx graph FILE [TEXT] | rtkx trace FILE NAME | rtkx imports FILE
 rtkx measure FILE graph|trace [TEXT] | rtkx measure FILE group|select FIELD,...
-rtkx setup claude|codex [--file FILE] [--studio EXE|auto] [--memory PROFILE]
-rtkx mcp | config | connect [--file FILE] [--studio EXE|auto] [--tools compact]
+rtkx setup claude|codex [--root DIR] [--file FILE] [--studio EXE|auto] [--memory PROFILE]
+rtkx mcp | config | connect [--root DIR] [--file FILE] [--studio EXE|auto] [--tools compact]
   [--memory PROFILE] [--meter o200k_base]  stdio, client JSON, or real smoke test
 Use native commands for diagnostics and tests.`
 function check(ok, message=help) { if (!ok) throw Error(message) }
@@ -116,6 +118,12 @@ function run([cmd,file,arg,opt,...extra]) {
     mem.close()
     return 'Preferences cleared.\n'
   }
+  if(cmd==='skill') {
+    const target=file??require('node:path').join(require('node:os').homedir(),'.claude','skills','rtkx')
+    fs.mkdirSync(target,{recursive:true})
+    fs.copyFileSync(require('node:path').join(__dirname,'skills','rtkx','SKILL.md'),require('node:path').join(target,'SKILL.md'))
+    return 'Skill installed: '+require('node:path').join(target,'SKILL.md')+'\n'
+  }
   if(cmd==='config') {
     const args=[file,arg,opt,...extra].filter(v=>v!==undefined)
     check(args.length%2===0)
@@ -124,6 +132,11 @@ function run([cmd,file,arg,opt,...extra]) {
       if(args[i]==='--tools' && args[i+1]==='compact')continue
       if(args[i]==='--meter' && args[i+1]==='o200k_base')continue
       if(args[i]==='--studio' && args[i+1]==='auto')continue
+      if(args[i]==='--root'){
+        args[i+1]=fs.realpathSync(args[i+1])
+        check(fs.statSync(args[i+1]).isDirectory(),'--root expects a directory')
+        continue
+      }
       check(['--studio','--file'].includes(args[i]))
       args[i+1]=fs.realpathSync(args[i+1])
       check(fs.statSync(args[i+1]).isFile())
@@ -195,6 +208,10 @@ async function inspect([cmd,file,arg,opt]){
   const term=cmd==='measure'?opt:arg
   const raw=decode(load(file))
   const d=new (require('./context.cjs').Context)().put(raw,file)
+  if(cmd==='outline'||cmd==='digest'){
+    const limit=arg===undefined?(cmd==='outline'?80:60):Number(arg)
+    return require('./outline.cjs')[cmd](d,{limit})
+  }
   if(cmd==='imports'){
     if(d.type!=='lines')throw Error('Expected Luau source')
     const {edges,warnings}=await require('./relations.cjs').relations(d)
@@ -212,7 +229,7 @@ async function inspect([cmd,file,arg,opt]){
   return JSON.stringify({encoding:'o200k_base',source,request,page,total:request+page,
     saved:source-request-page,next:JSON.parse(result).next??null,scope:'First page only. Excludes discovery, tools and model.'},null,2)
 }
-if(require.main===module && ['graph','trace','imports','measure'].includes(process.argv[2])) {
+if(require.main===module && ['graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
   inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='contribute') {
   try {require('./contribute.cjs').contribute(process.argv.slice(3))}

@@ -1,6 +1,7 @@
 'use strict'
 const digest=s=>require('node:crypto').createHash('sha256').update(s).digest('hex').slice(0,16)
 const size=Buffer.byteLength
+const {symbolic}=require('./outline.cjs')
 const fold=s=>s.normalize('NFKC').toLowerCase()
 const terms=s=>new Set(fold(s).match(/[\p{L}\p{N}_]+/gu)||[])
 const cut=(s,n)=>s.length<=n?s:s.slice(0,n).replace(/[\uD800-\uDBFF]$/,'')+'…'
@@ -31,14 +32,14 @@ function build(raw,label,scope,id) {
   const index=new Map(), symbols=[]
   let entries=0
   rows.forEach((row,i)=>{
-    if(/^\s*(?:\d+\s*[:|→]?\s*)?(?:(?:local|export|async|pub)\s+)*(?:function\s+[\w.:]+|[\w.:]+\s*=\s*function\b|def\s|class\s|type\s|#{1,5}\s)/.test(row)) symbols.push(i)
+    if(type==='lines'&&symbolic(row.replace(/^\s*\d+\s*[:|→]\s*/,'').trim())) symbols.push(i)
     for(const key of terms(row)) {
       if(++entries>400000) throw Error('Index too large. Split input.')
       if(!index.has(key)) index.set(key,[])
       index.get(key).push(i)
     }
   })
-  return {id,scope,label,type,note,header,rows,index,symbols,raw}
+  return {id,scope,label,type,note,header,rows,index,symbols,raw,bytes:size(raw)}
 }
 class Context {
   docs=new Map()
@@ -48,7 +49,14 @@ class Context {
     const id=digest(scope+'\0'+raw)
     const d=this.docs.get(id)??build(raw,label,scope,id)
     this.docs.delete(d.id)
-    if(this.docs.size>=6) this.drop(this.docs.keys().next().value)
+    // Keep the 12 most recent snapshots and at most 32 MiB of source text.
+    let total=d.bytes
+    for(const x of this.docs.values())total+=x.bytes
+    while(this.docs.size&&(this.docs.size>=12||total>33554432)){
+      const old=this.docs.values().next().value
+      total-=old.bytes
+      this.drop(old.id)
+    }
     this.docs.set(d.id,d)
     return d
   }

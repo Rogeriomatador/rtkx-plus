@@ -45,6 +45,8 @@ function select(d,fields,q,group){
 // Encode only exact, inspectable values. The receipt covers every match including hidden pages.
 // It cannot authorize a read. A new capture always reads its source again.
 async function evidence(d,a){
+  if(a.view==='outline')return require('./outline.cjs').outline(d,a)
+  if(a.view==='digest')return require('./outline.cjs').digest(d,a)
   const {view,query='',limit=12,offset=0,prior}=a
   if(typeof query!=='string'||query.length>256||!Number.isInteger(limit)||limit<1||limit>100||
      !Number.isSafeInteger(offset)||offset<0)throw Error('Invalid evidence page')
@@ -57,7 +59,7 @@ async function evidence(d,a){
     if(d.type==='lines')result.scope='Luau syntax, not runtime'
     if(view==='trace')result.match='Exact names within snapshot. Aliases and collisions possible.'
   }else if(view==='select'||view==='group')result=select(d,a.fields,q,view==='group')
-  else throw Error('Expected graph, trace, select or group')
+  else throw Error('Expected outline, digest, graph, trace, select or group')
   const {rows,...meta}=result
   const receipt=hash(string([d.scope,d.type,d.note,view,view==='trace'?query:q,meta,rows,limit,offset]))
   const head={id:d.id,receipt,sourceRows:d.rows.length,matches:rows.length}

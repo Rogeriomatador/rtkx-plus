@@ -13,7 +13,7 @@ test('rank, paginate, feedback and expire',()=>{
   assert.match(c.search(id,'alpha',1),/2 alpha two/)
   assert.equal(c.show(id,1,2),'alpha one\r\nalpha two\n')
   assert.throws(()=>c.show(id,0,1))
-  for(let i=0;i<6;i++) c.put('foo',String(i))
+  for(let i=0;i<12;i++) c.put('foo',String(i))
   assert.throws(()=>c.get(id))
   assert.equal(c.votes.size,0)
 })

@@ -1,0 +1,145 @@
+'use strict'
+// Language-neutral views over a text snapshot. Every line keeps its 1-based row so recall stays exact.
+const strip=s=>s.replace(/^\s*\d+→/,'').replace(/\r?\n$/,'')
+const control=/^(?:if|for|foreach|while|switch|return|else|elif|elseif|catch|do|new|throw|case|await|yield|until|repeat|then|and|or|not|print|assert|delete|typeof|sizeof)\b/
+const patterns=[
+  /^#{1,6}\s+\S/,
+  /^(?:export\s+(?:default\s+)?)?(?:declare\s+)?(?:async\s+)?function\b\*?\s*[\w$.:]+/,
+  /^(?:local\s+)?function\s+[\w.:]+/,
+  /^(?:export\s+(?:default\s+)?)?(?:abstract\s+)?class\s+[\w$]+/,
+  /^(?:export\s+)?(?:declare\s+)?(?:interface|enum|namespace|module)\s+[\w$.]+/,
+  /^(?:export\s+)?type\s+[\w$]+\s*(?:<[^>]*>)?\s*=/,
+  /^(?:export\s+)?(?:const|let|var|local)\s+[\w$]+\s*(?::[^=]+)?=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*(?::[^=]+)?=>|[\w$]+\s*=>)/,
+  /^[\w$]+(?:[.:][\w$]+)+\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>)/,
+  /^(?:async\s+)?def\s+\w+|^class\s+\w+/,
+  /^func\s+(?:\([^)]*\)\s*)?\w+|^type\s+\w+\s+(?:struct|interface)\b/,
+  /^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?(?:(?:fn|struct|enum|trait|impl|mod)\b|macro_rules!)\s*[\w<]/,
+  /^(?:@\w+\s+)*(?:(?:public|private|protected|internal|static|final|override|virtual|abstract|async|sealed|partial|open|suspend|inline)\s+)+(?:fun\s+|[\w<>[\],.?]+\s+)?\w+\s*[(<]/,
+  /^(?:static\s+|async\s+|get\s+|set\s+|#)*\*?\s*[\w$]+\s*\([^)]*\)\s*(?::\s*[^{]+)?\{\s*$/,
+  /^(?:static\s+|inline\s+|extern\s+|const\s+|unsigned\s+)*[A-Za-z_](?:::|[\w<>,*&])*(?:\s+[*&]?[A-Za-z_](?:::|[\w<>,*&])*)*\s+[*&]?~?[A-Za-z_](?:::|\w)*\s*\([^;]*\)\s*(?:const\s*)?\{?\s*$/,
+  /^fun\s+\w+|^object\s+\w+|^data\s+class\s+\w+/,
+  /^\[[^\]]+\]\s*$/
+]
+function symbolic(t) {
+  if(!t||control.test(t))return false
+  return patterns.some(p=>p.test(t))
+}
+const width=s=>{let n=0;for(const c of s){if(c===' ')n++;else if(c==='\t')n+=4;else break}return n}
+// Remove strings and comments well enough to balance braces on ordinary code.
+const bare=s=>s.replace(/\\./g,'').replace(/"[^"]*"|'[^']*'|`[^`]*`/g,'').replace(/\/\/.*$|#(?![\w{[]).*$|--(?=[\s[]|$).*$/,'')
+function blockEnd(lines,i,heading) {
+  const t=lines[i].trim()
+  if(heading){
+    const level=t.match(/^#+/)[0].length
+    for(let j=i+1;j<lines.length;j++){const m=lines[j].match(/^(#{1,6})\s/);if(m&&m[1].length<=level)return j}
+    return lines.length
+  }
+  let open=bare(lines[i]), start=i
+  if(!open.includes('{')&&i+1<lines.length&&/^\s*\{/.test(lines[i+1])){start=i+1;open=bare(lines[i+1])}
+  if(open.includes('{')){
+    let depth=0
+    for(let j=start;j<lines.length&&j<start+20000;j++){
+      for(const c of j===start?open:bare(lines[j])){if(c==='{')depth++;else if(c==='}')depth--}
+      if(depth<=0&&j>=start)return j+1
+    }
+    return null
+  }
+  if(/:\s*(?:#.*)?$/.test(t)){
+    const indent=width(lines[i])
+    let last=i
+    for(let j=i+1;j<lines.length;j++){
+      if(!lines[j].trim())continue
+      if(width(lines[j])<=indent)break
+      last=j
+    }
+    return last+1
+  }
+  // A statement that does not open a block ends where the next line returns to its indentation.
+  const next=lines.slice(i+1).find(s=>s.trim())
+  if(next===undefined||width(next)<=width(lines[i]))return i+1
+  return null
+}
+async function outline(d,a={}) {
+  if(d.type!=='lines')throw Error('Outline reads text snapshots. Use select or group on records.')
+  const {limit=80,offset=0}=a
+  if(!Number.isInteger(limit)||limit<1||limit>400||!Number.isInteger(offset)||offset<0)throw Error('Invalid outline page')
+  const lines=d.rows.map(strip)
+  let exact=null
+  if(/\.luau?\b|script_read/i.test(d.label)){
+    try{
+      const {edges,warnings}=await require('./relations.cjs').relations(d)
+      if(!warnings.length)exact=new Map(edges.filter(e=>e[2]==='defines').map(e=>[e[0],e[4]]))
+    }catch{}
+  }
+  const items=[]
+  lines.forEach((s,i)=>{
+    const t=s.trim()
+    if(!symbolic(t))return
+    const heading=/^#{1,6}\s/.test(t)
+    let end=exact?.get(i+1)??blockEnd(lines,i,heading)
+    items.push({row:i+1,indent:heading?t.match(/^#+/)[0].length-1:width(s),text:t,end,exact:exact?.has(i+1)??false})
+  })
+  // Fallback end: up to the next symbol at the same or lower indentation.
+  items.forEach((it,k)=>{
+    if(it.end)return
+    const next=items.slice(k+1).find(o=>o.indent<=it.indent)
+    let end=next?next.row-1:lines.length
+    while(end>it.row&&!lines[end-1].trim())end--
+    it.end=end
+    it.guess=true
+  })
+  const stack=[]
+  for(const it of items){
+    while(stack.length&&stack.at(-1).end<it.row)stack.pop()
+    it.depth=stack.length
+    stack.push(it)
+  }
+  const page=items.slice(offset,offset+limit)
+  const clip=s=>s.length>110?s.slice(0,110).replace(/[\uD800-\uDBFF]$/,'')+'…':s
+  const head=d.id+' outline '+items.length+' symbols/'+d.rows.length+' rows'+(exact?' ends=syntax':' ends=heuristic(~)')+
+    (offset+page.length<items.length?' next='+(offset+page.length):'')+' · recall id start end'
+  return [head,...page.map(it=>' '.repeat(Math.min(it.depth,6))+it.row+'-'+it.end+(it.guess?'~':'')+' '+clip(it.text))].join('\n')
+}
+const flag=/\b(?:error|errors|err!|fail(?:ed|ure|s)?|exception|traceback|panic|fatal|assert(?:ion)?|warn(?:ing)?|denied|refused|cannot|unable|undefined|not found|timeout|timed out|segfault|exit code [1-9])\b|[✖✗×❌]|^\s*at\s+\S+\s*\(/i
+const template=s=>s.replace(/\x1b\[[0-9;]*[A-Za-z]/g,'').replace(/\b[0-9a-f]{7,}\b/gi,'#').replace(/\d+(?:[.,:]\d+)*/g,'#').replace(/\s+/g,' ').trim()
+// Collapse repeated and near-identical lines (logs, test output, traces). Flagged lines are never dropped.
+function digest(d,a={}) {
+  if(d.type!=='lines')throw Error('Digest reads text snapshots')
+  const {limit=60,offset=0}=a
+  if(!Number.isInteger(limit)||limit<1||limit>400||!Number.isInteger(offset)||offset<0)throw Error('Invalid digest page')
+  const groups=[], first=new Map()
+  let blank=0
+  d.rows.forEach((row,i)=>{
+    const s=strip(row)
+    if(!s.trim()){blank++;return}
+    const key=template(s), last=groups.at(-1)
+    if(last&&last.key===key&&last.end===i){last.end=i+1;last.count++;return}
+    groups.push({key,start:i+1,end:i+1,count:1,text:s.trim(),flag:flag.test(s),again:first.get(key)})
+    if(!first.has(key))first.set(key,i+1)
+  })
+  const flagged=groups.filter(g=>g.flag)
+  let chosen=groups
+  let omitted=0
+  if(groups.length>offset+limit){
+    // Keep every flagged group, then the opening and closing groups for context.
+    const keep=new Set(flagged.slice(0,limit))
+    for(let k=0;keep.size<limit&&k<groups.length;k++){keep.add(groups[k]);if(keep.size<limit)keep.add(groups[groups.length-1-k])}
+    chosen=groups.filter(g=>keep.has(g))
+    omitted=groups.length-chosen.length
+  }
+  const page=offset?groups.slice(offset,offset+limit):chosen
+  const clip=(s,n)=>s.length>n?s.slice(0,n).replace(/[\uD800-\uDBFF]$/,'')+'…':s
+  const head=d.id+' digest '+d.rows.length+' rows→'+groups.length+' groups'+(blank?' blank='+blank:'')+
+    ' flagged='+flagged.length+(flagged.length?' at '+flagged.slice(0,12).map(g=>g.start).join(','):'')+
+    (omitted&&!offset?' omitted='+omitted+' (offset pages in order)':'')+' · recall id start end for exact text'
+  const out=[head,...page.map(g=>{
+    const span=g.start===g.end?''+g.start:g.start+'-'+g.end
+    if(g.again&&!g.flag)return span+(g.count>1?' ×'+g.count:'')+' ↺'+g.again
+    return span+(g.count>1?' ×'+g.count:'')+(g.flag?' !':'')+' '+clip(g.text,g.flag?240:140)
+  })].join('\n')
+  // Without repetition a digest only adds row numbers. Send the original instead.
+  if(!offset&&!omitted&&Buffer.byteLength(out)>=d.bytes)
+    return d.id+' digest: no repetition, original '+d.rows.length+' rows'+(flagged.length?' flagged at '+flagged.slice(0,12).map(g=>g.start).join(','):'')+'\n'+d.raw
+  return out
+}
+module.exports={outline,digest,symbolic}

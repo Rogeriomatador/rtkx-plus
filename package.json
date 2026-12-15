@@ -1,8 +1,8 @@
 {
   "name": "rtkx-plus-local",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
-  "description": "RTKX Plus: local MCP retrieval, Luau graphs and Blender analysis",
+  "description": "RTKX Plus: local MCP that cuts AI context tokens with outlines, log digests, exact recall, Luau graphs, Roblox Studio and Blender views",
   "bin": {
     "rtkx": "rtkx.cjs"
   },
@@ -10,7 +10,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test.cjs context.test.cjs next.test.cjs evidence.test.cjs",
+    "test": "node --test test.cjs context.test.cjs next.test.cjs evidence.test.cjs v05.test.cjs",
     "bench": "node bench.cjs"
   },
   "dependencies": {
@@ -22,6 +22,8 @@
   "files": [
     "*.cjs",
     "blender/*.py",
+    "skills",
+    "CHANGELOG.md",
     "BENCHMARK.md",
     "guides.json",
     "connection.md",

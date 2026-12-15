@@ -5,6 +5,14 @@ import sys
 from collections import Counter
 
 
+def geometry(mesh):
+    # Blender polygons have n-2 triangles. Use the tessellation cache when available.
+    stats = {"vertices": len(mesh.vertices), "faces": len(mesh.polygons)}
+    if hasattr(mesh, "loop_triangles"):
+        stats["triangles"] = len(mesh.loop_triangles)
+    return stats
+
+
 def scene_report(scene, selected=None, limit=30, depsgraph=None):
     objects = list(scene.objects)
     selected_ids = set(selected or ())
@@ -17,13 +25,12 @@ def scene_report(scene, selected=None, limit=30, depsgraph=None):
             item["dimensions"] = [round(v, 6) for v in obj.dimensions]
             item["collections"] = [c.name for c in obj.users_collection]
         if obj.type == "MESH" and obj.data is not None:
-            item["mesh"] = {"vertices": len(obj.data.vertices), "faces": len(obj.data.polygons)}
+            item["mesh"] = geometry(obj.data)
             item["uv_layers"] = len(getattr(obj.data, "uv_layers", ()))
             if depsgraph is not None:
                 evaluated = obj.evaluated_get(depsgraph)
                 if evaluated.is_evaluated and evaluated.type == 'MESH':
-                    item["evaluated"] = {"vertices": len(evaluated.data.vertices),
-                                         "faces": len(evaluated.data.polygons)}
+                    item["evaluated"] = geometry(evaluated.data)
         if obj.parent is not None:
             item["parent"] = obj.parent.name
         if obj.modifiers:

@@ -11,8 +11,10 @@ rtkx show FILE N:M[,N:M] [HASH]  exact ranges, inclusive
 rtkx full FILE [HASH]          original bytes
 rtkx ls [DIR] [BYTES] | rtkx wc FILE...
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
-rtkx mcp --file FILE [--file FILE] [--studio EXE]  stdio server
-rtkx config --file FILE [--studio EXE]  print portable MCP client JSON
+rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
+rtkx guide TEXT | rtkx forget-profile NAME
+rtkx mcp | config | connect [--file FILE] [--studio EXE|auto] [--tools compact]
+  [--memory PROFILE] [--meter o200k_base]  stdio, client JSON, or real smoke test
 Use native commands for diagnostics and tests.`
 function check(ok, message=help) { if (!ok) throw Error(message) }
 function limit(n='1400') {
@@ -103,10 +105,21 @@ function preview(data,query,budget) {
 function run([cmd,file,arg,opt,...extra]) {
   if(cmd==='--version') return require('./package.json').version+'\n'
   if(!cmd || cmd==='--help') return help+'\n'
+  if(cmd==='guide') return require('./guide.cjs').guide([file,arg,opt,...extra].filter(Boolean).join(' '))+'\n'
+  if(cmd==='forget-profile' && file && !arg) {
+    const mem=require('./memory.cjs').memory(file)
+    mem.clear()
+    mem.close()
+    return 'Preferences cleared.\n'
+  }
   if(cmd==='config') {
     const args=[file,arg,opt,...extra].filter(v=>v!==undefined)
-    check(args.length>0 && args.length%2===0)
+    check(args.length%2===0)
     for(let i=0;i<args.length;i+=2) {
+      if(args[i]==='--memory' && /^[a-zA-Z0-9_-]{1,48}$/.test(args[i+1]))continue
+      if(args[i]==='--tools' && args[i+1]==='compact')continue
+      if(args[i]==='--meter' && args[i+1]==='o200k_base')continue
+      if(args[i]==='--studio' && args[i+1]==='auto')continue
       check(['--studio','--file'].includes(args[i]))
       args[i+1]=fs.realpathSync(args[i+1])
       check(fs.statSync(args[i+1]).isFile())
@@ -142,6 +155,13 @@ function run([cmd,file,arg,opt,...extra]) {
     return out
   }
   check(file)
+  if(cmd==='focus'||cmd==='audit'){
+    const ctx=new (require('./context.cjs').Context)()
+    const d=ctx.put(decode(load(file)),file)
+    if(cmd==='audit')return require('./insights.cjs').audit(d,Number(arg??5))+'\n'
+    check(arg && Number(opt??1)>=1)
+    return ctx.search(d.id,arg,1,0,Number(opt??1))
+  }
   if(cmd==='query') {
     const {Context}=require('./context.cjs')
     const ctx=new Context()
@@ -166,7 +186,9 @@ function run([cmd,file,arg,opt,...extra]) {
   throw Error(help)
 }
 module.exports={run,preview,digest}
-if(require.main===module && process.argv[2]==='mcp') {
+if(require.main===module && process.argv[2]==='connect') {
+  require('./connect.cjs')(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='mcp') {
   require('./mcp.cjs').serve(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module) {
   try { process.stdout.write(run(process.argv.slice(2))) }

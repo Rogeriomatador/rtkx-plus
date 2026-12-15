@@ -1,0 +1,38 @@
+'use strict'
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const {createHmac, randomBytes} = require('node:crypto')
+
+// Only explicit feedback is durable. No queries, filenames, code or tool payloads in the database.
+function memory(profile, root=path.join(os.homedir(),'.rtkx')) {
+  if (!/^[a-zA-Z0-9_-]{1,48}$/.test(profile)) throw Error('Invalid memory profile')
+  fs.mkdirSync(root,{recursive:true,mode:0o700})
+  const {DatabaseSync}=require('node:sqlite')
+  const db=new DatabaseSync(path.join(root,'votes-'+profile+'.sqlite'))
+  db.exec('PRAGMA busy_timeout=2000; CREATE TABLE IF NOT EXISTS meta(id INTEGER PRIMARY KEY,k TEXT); CREATE TABLE IF NOT EXISTS votes(k TEXT PRIMARY KEY,n INTEGER,at INTEGER)')
+  db.prepare('INSERT OR IGNORE INTO meta VALUES(1,?)').run(randomBytes(32).toString('hex'))
+  const key=db.prepare('SELECT k FROM meta WHERE id=1').get().k
+  const hash=(...parts)=>createHmac('sha256',key).update(JSON.stringify(parts)).digest('hex')
+  const prune=db.prepare('DELETE FROM votes WHERE at<? OR k IN (SELECT k FROM votes ORDER BY at DESC LIMIT -1 OFFSET 2048)')
+  function refresh() {
+    prune.run(Date.now()-90*86400000)
+    return new Map(db.prepare('SELECT k,n FROM votes').all().map(x=>[x.k,x.n]))
+  }
+  let votes=refresh()
+  const put=db.prepare('INSERT INTO votes VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET n=max(-4,min(4,n+excluded.n)),at=excluded.at')
+  const remember=(d,i,q)=>hash(d.preferenceScope??d.scope,q,d.rows[i].replace(/^\s*\d+→/,'').trim())
+  return {
+    vote(d,i,q,n) {
+      put.run(remember(d,i,q),n,Date.now())
+      votes=refresh()
+    },
+    weight(d,i,q) {
+      return votes.size ? (votes.get(remember(d,i,q))||0)*2 : 0
+    },
+    clear(){db.exec('DELETE FROM votes');votes.clear()},
+    get count(){return votes.size},
+    close(){db.close()}
+  }
+}
+module.exports={memory}

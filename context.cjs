@@ -1,5 +1,5 @@
 'use strict'
-const {digest}=require('./rtkx.cjs')
+const digest=s=>require('node:crypto').createHash('sha256').update(s).digest('hex').slice(0,16)
 const size=Buffer.byteLength
 const fold=s=>s.normalize('NFKC').toLowerCase()
 const terms=s=>new Set(fold(s).match(/[\p{L}\p{N}_]+/gu)||[])
@@ -24,7 +24,7 @@ function brief(type,row) {
   if(type==='tree') return x.fullPath+' '+x.className
   return [x.name,x.type,x.mesh && x.mesh.faces+'f',x.materials?.join(','),x.modifiers?.join(',')].filter(Boolean).join(' ')
 }
-function build(raw,label) {
+function build(raw,label,scope,id) {
   if(typeof raw!=='string'||size(raw)>4194304||raw.includes('\0')) throw Error('Expected UTF-8 text up to 4 MiB')
   const {type,note,header,rows}=parse(raw)
   if(rows.length>100000) throw Error('Limit 100000 records')
@@ -38,13 +38,15 @@ function build(raw,label) {
       index.get(key).push(i)
     }
   })
-  return {id:digest(label+'\0'+raw),label,type,note,header,rows,index,symbols,raw}
+  return {id,scope,label,type,note,header,rows,index,symbols,raw}
 }
 class Context {
   docs=new Map()
   votes=new Map()
-  put(raw,label) {
-    const d=build(raw,label)
+  constructor(memory){this.memory=memory}
+  put(raw,label,scope=label) {
+    const id=digest(scope+'\0'+raw)
+    const d=this.docs.get(id)??build(raw,label,scope,id)
     this.docs.delete(d.id)
     if(this.docs.size>=6) this.drop(this.docs.keys().next().value)
     this.docs.set(d.id,d)
@@ -61,17 +63,49 @@ class Context {
   }
   feedback(id,row,query,value) {
     const d=this.get(id)
-    if(!Number.isInteger(row)||!d.rows[row-1]||![1,-1].includes(value)||!query?.trim()) throw Error('Expected row, query and vote +/-1')
+    if(!Number.isInteger(row)||!d.rows[row-1]||![1,-1].includes(value)||typeof query!=='string'||!query.trim()||query.length>256) throw Error('Expected row, query and vote +/-1')
+    query=fold(query.trim())
+    this.memory?.vote(d,row-1,query,value)
     if(this.votes.size>=500) this.votes.delete(this.votes.keys().next().value)
     this.votes.set(id+'/'+fold(query)+'/'+row,value)
-    return 'Feedback saved for this snapshot and query in this session.'
+    return this.memory?'Local preference updated.':'Feedback saved for this snapshot and query in this session.'
   }
   show(id,start=1,end=start) {
     const d=this.get(id)
     if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>d.rows.length) throw Error('Invalid inclusive range')
     return d.rows.slice(start-1,end).join(d.type==='lines'?'':'\n')
   }
-  search(id,query='',limit=5,offset=0) {
+  batch(id,queries,take) {
+    if(!Array.isArray(queries)||!queries.length||queries.length>8||!Number.isInteger(take)||take<1||take>100)
+      throw Error('Use 1..8 literal queries and take 1..100')
+    const d=this.get(id), windows=[],located=[]
+    const symbols=new Set(d.symbols)
+    for(const query of queries) {
+      if(typeof query!=='string'||query.length>256||!query.trim())throw Error('Invalid anchor')
+      const q=fold(query.trim())
+      let best=-Infinity,row=0
+      d.rows.forEach((s,i)=>{
+        if(!fold(s).includes(q))return
+        const vote=this.votes.get(id+'/'+q+'/'+(i+1))
+        const score=(symbols.has(i)?3:0)+(vote===undefined?(this.memory?.weight(d,i,q)||0):vote*8)
+        if(score>best){best=score;row=i+1}
+      })
+      located.push(row||null)
+      if(row)windows.push([row,Math.min(d.rows.length,row+take-1)])
+    }
+    const ranges=[]
+    for(const [start,end] of windows.sort((a,b)=>a[0]-b[0])) {
+      const last=ranges.at(-1)
+      if(last&&start<=last[1]+1) last[1]=Math.max(last[1],end)
+      else ranges.push([start,end])
+    }
+    const head=id+' '+d.rows.length+' rows '+d.note+' anchors='+JSON.stringify(located)
+    const body=ranges.map(([a,b])=>'['+a+':'+b+']\n'+this.show(id,a,b)).join('\n')
+    return size(body)>65536?head+' exceeds 64 KiB; recall each range':head+'\n'+body
+  }
+  search(id,query='',limit=5,offset=0,take=0) {
+    if(Array.isArray(query)) return this.batch(id,query,take||1)
+    if(!Number.isInteger(take)||take<0||take>500||take&&!id) throw Error('Pass one snapshot id and take 1..500')
     if(typeof query!=='string'||query.length>256||!Number.isInteger(limit)||limit<1||limit>25||!Number.isInteger(offset)||offset<0) throw Error('Invalid query or page')
     query=fold(query.trim())
     const words=terms(query)
@@ -92,13 +126,23 @@ class Context {
       }
       const symbols=new Set(d.symbols)
       for(const [i,base] of scores) {
-        const vote=this.votes.get(d.id+'/'+query+'/'+(i+1))||0
-        hits.push({d,i,score:base+(symbols.has(i)?3:0)+vote*1000})
+        const vote=this.votes.get(d.id+'/'+query+'/'+(i+1))
+        const learned=!query?0:vote===undefined?(this.memory?.weight(d,i,query)||0):vote*8
+        hits.push({d,i,score:base+(symbols.has(i)?3:0)+learned})
       }
       return [d.id,cut(JSON.stringify(d.label),90),d.type,d.rows.length+' rows',d.note,
         d.type==='blender'?cut(JSON.stringify(d.header),400):''].filter(Boolean).join(' ')
     })
     hits.sort((a,b)=>b.score-a.score||a.i-b.i)
+    if(take){
+      const hit=hits[offset],d=docs[0]
+      const head=d.id+' '+d.rows.length+' rows'+(d.note?' '+d.note:'')
+      if(!hit) return head+' no result at offset '+offset+' of '+hits.length
+      const start=hit.i+1,end=Math.min(d.rows.length,hit.i+take)
+      const part=this.show(d.id,start,end)
+      const title=head+' hit '+(offset+1)+'/'+hits.length+' rows '+start+'-'+end
+      return size(part)>65536 ? title+' exceeds 64 KiB; recall a narrower range or raw' : title+'\n'+part
+    }
     const page=hits.slice(offset,offset+limit)
     return [...headers,'preview '+page.length+'/'+hits.length+' hits offset='+offset,...page.map(({d,i})=>
       (docs.length>1?d.id+' ':'')+(i+1)+' '+cut(brief(d.type,d.rows[i]),160))].join('\n')

@@ -1,0 +1,114 @@
+[
+  {
+    "id": "vfx-emitter",
+    "tags": "roblox studio vfx particleemitter particulas fumaça explosão burst rate lifetime celular",
+    "question": "O efeito é contínuo ou pontual?",
+    "method": "Para uma rajada, teste Emit com emissão contínua desligada. Para fumaça constante, estime partículas vivas por Rate × duração média e verifique sobreposição na câmera.",
+    "check": "Compare o pico com vários efeitos simultâneos no dispositivo alvo e confirme que a cauda desaparece.",
+    "source": "https://create.roblox.com/docs/effects/particle-emitters"
+  },
+  {
+    "id": "vfx-beam",
+    "tags": "roblox vfx beam feixe raio curva attachments",
+    "question": "Os dois pontos acompanham o movimento?",
+    "method": "Inspecione os dois attachments no espaço mundial. Ajuste a orientação das tangentes antes de subir a quantidade de segmentos.",
+    "check": "Veja a curva de frente e de lado e teste a remoção de uma ponta.",
+    "source": "https://create.roblox.com/docs/effects/beams"
+  },
+  {
+    "id": "ui-anchor",
+    "tags": "roblox ui hud interface celular mobile position scale offset anchorpoint",
+    "question": "O erro vem da posição do pivô ou do tamanho do pai?",
+    "method": "Marque os limites do contêiner. Confira AnchorPoint e compare a contribuição proporcional e a fixa de cada eixo.",
+    "check": "Teste retrato, paisagem e uma janela estreita com texto comprido.",
+    "source": "https://create.roblox.com/docs/ui/position-and-size"
+  },
+  {
+    "id": "ui-limit",
+    "tags": "roblox ui layout aspect ratio texto botão constraints",
+    "question": "O layout muda com a resolução?",
+    "method": "Separe ícones que exigem proporção constante de textos que precisam crescer. Confira quais restrições agem sobre o mesmo eixo.",
+    "check": "Verifique corte, sobreposição e área de toque ao mudar a escala.",
+    "source": "https://create.roblox.com/docs/ui/size-modifiers"
+  },
+  {
+    "id": "luau-import",
+    "tags": "luau roblox modulescript require ciclo import dependência scripts",
+    "question": "O módulo depende de outro que volta a importá-lo?",
+    "method": "Siga cada require vinculado ao erro e registre o caminho até a primeira repetição. Separe dados comuns se confirmar o ciclo.",
+    "check": "Carregue os pontos de entrada em ordem diferente e confira erros completos.",
+    "source": "https://create.roblox.com/docs/scripting/module"
+  },
+  {
+    "id": "luau-events",
+    "tags": "luau roblox connect disconnect eventos vazamento duplicado",
+    "question": "O mesmo evento dispara duas vezes após reabrir a tela?",
+    "method": "Localize o dono de cada conexão. Confira se uma reabertura adiciona um listener antes de encerrar o antigo.",
+    "check": "Conte callbacks após dez ciclos de abrir e fechar e uma única interação.",
+    "source": "https://create.roblox.com/docs/scripting/events"
+  },
+  {
+    "id": "luau-network",
+    "tags": "roblox scripts servidor cliente remoteevent replicação estado",
+    "question": "Quem decide a mudança de estado?",
+    "method": "Rastreie o pedido do cliente até a validação no servidor. Separe efeitos locais do estado compartilhado.",
+    "check": "Use dois clientes e confira o estado final de ambos após pedidos repetidos.",
+    "source": "https://create.roblox.com/docs/scripting/events/remote"
+  },
+  {
+    "id": "frame-time",
+    "tags": "roblox studio desempenho microprofiler fps frame travamento",
+    "question": "O pico é recorrente ou aparece ao carregar recursos?",
+    "method": "Capture a mesma ação antes e depois de uma única alteração. Separe a primeira execução das repetições.",
+    "check": "Compare o tempo dos quadros mais lentos e registre dispositivo e câmera.",
+    "source": "https://create.roblox.com/docs/performance-optimization/microprofiler"
+  },
+  {
+    "id": "mesh-cost",
+    "tags": "blender modelagem geometria triangulos modificador subsurf subdivision faces",
+    "question": "Qual objeto cresce mais com os modificadores?",
+    "method": "Compare faces da base e da malha avaliada. Em uma cópia, reduza um nível de subdivisão no objeto mais pesado.",
+    "check": "Confira contorno e reflexos na distância de uso e compare o total de triângulos exportado.",
+    "source": "https://docs.blender.org/manual/en/latest/modeling/modifiers/generate/subdivision_surface.html"
+  },
+  {
+    "id": "mesh-uv",
+    "tags": "blender modelagem uv textura seams costura distorção",
+    "question": "Quais superfícies precisam de coordenadas UV?",
+    "method": "Teste uma grade quadriculada. Localize alongamento e mova costuras para regiões menos visíveis antes de refazer as ilhas.",
+    "check": "Compare a densidade dos quadrados e procure inversões. UV compartilhado pode ser intencional.",
+    "source": "https://docs.blender.org/manual/en/latest/modeling/meshes/editing/uv.html"
+  },
+  {
+    "id": "mesh-eval",
+    "tags": "blender python bpy depsgraph cena instâncias exportação",
+    "question": "A contagem observada é da base ou do resultado avaliado?",
+    "method": "Fixe quadro e camada. Inspecione a geometria avaliada e contabilize instâncias separadamente quando forem relevantes.",
+    "check": "Reimporte a exportação em cena vazia e confirme escala, contagens e materiais.",
+    "source": "https://docs.blender.org/api/current/bpy.types.Depsgraph.html"
+  },
+  {
+    "id": "code-tests",
+    "tags": "programação javascript node teste bug regressão reprodução",
+    "question": "Qual entrada mínima reproduz o erro?",
+    "method": "Procure testes existentes para a mesma interface. Acrescente o caso que falha com a versão anterior antes de corrigir.",
+    "check": "Execute o caso isolado e a suíte relacionada e leia os erros completos.",
+    "source": "https://nodejs.org/api/test.html"
+  },
+  {
+    "id": "code-profile",
+    "tags": "programação python performance perfil otimização gargalo",
+    "question": "Qual função domina o tempo total?",
+    "method": "Repita uma carga representativa. Separe tempo próprio e acumulado no perfil e investigue também o número de chamadas.",
+    "check": "Repita com a mesma entrada sem o analisador e compare o resultado produzido.",
+    "source": "https://docs.python.org/3/library/profile.html"
+  },
+  {
+    "id": "web-fetch",
+    "tags": "programação web javascript fetch cancelamento concorrência ui rede",
+    "question": "Uma resposta antiga consegue sobrescrever uma nova?",
+    "method": "Associe um identificador à consulta ativa, cancele a anterior quando possível e descarte resultados atrasados.",
+    "check": "Atrase a primeira resposta e confirme que a interface mantém a última seleção.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+  }
+]

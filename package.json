@@ -1,6 +1,6 @@
 {
   "name": "rtkx-plus-local",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Local MCP search and exact recall for Roblox Studio, Luau and Blender reports",
   "bin": {
@@ -10,19 +10,23 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test.cjs context.test.cjs",
+    "test": "node --test test.cjs context.test.cjs next.test.cjs",
     "bench": "node bench.cjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2"
-  },
-  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "diff": "8.0.4",
     "js-tiktoken": "1.0.21"
   },
   "files": [
     "*.cjs",
     "blender/*.py",
-    "BENCHMARK.md"
+    "BENCHMARK.md",
+    "guides.json",
+    "connection.md",
+    "MEASUREMENTS.md",
+    "example.luau",
+    "COMMUNITY.md"
   ],
   "license": "Apache-2.0"
 }

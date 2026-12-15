@@ -12,6 +12,8 @@ rtkx full FILE [HASH]          original bytes
 rtkx ls [DIR] [BYTES] | rtkx wc FILE...
 rtkx project-find DIR TEXT [LIMIT] [TOKENS] [OFFSET]  bounded literal search
 rtkx mcp-discover -- ABSOLUTE_EXECUTABLE [ARG ...]  export trusted local MCP tools/list
+rtkx mcp-call CATALOG NAME ARGS_JSON --execute -- ABSOLUTE_EXECUTABLE [ARG ...]
+rtkx mcp-call-compact ...              explicit call with reversible result encoding
 rtkx tools-find FILE [QUERY] [LIMIT] [OFFSET]  discover exported MCP definitions
 rtkx tools-schema FILE NAME [FINGERPRINT]    exact parsed definition
 rtkx result-compact FILE | result-expand FILE   reversible text-only MCP result
@@ -258,6 +260,8 @@ async function inspect([cmd,file,arg,opt]){
 }
 if(require.main===module && ['auto','graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
   inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && ['mcp-call','mcp-call-compact'].includes(process.argv[2])) {
+  require('./mcp-gateway.cjs').gateway(process.argv.slice(3),{compact:process.argv[2]==='mcp-call-compact'}).then(raw=>console.log(raw)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='mcp-discover') {
   require('./mcp-discovery.cjs').discover(process.argv.slice(3)).then(result=>console.log(JSON.stringify(result))).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='community-bench') {

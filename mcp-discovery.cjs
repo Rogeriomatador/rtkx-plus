@@ -29,10 +29,10 @@ async function collectTools(list,{maxPages=MAX_PAGES}={}){
   }
   throw Error('Catalog exceeds page cap; no partial export produced')
 }
-async function discover(args){
+async function withServer(args,operation){
   if(args[0]!=='--'||!args[1]||!path.isAbsolute(args[1])||args.length>66||
     args.slice(1).some(a=>typeof a!=='string'||a.length>8192||a.includes('\0')))
-    throw Error('Use rtkx mcp-discover -- ABSOLUTE_EXECUTABLE [ARG ...]')
+    throw Error('Expected -- ABSOLUTE_EXECUTABLE [ARG ...]')
   const command=fs.realpathSync(args[1])
   if(!fs.statSync(command).isFile())throw Error('Expected executable file')
   if(process.platform==='win32'&&!/\.exe$/i.test(command))throw Error('Use a trusted .exe, not a shell script')
@@ -42,10 +42,10 @@ async function discover(args){
   const transport=new StdioClientTransport({command,args:args.slice(2),stderr:'inherit'})
   let timer
   try{
-    const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('MCP discovery timed out')),30000)})
+    const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('MCP operation timed out; if a call was sent its outcome may be unknown')),30000)})
     const work=(async()=>{
       await client.connect(transport,{timeout:10000})
-      return collectTools(cursor=>client.listTools(cursor===undefined?{}:{cursor},{timeout:10000}))
+      return operation(client,()=>collectTools(cursor=>client.listTools(cursor===undefined?{}:{cursor},{timeout:10000})))
     })()
     return await Promise.race([work,deadline])
   }finally{
@@ -53,4 +53,5 @@ async function discover(args){
     await transport.close()
   }
 }
-module.exports={collectTools,discover}
+async function discover(args){return withServer(args,(_client,list)=>list())}
+module.exports={collectTools,discover,withServer}

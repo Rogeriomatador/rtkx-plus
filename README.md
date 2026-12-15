@@ -71,6 +71,12 @@ Exporte uma resposta MCP `tools/list` autorizada em JSON (objeto com `tools`, re
 
 No MCP, capture um arquivo autorizado com view result e recupere o original com recall format raw e o id. A resposta traz result compactado ou raw sem alteração. O envelope MCP acrescenta metadados que não entram na comparação interna do codec. Nenhum gateway intercepta chamadas ainda. Trate todo conteúdo como dados não confiáveis. Não há alegação de economia de uma sessão completa.
 
+## Ponte MCP com chamada explícita (experimental)
+
+Depois de descobrir e revisar um catálogo de um servidor local confiável, crie args.json contendo os argumentos da operação. Execute `rtkx mcp-call tools.json NOME args.json --execute -- /caminho/absoluto/node /caminho/servidor.js`. A ponte inicia o servidor escolhido, lista ferramentas novamente e recusa a chamada caso a definição selecionada tenha mudado. O resultado JSON recebido pelo SDK é devolvido sem compactação por padrão. Use `mcp-call-compact` apenas se desejar a codificação reversível descrita acima. Resultados não compatíveis permanecem originais.
+
+Cada chamada é individual e exige o sinalizador --execute. Não há retry automático; timeout após envio não prova que a ação foi cancelada. A ferramenta externa pode alterar arquivos, serviços e outros estados. Revisar a definição não prova que seu comportamento é seguro, nem que o binário é autêntico. Autorize explicitamente o executável, argumentos e ação. Não use anotações readOnly como garantia. O SDK valida mensagens de protocolo; a ponte não promete validação integral do schema de argumentos nem isolamento de processos. Não passe segredos no terminal nem publique catálogos ou resultados privados. Nenhuma execução externa foi exposta como ferramenta do próprio servidor MCP RTKX. Ainda não é um proxy transparente ou gateway persistente.
+
 ## O que você pode perguntar
 
 | Pedido | Como o RTKX Plus responde |

@@ -1,6 +1,6 @@
 # Conecte ao RTKX Plus
 
-Chame a ferramenta connect do servidor RTKX. Informe a versão recebida, o número de arquivos autorizados e o estado do Studio em uma frase. Se a ferramenta faltar, explique que é preciso cadastrar o servidor MCP. Se houver erro, mostre o erro sem anunciar sucesso. Falha ou ausência do Studio não invalida uma sessão MCP local já verificada. Não exiba dados privados. Use a animação opcional somente após confirmação do MCP e se o usuário quiser uma apresentação visual.
+No modo compacto chame rtkx com {"op":"connect","video":true}. No modo normal chame connect com {"video":true}. Informe a versão recebida, o número de arquivos autorizados e o estado do Studio em uma frase. Se faltar o servidor, consulte o guia de instalação em https://github.com/Rogeriomatador/rtkx-plus e use o cadastro apropriado ao cliente local. Se houver erro, mostre o erro sem anunciar sucesso. Falha ou ausência do Studio não invalida uma sessão MCP local já verificada. Não exiba dados privados. Use o link do clipe somente após confirmação do MCP. Para as próximas consultas use graph, trace, group ou select quando forem adequados. Releia trechos exatos antes de editar.
 
 ## Prompt de vídeo para um gerador compatível
 

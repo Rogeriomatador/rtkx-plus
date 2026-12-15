@@ -1,8 +1,8 @@
 {
   "name": "rtkx-plus-local",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "Local MCP search and exact recall for Roblox Studio, Luau and Blender reports",
+  "description": "RTKX Plus: local MCP retrieval, Luau graphs and Blender analysis",
   "bin": {
     "rtkx": "rtkx.cjs"
   },
@@ -10,13 +10,14 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test.cjs context.test.cjs next.test.cjs",
+    "test": "node --test test.cjs context.test.cjs next.test.cjs evidence.test.cjs",
     "bench": "node bench.cjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "diff": "8.0.4",
-    "js-tiktoken": "1.0.21"
+    "js-tiktoken": "1.0.21",
+    "web-tree-sitter": "0.27.3"
   },
   "files": [
     "*.cjs",
@@ -25,8 +26,16 @@
     "guides.json",
     "connection.md",
     "MEASUREMENTS.md",
+    "vendor",
+    "AGENTS.md",
+    "CREDITS.md",
     "example.luau",
-    "COMMUNITY.md"
+    "GUIDE.md",
+    "RESULTS.md"
   ],
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rogeriomatador/rtkx-plus.git"
+  }
 }

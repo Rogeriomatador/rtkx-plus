@@ -1,0 +1,73 @@
+'use strict'
+const {createHash}=require('node:crypto')
+const {relations,trace}=require('./relations.cjs')
+const hash=value=>createHash('sha256').update(value).digest('hex').slice(0,20)
+const string=JSON.stringify
+function ranges(rows) {
+  const spans=[]
+  for(const i of rows){
+    const tail=spans.at(-1)
+    if(tail && tail[1]+1===i) tail[1]=i
+    else if(tail?.[1]!==i) spans.push([i,i])
+  }
+  return spans.map(([a,b])=>a===b?''+a:a+'-'+b).join(',')
+}
+function field(item,key){
+  let value=item
+  for(const part of key.split('.')){
+    if(!value || typeof value!=='object'|| !Object.hasOwn(value,part))return {missing:true}
+    value=value[part]
+  }
+  // Keep a user object distinct from the missing-value marker.
+  return value && typeof value==='object' && (Object.hasOwn(value,'missing')||Object.hasOwn(value,'literal'))
+    ? {literal:value}:value
+}
+function select(d,fields,q,group){
+  if(d.type==='lines')throw Error('Use graph on Luau or select a scene/tree')
+  if(!Array.isArray(fields)||!fields.length||fields.length>10||
+    fields.some(f=>typeof f!=='string'||!/^[A-Za-z_]\w*(\.[A-Za-z_]\w*){0,4}$/.test(f)||f.length>80))
+    throw Error('Specify 1..10 field paths')
+  const rows=[], groups=new Map()
+  let selected=0
+  d.rows.forEach((s,i)=>{
+    if(q&&!s.toLowerCase().includes(q))return
+    selected++
+    const item=JSON.parse(s)
+    const cells=fields.map(f=>field(item,f))
+    if(!group){rows.push([i+1,...cells]);return}
+    const key=string(cells)
+    if(!groups.has(key))groups.set(key,{cells,refs:[]})
+    groups.get(key).refs.push(i+1)
+  })
+  if(group)for(const {cells,refs} of groups.values())rows.push([ranges(refs),refs.length,...cells])
+  return {columns:group?['rows','count',...fields]:['row',...fields],rows,selected}
+}
+// Encode only exact, inspectable values. The receipt covers every match including hidden pages.
+// It cannot authorize a read. A new capture always reads its source again.
+async function evidence(d,a){
+  const {view,query='',limit=12,offset=0,prior}=a
+  if(typeof query!=='string'||query.length>256||!Number.isInteger(limit)||limit<1||limit>100||
+     !Number.isSafeInteger(offset)||offset<0)throw Error('Invalid evidence page')
+  const q=query.toLowerCase().trim()
+  let result
+  if(view==='graph'||view==='trace'){
+    const {edges,warnings}=await relations(d)
+    const rows=view==='trace'?trace(edges,query):edges.filter(row=>!q||[row[1],row[2],row[3]].some(s=>String(s).toLowerCase().includes(q)))
+    result={columns:['row','from','relation','to','end?'],rows,warnings}
+    if(d.type==='lines')result.scope='Luau syntax, not runtime'
+    if(view==='trace')result.match='Exact names within snapshot. Aliases and collisions possible.'
+  }else if(view==='select'||view==='group')result=select(d,a.fields,q,view==='group')
+  else throw Error('Expected graph, trace, select or group')
+  const {rows,...meta}=result
+  const receipt=hash(string([d.scope,d.type,d.note,view,view==='trace'?query:q,meta,rows,limit,offset]))
+  const head={id:d.id,receipt,sourceRows:d.rows.length,matches:rows.length}
+  if(d.note)head.warning=d.note
+  if(prior===receipt)return string({...head,viewUnchanged:true})
+  const page=rows.slice(offset,offset+limit)
+  const response={...head,...meta,offset,rows:page}
+  while(Buffer.byteLength(string(response))>32768&&page.length>1)page.pop()
+  if(Buffer.byteLength(string(response))>65536)throw Error('Single record too large. Narrow fields or recall raw.')
+  if(offset+page.length<rows.length)response.next=offset+page.length
+  return string(response)
+}
+module.exports={evidence,ranges}

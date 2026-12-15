@@ -13,6 +13,10 @@ rtkx ls [DIR] [BYTES] | rtkx wc FILE...
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx guide TEXT | rtkx forget-profile NAME
+rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
+rtkx graph FILE [TEXT] | rtkx trace FILE NAME | rtkx imports FILE
+rtkx measure FILE graph|trace [TEXT] | rtkx measure FILE group|select FIELD,...
+rtkx setup claude|codex [--file FILE] [--studio EXE|auto] [--memory PROFILE]
 rtkx mcp | config | connect [--file FILE] [--studio EXE|auto] [--tools compact]
   [--memory PROFILE] [--meter o200k_base]  stdio, client JSON, or real smoke test
 Use native commands for diagnostics and tests.`
@@ -186,7 +190,37 @@ function run([cmd,file,arg,opt,...extra]) {
   throw Error(help)
 }
 module.exports={run,preview,digest}
-if(require.main===module && process.argv[2]==='connect') {
+async function inspect([cmd,file,arg,opt]){
+  const view=cmd==='measure'?arg:cmd
+  const term=cmd==='measure'?opt:arg
+  const raw=decode(load(file))
+  const d=new (require('./context.cjs').Context)().put(raw,file)
+  if(cmd==='imports'){
+    if(d.type!=='lines')throw Error('Expected Luau source')
+    const {edges,warnings}=await require('./relations.cjs').relations(d)
+    if(warnings.length)throw Error(warnings.join(', ')+'. Inspect original source.')
+    const rows=edges.filter(r=>r[2]==='requires').map(([n,,,target])=>n+' '+target.replace(/\r?\n/g,'\\n'))
+    return rows.join('\n')||'No direct require calls.'
+  }
+  const args=['group','select'].includes(view)?{view,fields:term?.split(',')}:{view,query:term||''}
+  const result=await require('./evidence.cjs').evidence(d,args)
+  if(cmd!=='measure')return result
+  const enc=require('js-tiktoken').getEncoding('o200k_base')
+  const count=s=>enc.encode(s,[],[]).length
+  const source=count(raw),page=count(result)
+  const request=count(JSON.stringify({name:'rtkx',arguments:{op:'capture',file:'f1',...args}}))
+  return JSON.stringify({encoding:'o200k_base',source,request,page,total:request+page,
+    saved:source-request-page,next:JSON.parse(result).next??null,scope:'First page only. Excludes discovery, tools and model.'},null,2)
+}
+if(require.main===module && ['graph','trace','imports','measure'].includes(process.argv[2])) {
+  inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='contribute') {
+  try {require('./contribute.cjs').contribute(process.argv.slice(3))}
+  catch(e){console.error(e.message);process.exitCode=1}
+} else if(require.main===module && process.argv[2]==='setup') {
+  try {require('./setup.cjs').setup(process.argv.slice(3))}
+  catch(e){console.error(e.message);process.exitCode=1}
+} else if(require.main===module && process.argv[2]==='connect') {
   require('./connect.cjs')(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='mcp') {
   require('./mcp.cjs').serve(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})

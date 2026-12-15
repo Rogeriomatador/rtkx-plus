@@ -1,0 +1,6 @@
+*.wasm binary
+*.svg text eol=lf
+docs/data/*.json text eol=lf
+docs/contributors.md text eol=lf
+rtkx.cjs text eol=lf
+example.luau text eol=lf

@@ -14,16 +14,16 @@ const lines=s=>s.match(/[^\n]*\n|[^\n]+$/g)||[]
 const params=['mcp','--file',report,'--file',script]
 if(STUDIOPATH)params.push('--studio',STUDIOPATH)
 async function compare(mode) {
-  const old=mode==='0.2', compact=mode==='compact'
-  const cli=old?BASE_CLI:path.join(__dirname,'rtkx.cjs')
+  const old=mode==='0.2', previous=mode==='0.3', compact=mode==='compact'||previous
+  const cli=old?BASE_CLI:previous?process.env.PREV_CLI:path.join(__dirname,'rtkx.cjs')
   const client=new Client({name:'comparison',version:'1'})
   const totals={mode}
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,
       args:[cli,...params,...(compact?['--tools','compact']:[])]}))
     const version=client.getServerVersion().version
-    assert.equal(version,old?'0.2.0':require('./package.json').version)
-    let cost=0
+    assert.equal(version,old?'0.2.0':previous?'0.3.0':require('./package.json').version)
+    let cost=0,luauStart
     async function call(op,args,measure=true) {
       const req=compact?{name:'rtkx',arguments:{op,...args}}:{name:op,arguments:args}
       const res=await client.callTool(req)
@@ -49,6 +49,7 @@ async function compare(mode) {
       assert.ok(target && detail===target,'Incorrect retrieval: '+label)
       if(!expected.has(label))expected.set(label,detail)
       assert.ok(detail===expected.get(label),'Result drifted between versions')
+      if(label==='luau')luauStart=start
       return id
     }
     const id=await task('blender','capture',{file:'f1',query:'Coral'},1,raw=>{
@@ -83,9 +84,25 @@ async function compare(mode) {
           assert.ok(await call('recall',{id:luauId,start,end:start+19})===source.slice(start-1,start+19).join(''))
         }
       } else {
-        const result=await call('search',{id:luauId,query:queries,take:20})
+        const reuse=!previous&&!process.env.NO_REUSE
+        const prior=luauStart+'-'+(luauStart+39)
+        const result=await call('search',{id:luauId,query:queries,take:20,...(reuse?{prior}:{})})
         assert.ok(result.includes('anchors='+JSON.stringify(starts)))
-        for(const n of starts)assert.ok(result.includes(source.slice(n-1,n+19).join('')))
+        const restored=new Map()
+        if(reuse){
+          const cached=lines(expected.get('luau'))
+          const spans=JSON.parse(result.split(' reuse=')[1].split('\n')[0])
+          for(const [start,end] of spans){
+            assert.ok(start>=luauStart&&end<luauStart+40)
+            for(let i=start;i<=end;i++)restored.set(i,cached[i-luauStart])
+          }
+        }
+        for(const m of result.matchAll(/^\[(\d+):(\d+)\]\n/gm)){
+          const start=+m[1],end=+m[2]
+          const body=lines(result.slice(m.index+m[0].length))
+          for(let i=start;i<=end;i++)restored.set(i,body[i-start])
+        }
+        for(const n of starts)for(let i=n;i<n+20;i++)assert.ok(restored.get(i)===source[i-1],'Missing exact row')
       }
       batch=cost
     }
@@ -104,12 +121,13 @@ async function compare(mode) {
       })
     }
     const sum=Object.values(totals).slice(1).reduce((a,b)=>a+b,0)
-    return {...totals,sum,repeat,batch,all:sum+repeat+batch}
+    const instructions=tokens(client.getInstructions()||'')
+    return {...totals,sum,repeat,batch,all:sum+repeat+batch,instructions,withInstructions:sum+repeat+batch+instructions}
   }finally{await client.close()}
 }
 async function main(){
   const results=[]
-  for(const mode of [...(BASE_CLI?['0.2']:[]),'full','compact'])results.push(await compare(mode))
+  for(const mode of [...(BASE_CLI?['0.2']:[]),...(process.env.PREV_CLI?['0.3']:[]),'full','compact'])results.push(await compare(mode))
   const raw=Object.fromEntries([...originals].map(([k,v])=>[k,tokens(v)]))
   console.log('Raw texts',raw,'total',Object.values(raw).reduce((x,y)=>x+y,0))
   console.table(results)

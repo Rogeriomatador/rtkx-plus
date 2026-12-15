@@ -1,0 +1,24 @@
+name: Testes
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: python -m unittest discover -s blender
+      - run: node scripts/charts.cjs
+      - run: git diff --exit-code -- docs
+      - run: node rtkx.cjs connect --tools compact --file example.luau
+      - run: npm pack --ignore-scripts

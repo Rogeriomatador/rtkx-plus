@@ -1,0 +1,52 @@
+{
+  "version": "0.4.0",
+  "encoding": "o200k_base",
+  "tools": 332,
+  "instructions": 55,
+  "tasks": [
+    {
+      "label": "scene",
+      "records": 123,
+      "checked": 123,
+      "raw": 8849,
+      "cost": 145,
+      "recheck": 99,
+      "fullRecall": 8879
+    },
+    {
+      "label": "local",
+      "records": 1404,
+      "checked": 2,
+      "raw": 21673,
+      "cost": 126,
+      "recheck": 82,
+      "fullRecall": 21702
+    },
+    {
+      "label": "tree",
+      "records": 200,
+      "checked": 200,
+      "raw": 7107,
+      "cost": 162,
+      "recheck": 151,
+      "fullRecall": 7137
+    },
+    {
+      "label": "studio",
+      "records": 242,
+      "checked": 5,
+      "raw": 6491,
+      "cost": 205,
+      "recheck": 130,
+      "fullRecall": 6521
+    }
+  ],
+  "connect": 41,
+  "files": 33,
+  "discovery": 137,
+  "overhead": 598,
+  "totalRaw": 44120,
+  "total": 1236,
+  "withRecheck": 1698,
+  "withFullRecall": 45475
+}

@@ -2,7 +2,13 @@
 
 O arquivo guides.json é uma coleção de procedimentos públicos que podem ser revisados e distribuídos em uma atualização do pacote. Cada pessoa pode aproveitar a solução de outra e conferir a fonte atual. As preferências de busca do perfil e as capturas privadas ficam fora desse arquivo.
 
-Para contribuir, abra uma proposta de mudança na branch rtkx-plus de Rogeriomatador/rtkx. Inclua um único objeto por procedimento. Escreva com suas palavras, cite a documentação original e remova nomes de clientes, scripts privados e detalhes de sessões. Use uma reprodução pequena e pública. Nunca envie bancos de preferências ou gravações de sessão.
+Para contribuir, abra uma proposta de mudança em [Rogeriomatador/rtkx-plus](https://github.com/Rogeriomatador/rtkx-plus) na branch main. Inclua um único objeto por procedimento. Escreva com suas palavras, cite a documentação original e remova nomes de clientes, scripts privados e detalhes de sessões. Use uma reprodução pequena e pública. Nunca envie bancos de preferências ou gravações de sessão.
+
+Com uma ficha JSON separada, rode `rtkx contribute ficha.json`. O comando verifica os campos, o identificador e o domínio da fonte e exibe a prévia local. Confira manualmente se o texto e o endereço podem ser públicos. Com o GitHub CLI autenticado, `rtkx contribute ficha.json --submit` cria uma issue pública em sua conta como autor. A proposta passa por revisão. Ao integrar uma sugestão, mencione a issue e credite o autor na mudança. Pull requests passam pelos testes em Linux e Windows.
+
+## Como medimos a comunidade
+
+Uma reação 👍 na [issue de uso](https://github.com/Rogeriomatador/rtkx-plus/issues/1) registra participação pública e removível. Os [dados diários](docs/data/community.json) incluem o total atual de reações, estrelas e forks, downloads dos pacotes tgz nas versões do GitHub e contas de colaboradores reconhecidas pelo GitHub. A contagem de downloads inclui verificações de instalação e repetições. O GitHub pode demorar para atribuir commits. Os [créditos](docs/contributors.md) usam os nomes públicos de usuário. O robô atualiza esses arquivos diariamente e em lançamentos. Nenhum dado de execução local é enviado para esse painel.
 
 | Campo | Conteúdo |
 |---|---|

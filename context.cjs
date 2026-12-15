@@ -75,7 +75,7 @@ class Context {
     if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>d.rows.length) throw Error('Invalid inclusive range')
     return d.rows.slice(start-1,end).join(d.type==='lines'?'':'\n')
   }
-  batch(id,queries,take) {
+  batch(id,queries,take,prior) {
     if(!Array.isArray(queries)||!queries.length||queries.length>8||!Number.isInteger(take)||take<1||take>100)
       throw Error('Use 1..8 literal queries and take 1..100')
     const d=this.get(id), windows=[],located=[]
@@ -99,12 +99,26 @@ class Context {
       if(last&&start<=last[1]+1) last[1]=Math.max(last[1],end)
       else ranges.push([start,end])
     }
-    const head=id+' '+d.rows.length+' rows '+d.note+' anchors='+JSON.stringify(located)
-    const body=ranges.map(([a,b])=>'['+a+':'+b+']\n'+this.show(id,a,b)).join('\n')
+    let head=id+' '+d.rows.length+' rows '+d.note+' anchors='+JSON.stringify(located)
+    let requested=ranges
+    if(prior!==undefined){
+      if(typeof prior!=='string'||!d.sent?.has(prior))throw Error('Range not sent for this snapshot. Omit prior.')
+      const [lo,hi]=prior.split('-').map(Number)
+      requested=[]
+      const reused=[]
+      for(const [a,b] of ranges){
+        if(b<lo||hi<a){requested.push([a,b]);continue}
+        if(a<lo)requested.push([a,lo-1])
+        reused.push([Math.max(a,lo),Math.min(b,hi)])
+        if(b>hi)requested.push([hi+1,b])
+      }
+      head+=' reuse='+JSON.stringify(reused)
+    }
+    const body=requested.map(([a,b])=>'['+a+':'+b+']\n'+this.show(id,a,b)).join('\n')
     return size(body)>65536?head+' exceeds 64 KiB; recall each range':head+'\n'+body
   }
-  search(id,query='',limit=5,offset=0,take=0) {
-    if(Array.isArray(query)) return this.batch(id,query,take||1)
+  search(id,query='',limit=5,offset=0,take=0,prior) {
+    if(Array.isArray(query)) return this.batch(id,query,take||1,prior)
     if(!Number.isInteger(take)||take<0||take>500||take&&!id) throw Error('Pass one snapshot id and take 1..500')
     if(typeof query!=='string'||query.length>256||!Number.isInteger(limit)||limit<1||limit>25||!Number.isInteger(offset)||offset<0) throw Error('Invalid query or page')
     query=fold(query.trim())
@@ -141,7 +155,11 @@ class Context {
       const start=hit.i+1,end=Math.min(d.rows.length,hit.i+take)
       const part=this.show(d.id,start,end)
       const title=head+' hit '+(offset+1)+'/'+hits.length+' rows '+start+'-'+end
-      return size(part)>65536 ? title+' exceeds 64 KiB; recall a narrower range or raw' : title+'\n'+part
+      if(size(part)>65536)return title+' exceeds 64 KiB; recall a narrower range or raw'
+      const sent=d.sent??=new Set()
+      if(sent.size>=32)sent.delete(sent.values().next().value)
+      sent.add(start+'-'+end)
+      return title+'\n'+part
     }
     const page=hits.slice(offset,offset+limit)
     return [...headers,'preview '+page.length+'/'+hits.length+' hits offset='+offset,...page.map(({d,i})=>

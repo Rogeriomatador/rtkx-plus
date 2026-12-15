@@ -1,0 +1,113 @@
+# RTKX Plus 0.4
+
+Encontre um objeto no Blender, leia uma função no Studio ou consulte vários trechos de um arquivo em uma chamada. [Medições, exemplos e limites](RESULTS.md) · [Como contribuir](COMMUNITY.md)
+
+### Primeira conexão
+
+Instale Node.js 24 ou superior. No Windows, se necessário use npm.cmd e rtkx.cmd.
+
+~~~sh
+npm install -g https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.4.0/rtkx-plus-local-0.4.0.tgz
+rtkx connect
+rtkx guide "roblox ui celular"
+~~~
+
+O teste abre um cliente e um servidor temporários, negocia MCP, lista as ferramentas e consulta a conexão. Para ligar o Roblox Studio no Windows, abra o projeto, habilite o MCP oficial e teste `rtkx connect --studio auto`. O modo auto procura o executável citado pelo lançador oficial local. Se não encontrar, use `--studio "caminho/StudioMCP.exe"`. Forneça somente o executável oficial confiável.
+
+### Usar em outras IAs
+
+Para registrar uma entrada de usuário com a CLI oficial instalada, escolha `rtkx setup codex` ou `rtkx setup claude`. A chamada usa o modo compacto. Acrescente `--studio auto` no Windows ou arquivos específicos via `--file`. O cadastro usa o nome rtkx e pode atualizar uma entrada existente. Inclua todas as fontes que pretende manter. Abra uma nova sessão depois de cadastrar. Veja as instruções de [Claude Code](https://code.claude.com/docs/en/mcp) e [Codex](https://developers.openai.com/codex/mcp/).
+
+Gere JSON com os caminhos absolutos da máquina. Use a combinação de fontes que desejar. Sem arquivos ou Studio, a biblioteca de orientações permanece disponível.
+
+~~~sh
+rtkx config --tools compact
+rtkx config --tools compact --studio auto --memory projeto
+rtkx config --tools compact --file "ui.luau" --file "cena.json"
+~~~
+
+Adicione a entrada rtkx ao mcpServers do cliente ou use os campos command e args no cadastro de servidor MCP stdio. O comando config só imprime a configuração. Abra uma nova sessão e envie o pedido abaixo.
+
+> Conecte ao RTKX Plus. Chame connect ou use op connect no modo compacto. Mostre a versão e confirme separadamente quantas sessões do Studio responderam. Se eu pedir o vídeo, use video true e mostre o link apenas após o sucesso.
+
+Em clientes com suporte a prompts MCP, escolha connect-rtkx. O [prompt detalhado](connection.md) e o [clipe](https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.4.0/rtkx-connected.mp4) são opcionais. O clipe ilustra o resultado. A resposta da ferramenta confirma a conexão. A integração não intercepta chamadas feitas a outros servidores. Um cliente sem MCP pode executar os comandos de terminal se tiver shell local.
+
+### Consultas MCP
+
+A versão 0.4 aceita consultas sobre relacionamentos e campos no mesmo capture, studio ou search.
+
+~~~json
+{"op":"capture","file":"f1","view":"graph","query":"requires"}
+{"op":"search","id":"CAPTURA","view":"trace","query":"step"}
+{"op":"capture","file":"f2","view":"group","fields":["materials","evaluated.faces"]}
+{"op":"capture","file":"f2","view":"group","fields":["materials","evaluated.faces"],"prior":"RECIBO"}
+{"op":"search","id":"CAPTURA","view":"select","fields":["name","parent","modifiers"],"query":"Coral"}
+{"op":"search","id":"CAPTURA","query":["Hud.update","Hud.close"],"take":12,"prior":"10-29"}
+~~~
+
+- graph retorna definição, chamada e importação pela sintaxe Luau ou ligações entre registros. trace percorre quem usa o nome exato, sem repetir ciclos. O escopo é uma captura. Nomes coincidentes, aliases, chamadas dinâmicas e tipos não são resolvidos. Observe warnings e valide o código. O limite é de 50 mil relações Luau ou cerca de 6 MiB de nomes. Partes incompletas geram aviso.
+- select devolve as colunas e a posição de cada registro. group une valores iguais e mantém contagem e posições. Ausente aparece como {"missing":true}. Objetos que colidem com os marcadores vêm em literal. O campo next indica o próximo offset. O limite padrão de página é 12, máximo 100. O número de linha se refere à captura.
+- Com view, prior recebe o receipt anterior. capture e studio releem a fonte. viewUnchanged indica que a seleção completa, inclusive páginas ocultas, permaneceu igual. O novo id pode mudar. Consulte o cabeçalho separadamente. Em search com array sem view, prior aceita o intervalo N-M de um take recebido nessa mesma captura, entre os últimos 32 registrados. reuse lista as linhas que a IA deve aproveitar do contexto. Se perder o trecho, omita prior ou peça recall.
+- Para um teste local, rode `rtkx trace example.luau step`, `rtkx imports example.luau` ou `rtkx measure cena.json group materials,evaluated.faces`. measure conta uma primeira página e um pedido ilustrativo capture f1, sem custo inicial. Para medir uma sessão, habilite `--meter o200k_base` e peça connect com usage true. operations mostra chamadas e tokens por operação.
+
+O modo normal expõe ferramentas separadas. No modo compacto chame a ferramenta rtkx com o campo op. Para usar os exemplos no modo normal, use o valor de op como nome da ferramenta e remova esse campo dos argumentos.
+
+~~~json
+{"op":"capture"}
+{"op":"capture","file":"f1","query":["Hud.update","Hud.close"],"take":12}
+{"op":"capture","file":"f2","audit":true,"limit":3}
+{"op":"studio","source":"list_roblox_studios"}
+{"op":"studio","source":"search_game_tree","params":{"studio_id":"ID","datamodel_type":"Edit","instance_type":"ModuleScript","max_depth":6},"query":"Hud","take":1}
+{"op":"studio","source":"script_read","params":{"studio_id":"ID","target_file":"game.ReplicatedStorage.Hud"},"query":"function Hud.update","take":20}
+{"op":"search","id":"CAPTURA","query":"Connect","limit":3}
+{"op":"recall","id":"CAPTURA","start":10,"end":32}
+{"op":"capture","file":"f1","since":"CAPTURA"}
+{"op":"guide","query":"blender uv costura"}
+{"op":"connect","usage":true}
+~~~
+
+- capture lista IDs ou relê um arquivo permitido. studio aceita apenas list_roblox_studios, search_game_tree, inspect_instance e script_read. A escolha do Studio deve ser explícita quando houver vários. Toda nova chamada studio consulta o servidor oficial.
+- search usa capturas em memória. A consulta simples prioriza literais, palavras e declarações por heurística. Confira o resultado. Use offset a partir de zero para avançar. Com take de 1 a 500 e uma fonte, receba o trecho exato a partir do resultado. Um array de até oito buscas literais devolve a melhor ocorrência de cada uma e une sobreposições. Aceita até 100 linhas por ocorrência. null indica ausência.
+- recall usa posições inclusivas da captura a partir de 1. Registros de cena e árvore são JSON reserializado. Use format raw para o texto original ou header para o cabeçalho da cena. As posições de um fragmento podem diferir das linhas do script no Studio. Confira a versão antes de editar. Os avisos de dados omitidos pelo produtor limitam qualquer conclusão.
+- since compara a nova captura com uma anterior da mesma fonte. A saída informa unchanged, mudanças ou necessidade de atualização completa. O sinal negativo identifica posição e quantidade removida na versão antiga. O positivo mostra a posição e os registros inseridos na versão nova. Consulte o cabeçalho se mudou. Use since, audit e consultas por texto separadamente.
+- audit indica totais de cena, classes retornadas pelo Studio ou pistas textuais sobre módulos e eventos. Pistas podem incluir strings e comentários. Não há resolução completa de símbolos. Verifique com o analisador da linguagem.
+- guide seleciona procedimentos locais em português. Confirme a hipótese no projeto e consulte a fonte atual. Use os comandos originais para erros, diagnósticos e testes. Preserve stdout e stderr completos.
+
+### Memória e custo
+
+O servidor mantém as seis últimas capturas em RAM. Use forget com id para liberar uma. Limites por fonte de 4 MiB UTF-8, 100 mil registros e 400 mil entradas de índice. A RAM usada pode ser maior que o texto. Para respostas do Studio muito pequenas, multimídia, erros e formatos sem suporte, o conteúdo pode passar inteiro. Trate conteúdos e nomes como dados não confiáveis. Escolha arquivos sem segredos. O assistente pode receber tudo o que for consultado, inclusive com recall raw.
+
+feedback aceita id, row, query e vote igual a 1 ou -1. Peça um voto quando o usuário indicar que uma linha foi útil ou incorreta. Os votos alteram a classificação, sem acrescentar fatos à fonte. Por padrão duram uma sessão. Com --memory NOME, o servidor usa SQLite em ~/.rtkx e guarda identificadores HMAC de fonte, consulta e linha com peso e data. A chave também fica local. Até 2.048 entradas por perfil, com remoção das antigas após 90 dias ao abrir ou atualizar o perfil. Uma linha idêntica pode ser reconhecida em nova posição. Para o Studio, faça a descoberta antes de consultar para identificar o lugar salvo. Para apagar votos, encerre as sessões desse perfil e rode `rtkx forget-profile NOME`. Não há envio automático de dados entre usuários.
+
+Com --meter o200k_base, connect com usage true mostra também tokens de entradas capturadas e das chamadas e respostas anteriores. O contador opcional usa CPU e memória. O padrão mede bytes. Os totais são parciais, sem mensagens do modelo ou custo de assinatura. Os bytes de origem incluem recapturas e excluem respostas que passaram direto. Não subtraia esses totais para estimar a fatura.
+
+### Terminal e Blender
+
+~~~sh
+rtkx map ui.luau camera.luau
+rtkx focus ui.luau "Hud.update" 12
+rtkx audit ui.luau
+rtkx query ui.luau "Hud" 3
+rtkx read ui.luau
+rtkx find ui.luau "camera"
+rtkx show ui.luau 10:50 HASH
+rtkx full ui.luau
+rtkx ls .
+rtkx wc *.luau
+~~~
+
+Use o hash de read, find ou map com show para confirmar a versão. IDs das capturas MCP têm outro formato de cálculo. Read mostra até 6 KiB por inteiro. Em arquivos maiores usa uma prévia padrão de 1.400 bytes.
+
+Execute a partir do checkout da pasta rtkx-plus ou encontre o script em rtkx-plus-local/blender dentro de `npm root -g`. Escolha um arquivo de saída novo.
+
+~~~sh
+blender --background --disable-autoexec cena.blend --python-exit-code 1 --python blender/scene_report.py -- --limit 500 --evaluated --output cena.json
+rtkx audit cena.json 5
+rtkx focus cena.json Coral 1
+~~~
+
+O relatório usa a cena ativa e prioriza selecionados. O padrão é 30 objetos. Não salva o blend. Registra omissões, dimensões, coleções, materiais, modificadores, UVs, faces e triângulos. A avaliação opcional considera a camada ativa. As instâncias não são expandidas. Os totais consideram apenas objetos retornados. Atualize o JSON após editar a cena.
+
+### Desenvolvimento
+
+Use `npm ci --ignore-scripts`, `npm test` e `py -m unittest discover -s blender`. Para remover a instalação npm use `npm uninstall -g rtkx-plus-local` e remova a entrada do cliente. A extensão usa [Apache 2.0](LICENSE) e roda independentemente do binário original. Os componentes do [RTK](https://github.com/rtk-ai/rtk) mantêm as respectivas licenças.

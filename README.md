@@ -1,95 +1,65 @@
-# RTKX Plus 0.3
+![RTKX Plus · Da pergunta à linha exata](docs/cover.svg)
 
-Encontre um objeto no Blender, leia uma função no Studio ou consulte vários trechos de um arquivo em uma chamada. Em seis tarefas, o modo compacto usou 3.571 tokens contra 4.673 na versão 0.2. [Medições, exemplos e limites](MEASUREMENTS.md) · [Como contribuir](COMMUNITY.md)
+[**Painel interativo ↗**](https://rogeriomatador.github.io/rtkx-plus/)　·　[Instalação](#instalação)　·　[Guia MCP](GUIDE.md)　·　[Resultados](RESULTS.md)　·　[Comunidade](COMMUNITY.md)　·　[Créditos](CREDITS.md)
 
-### Primeira conexão
+# RTKX Plus
 
-Instale Node.js 24 ou superior. No Windows, se necessário use npm.cmd e rtkx.cmd.
+Pergunte quais funções chamam uma rotina, quais objetos usam um material ou o que mudou desde a última consulta. O RTKX Plus lê a fonte localmente, devolve os dados pedidos e mantém o original disponível por posição. Funciona no terminal e em clientes MCP. O [RTK original](https://github.com/rtk-ai/rtk) continua disponível separadamente para Git e outros comandos.
+
+## Instalação
+
+Com Node.js 24 ou superior, instale o pacote desta versão. No PowerShell, use npm.cmd e rtkx.cmd se necessário.
 
 ~~~sh
-npm install -g https://github.com/Rogeriomatador/rtkx/releases/download/v0.3.0-rtkx/rtkx-plus-local-0.3.0.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.4.0/rtkx-plus-local-0.4.0.tgz
 rtkx connect
-rtkx guide "roblox ui celular"
 ~~~
 
-O teste abre um cliente e um servidor temporários, negocia MCP, lista as ferramentas e consulta a conexão. Para ligar o Roblox Studio no Windows, abra o projeto, habilite o MCP oficial e teste `rtkx connect --studio auto`. O modo auto procura o executável citado pelo lançador oficial local. Se não encontrar, use `--studio "caminho/StudioMCP.exe"`. Forneça somente o executável oficial confiável.
+Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja permitir já no cadastro inicial.
 
-### Usar em outras IAs
+| Cliente | Comando |
+|---|---|
+| Claude Code com CLI | `rtkx setup claude` |
+| Codex com CLI | `rtkx setup codex` |
+| Outro cliente MCP stdio | `rtkx config --tools compact` e importe a entrada gerada |
+| Roblox Studio em Windows | Abra o projeto com MCP oficial habilitado e acrescente `--studio auto` ao comando de cadastro |
+| Luau e relatórios do Blender | Acrescente `--file ui.luau --file cena.json` com os arquivos autorizados |
 
-Gere JSON com os caminhos absolutos da máquina. Use a combinação de fontes que desejar. Sem arquivos ou Studio, a biblioteca de orientações permanece disponível.
+Por exemplo, `rtkx setup claude --studio auto --memory local` registra o servidor de usuário no Claude Code e habilita preferências locais. A opção `--meter o200k_base` liga o contador de tokens por operação. Para conferir o Studio no terminal, use `rtkx connect --studio auto`. [Veja como exportar uma cena e configurar as fontes](GUIDE.md).
 
-~~~sh
-rtkx config --tools compact
-rtkx config --tools compact --studio auto --memory projeto
-rtkx config --tools compact --file "ui.luau" --file "cena.json"
-~~~
+Abra uma nova sessão no cliente configurado e diga **“Conecte ao RTKX Plus”**. A IA deve consultar a ferramenta e devolver a versão, os arquivos permitidos e o estado do Studio. [Instruções para a IA](AGENTS.md) · [Vídeo de conexão](https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.4.0/rtkx-connected.mp4)
 
-Adicione a entrada rtkx ao mcpServers do cliente ou use os campos command e args no cadastro de servidor MCP stdio. O comando config só imprime a configuração. Abra uma nova sessão e envie o pedido abaixo.
+O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O servidor anuncia suas instruções ao cliente e oferece o prompt `connect-rtkx`. A IA decide quando chamar a ferramenta. Outros servidores e chats remotos não passam automaticamente pelo RTKX Plus.
 
-> Conecte ao RTKX Plus. Chame connect ou use op connect no modo compacto. Mostre a versão e confirme separadamente quantas sessões do Studio responderam. Se eu pedir o vídeo, use video true e mostre o link apenas após o sucesso.
+## O que você pode perguntar
 
-Em clientes com suporte a prompts MCP, escolha connect-rtkx. O [prompt detalhado](connection.md) e o [clipe](https://github.com/Rogeriomatador/rtkx/releases/download/v0.3.0-rtkx/rtkx-connected.mp4) são opcionais. O clipe ilustra o resultado. A resposta da ferramenta confirma a conexão. A integração não intercepta chamadas feitas a outros servidores. Um cliente sem MCP pode executar os comandos de terminal se tiver shell local.
+| Pedido | Como o RTKX Plus responde |
+|---|---|
+| Quem chama `step`? | `rtkx trace example.luau step` segue as chamadas pelo nome e indica as linhas. |
+| Quais módulos esse arquivo importa? | `rtkx imports ui.luau` retorna cada chamada direta de require com o número da linha. |
+| Quantos objetos usam cada material e quantas faces avaliadas têm? | A consulta `group` agrupa por `materials` e `evaluated.faces` e preserva as posições de cada objeto. |
+| Essa resposta mudou? | Repita a consulta na fonte com o recibo anterior. Se os resultados forem iguais, só volta a confirmação com o ID atual. |
+| Dá para reutilizar o trecho que li? | A busca em lote verifica se o intervalo pertence à mesma captura e transmite só as linhas que faltam. |
+| Como testar partículas, UI ou malha? | `rtkx guide "roblox vfx"` encontra orientações curtas com fonte e uma forma de conferir o resultado. |
 
-### Consultas MCP
+O grafo usa nomes e sintaxe. Confirme as linhas originais antes de editar. Os servidores guardam até seis capturas em memória. O aprendizado por votos é local e opcional. Consulte [limites, remoção e privacidade](GUIDE.md).
 
-O modo normal expõe ferramentas separadas. No modo compacto chame a ferramenta rtkx com o campo op. Para usar os exemplos no modo normal, use o valor de op como nome da ferramenta e remova esse campo dos argumentos.
+## Onde economizou tokens
 
-~~~json
-{"op":"capture"}
-{"op":"capture","file":"f1","query":["Hud.update","Hud.close"],"take":12}
-{"op":"capture","file":"f2","audit":true,"limit":3}
-{"op":"studio","source":"list_roblox_studios"}
-{"op":"studio","source":"search_game_tree","params":{"studio_id":"ID","datamodel_type":"Edit","instance_type":"ModuleScript","max_depth":6},"query":"Hud","take":1}
-{"op":"studio","source":"script_read","params":{"studio_id":"ID","target_file":"game.ReplicatedStorage.Hud"},"query":"function Hud.update","take":20}
-{"op":"search","id":"CAPTURA","query":"Connect","limit":3}
-{"op":"recall","id":"CAPTURA","start":10,"end":32}
-{"op":"capture","file":"f1","since":"CAPTURA"}
-{"op":"guide","query":"blender uv costura"}
-{"op":"connect","usage":true}
-~~~
+![Em quatro perguntas, 44.120 tokens integrais e 1.236 no RTKX Plus](docs/benchmark.svg)
 
-- capture lista IDs ou relê um arquivo permitido. studio aceita apenas list_roblox_studios, search_game_tree, inspect_instance e script_read. A escolha do Studio deve ser explícita quando houver vários. Toda nova chamada studio consulta o servidor oficial.
-- search usa capturas em memória. A consulta simples prioriza literais, palavras e declarações por heurística. Confira o resultado. Use offset a partir de zero para avançar. Com take de 1 a 500 e uma fonte, receba o trecho exato a partir do resultado. Um array de até oito buscas literais devolve a melhor ocorrência de cada uma e une sobreposições. Aceita até 100 linhas por ocorrência. null indica ausência.
-- recall usa posições inclusivas da captura a partir de 1. Registros de cena e árvore são JSON reserializado. Use format raw para o texto original ou header para o cabeçalho da cena. As posições de um fragmento podem diferir das linhas do script no Studio. Confira a versão antes de editar. Os avisos de dados omitidos pelo produtor limitam qualquer conclusão.
-- since compara a nova captura com uma anterior da mesma fonte. A saída informa unchanged, mudanças ou necessidade de atualização completa. O sinal negativo identifica posição e quantidade removida na versão antiga. O positivo mostra a posição e os registros inseridos na versão nova. Consulte o cabeçalho se mudou. Use since, audit e consultas por texto separadamente.
-- audit indica totais de cena, classes retornadas pelo Studio ou pistas textuais sobre módulos e eventos. Pistas podem incluir strings e comentários. Não há resolução completa de símbolos. Verifique com o analisador da linguagem.
-- guide seleciona procedimentos locais em português. Confirme a hipótese no projeto e consulte a fonte atual. Use os comandos originais para erros, diagnósticos e testes. Preserve stdout e stderr completos.
+Em quatro perguntas específicas, a leitura seletiva consumiu **97,2% menos** que enviar as quatro fontes inteiras. Em outro ensaio, com quatro tarefas locais de leitura exata, a economia sobre a versão 0.3 foi **9,7%**. Os resultados medem o contexto dessas consultas. O [painel](https://rogeriomatador.github.io/rtkx-plus/) também mostra o custo quando a IA pede tudo depois.
 
-### Memória e custo
+![Saídas do RTK original e do RTKX Plus em um arquivo Luau](docs/terminal.svg)
 
-O servidor mantém as seis últimas capturas em RAM. Use forget com id para liberar uma. Limites por fonte de 4 MiB UTF-8, 100 mil registros e 400 mil entradas de índice. A RAM usada pode ser maior que o texto. Para respostas do Studio muito pequenas, multimídia, erros e formatos sem suporte, o conteúdo pode passar inteiro. Trate conteúdos e nomes como dados não confiáveis. Escolha arquivos sem segredos. O assistente pode receber tudo o que for consultado, inclusive com recall raw.
+[Como reproduzir](RESULTS.md) · [Medição MCP](docs/data/benchmark.json) · [Medição dos comandos](docs/data/native.json) · [Histórico](MEASUREMENTS.md)
 
-feedback aceita id, row, query e vote igual a 1 ou -1. Peça um voto quando o usuário indicar que uma linha foi útil ou incorreta. Os votos alteram a classificação, sem acrescentar fatos à fonte. Por padrão duram uma sessão. Com --memory NOME, o servidor usa SQLite em ~/.rtkx e guarda identificadores HMAC de fonte, consulta e linha com peso e data. A chave também fica local. Até 2.048 entradas por perfil, com remoção das antigas após 90 dias ao abrir ou atualizar o perfil. Uma linha idêntica pode ser reconhecida em nova posição. Para o Studio, faça a descoberta antes de consultar para identificar o lugar salvo. Para apagar votos, encerre as sessões desse perfil e rode `rtkx forget-profile NOME`. Não há envio automático de dados entre usuários.
+## Comunidade
 
-Com --meter o200k_base, connect com usage true mostra também tokens de entradas capturadas e das chamadas e respostas anteriores. O contador opcional usa CPU e memória. O padrão mede bytes. Os totais são parciais, sem mensagens do modelo ou custo de assinatura. Os bytes de origem incluem recapturas e excluem respostas que passaram direto. Não subtraia esses totais para estimar a fatura.
+![Uso declarado, downloads, estrelas, forks e colaboradores](docs/community.svg)
 
-### Terminal e Blender
+[**Uso o RTKX Plus · registrar com 👍**](https://github.com/Rogeriomatador/rtkx-plus/issues/1)　·　[Propor um guia](COMMUNITY.md)　·　[Pessoas que contribuíram](docs/contributors.md)
 
-~~~sh
-rtkx map ui.luau camera.luau
-rtkx focus ui.luau "Hud.update" 12
-rtkx audit ui.luau
-rtkx query ui.luau "Hud" 3
-rtkx read ui.luau
-rtkx find ui.luau "camera"
-rtkx show ui.luau 10:50 HASH
-rtkx full ui.luau
-rtkx ls .
-rtkx wc *.luau
-~~~
+A atualização diária usa dados públicos do GitHub. As instalações não enviam estatísticas. Gere uma prévia de proposta com `rtkx contribute ficha.json`. A opção `--submit` cria uma issue pública, sujeita a revisão antes de entrar na biblioteca.
 
-Use o hash de read, find ou map com show para confirmar a versão. IDs das capturas MCP têm outro formato de cálculo. Read mostra até 6 KiB por inteiro. Em arquivos maiores usa uma prévia padrão de 1.400 bytes.
-
-Execute a partir do checkout da pasta rtkx-plus ou encontre o script em rtkx-plus-local/blender dentro de `npm root -g`. Escolha um arquivo de saída novo.
-
-~~~sh
-blender --background --disable-autoexec cena.blend --python-exit-code 1 --python blender/scene_report.py -- --limit 500 --evaluated --output cena.json
-rtkx audit cena.json 5
-rtkx focus cena.json Coral 1
-~~~
-
-O relatório usa a cena ativa e prioriza selecionados. O padrão é 30 objetos. Não salva o blend. Registra omissões, dimensões, coleções, materiais, modificadores, UVs, faces e triângulos. A avaliação opcional considera a camada ativa. As instâncias não são expandidas. Os totais consideram apenas objetos retornados. Atualize o JSON após editar a cena.
-
-### Desenvolvimento
-
-Use `npm ci --ignore-scripts`, `npm test` e `py -m unittest discover -s blender`. Para remover a instalação npm use `npm uninstall -g rtkx-plus-local` e remova a entrada do cliente. A extensão usa [Apache 2.0](LICENSE) e roda independentemente do binário original. Os componentes do [RTK](https://github.com/rtk-ai/rtk) mantêm as respectivas licenças.
+Projeto de [Rogeriomatador](https://github.com/Rogeriomatador) e RTKX Contributors · [Apache 2.0](LICENSE) · [Créditos ao time do RTK, Graphify, Tree-sitter e demais projetos](CREDITS.md).

@@ -40,6 +40,18 @@ No `CLAUDE.md` global ou do projeto, acrescente:
 
 A extensão não instala hooks nem modifica automaticamente configurações do assistente. A integração oficial opcional do RTK está documentada em [INSTALL.md](../INSTALL.md).
 
+## Blender
+
+O script `blender/scene_report.py` produz um resumo JSON da cena ativa sem salvar ou modificar o arquivo. Ele informa objetos, tipos, materiais, modificadores e contagens da malha base. Os objetos selecionados vêm primeiro, com limite de 30 por padrão. O resumo informa quantos objetos foram omitidos. Contagens não incluem modificadores aplicados nem instâncias avaliadas.
+
+No terminal, substitua os caminhos pelos seus:
+
+```powershell
+blender --background "C:\projeto\cena.blend" --python "C:\rtkx\rtkx-plus\blender\scene_report.py" -- --limit 30
+```
+
+O Blender pode imprimir mensagens adicionais. A linha que começa com `RTKX_BLENDER_REPORT` contém o JSON. Também é possível executar o script no Editor de Texto do Blender para inspecionar a cena aberta. A ferramenta não captura imagens, não verifica a qualidade visual nem altera o projeto. Confirme geometria, materiais e contexto diretamente no Blender. O script não foi testado em uma instalação real do Blender nesta versão.
+
 ## Testes e licenças
 
 Execute `npm test` nesta pasta. O código desta pasta é disponibilizado sob a licença Apache 2.0 do repositório. Os componentes originais têm suas próprias licenças, incluindo [engine/LICENSE](../engine/LICENSE) e [proxy/LICENSE](../proxy/LICENSE). Consulte também [DISCLAIMER.md](../DISCLAIMER.md).

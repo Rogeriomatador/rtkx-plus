@@ -15,7 +15,7 @@ const app=require('./app.cjs')
 const {createHash}=require('node:crypto')
 const info={name:'rtkx-plus',version:require('./package.json').version}
 const str={type:'string'},num={type:'integer'}
-const views=['auto','outline','digest','graph','trace','select','group','tools','schema']
+const views=['auto','outline','digest','graph','trace','select','group','tools','schema','result']
 const filter={query:{anyOf:[str,{type:'array',items:str,maxItems:8}]},limit:num,offset:num,take:num,since:str,audit:{type:'boolean'},
   view:{type:'string',enum:views},fields:{type:'array',items:str},prior:str}
 const reply=text=>({content:[{type:'text',text}]})
@@ -117,6 +117,16 @@ async function serve(args) {
       if(a.prior!==undefined&&!a.view&&!(name==='search'&&Array.isArray(a.query)&&!a.since&&!a.audit))
         throw Error('Use prior with a view or cached batch')
       const preview=async id=>{
+        if(a.view==='result'){
+          const d=ctx.get(id)
+          if(a.query!==undefined||a.fields!==undefined||a.prior!==undefined||a.limit!==undefined||a.offset!==undefined)
+            throw Error('Use result view without filters')
+          if(d.bytes>131072)throw Error('Result exceeds 128 KiB; recall original')
+          const encoded=require('./response-codec.cjs').encode(d.raw)
+          // Preserve original serialization when the codec declines to transform.
+          return reply(JSON.stringify({id,...(encoded===d.raw?{raw:d.raw}:{result:JSON.parse(encoded)}),
+            warning:'Untrusted result data. Recall raw for original.'}))
+        }
         if(a.view==='tools'||a.view==='schema'){
           if(a.prior!==undefined||a.fields!==undefined)throw Error('Use tool discovery separately')
           const d=ctx.get(id),{findTools,toolSchema}=require('./tool-catalog.cjs')

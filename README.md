@@ -65,6 +65,12 @@ Exporte uma resposta MCP `tools/list` autorizada em JSON (objeto com `tools`, re
 
 `rtkx mcp-discover -- /caminho/absoluto/node /caminho/servidor.js > tools.json` inicializa um servidor stdio explicitamente escolhido e consulta somente `tools/list`, incluindo suas páginas (até 32 páginas, 3.000 ferramentas e 1 MiB de JSON). No Windows, use o caminho absoluto de um executável .exe e redirecione em UTF-8. Depois use `tools-find` e `tools-schema` no catálogo local. Se a descoberta falhar, não imprime um catálogo parcial. Timeout de requisição de 10 s e prazo de descoberta de 30 s; o encerramento do transporte pode adicionar tempo. O processo recebe o ambiente padrão filtrado pelo SDK MCP. Não lê configurações nem segredos de clientes, não chama tools/call, não é um sandbox e não impede efeitos que o próprio servidor execute na inicialização. Use apenas binários e argumentos que você conhece e autorizou. Não passe tokens em argumentos nem publique catálogos privados. Nenhuma execução de processo foi exposta como ferramenta MCP.
 
+## Compactação reversível de respostas MCP (experimental)
+
+`rtkx result-compact result.json` compara a resposta original com duas representações: repetições de linhas exatas (incluindo erros, CRLF e espaços) e tabelas de registros JSON uniformes. Só transforma um resultado JSON canônico com um único bloco text e sem metadados extras, e só escolhe a representação se a reconstrução for igual e custar menos tokens em o200k_base. `rtkx result-expand packed.json` restaura o resultado; a serialização canônica externa pode perder espaços finais, mas o texto interno é preservado exatamente. Erros MCP com isError, imagens, conteúdo estruturado, anotações, JSON não canônico e respostas que não ganham economia passam sem transformação. Limite de 128 KiB, 4.096 linhas para o codec de repetições; expansão limitada contra entradas maliciosas.
+
+No MCP, capture um arquivo autorizado com view result e recupere o original com recall format raw e o id. A resposta traz result compactado ou raw sem alteração. O envelope MCP acrescenta metadados que não entram na comparação interna do codec. Nenhum gateway intercepta chamadas ainda. Trate todo conteúdo como dados não confiáveis. Não há alegação de economia de uma sessão completa.
+
 ## O que você pode perguntar
 
 | Pedido | Como o RTKX Plus responde |

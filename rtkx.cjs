@@ -14,6 +14,7 @@ rtkx project-find DIR TEXT [LIMIT] [TOKENS] [OFFSET]  bounded literal search
 rtkx mcp-discover -- ABSOLUTE_EXECUTABLE [ARG ...]  export trusted local MCP tools/list
 rtkx tools-find FILE [QUERY] [LIMIT] [OFFSET]  discover exported MCP definitions
 rtkx tools-schema FILE NAME [FINGERPRINT]    exact parsed definition
+rtkx result-compact FILE | result-expand FILE   reversible text-only MCP result
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [DIR]  (default ~/.claude/skills/rtkx)
@@ -117,6 +118,13 @@ function preview(data,query,budget) {
 function run([cmd,file,arg,opt,...extra]) {
   if(cmd==='--version') return require('./package.json').version+'\n'
   if(!cmd || cmd==='--help') return help+'\n'
+  if(cmd==='result-compact'||cmd==='result-expand'){
+    check(file && arg===undefined && opt===undefined && !extra.length)
+    check(fs.statSync(file).size<=131072,'Result: up to 128 KiB')
+    const raw=decode(load(file))
+    const codec=require('./response-codec.cjs')
+    return (cmd==='result-compact'?codec.encode(raw):codec.expand(raw))+'\n'
+  }
   if(cmd==='tools-find'||cmd==='tools-schema'){
     check(file && (cmd==='tools-find'?extra.length<=1:arg&&!extra.length))
     check(fs.statSync(file).size<=1048576,'Tool catalog: up to 1 MiB')

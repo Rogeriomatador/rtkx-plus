@@ -10,6 +10,9 @@ rtkx map FILE...               compact outline, 600 bytes per file plus path
 rtkx show FILE N:M[,N:M] [HASH]  exact ranges, inclusive
 rtkx full FILE [HASH]          original bytes
 rtkx ls [DIR] [BYTES] | rtkx wc FILE...
+rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
+rtkx mcp --file FILE [--file FILE] [--studio EXE]  stdio server
+rtkx config --file FILE [--studio EXE]  print portable MCP client JSON
 Use native commands for diagnostics and tests.`
 function check(ok, message=help) { if (!ok) throw Error(message) }
 function limit(n='1400') {
@@ -98,7 +101,18 @@ function preview(data,query,budget) {
   return header+chosen.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')
 }
 function run([cmd,file,arg,opt,...extra]) {
+  if(cmd==='--version') return require('./package.json').version+'\n'
   if(!cmd || cmd==='--help') return help+'\n'
+  if(cmd==='config') {
+    const args=[file,arg,opt,...extra].filter(v=>v!==undefined)
+    check(args.length>0 && args.length%2===0)
+    for(let i=0;i<args.length;i+=2) {
+      check(['--studio','--file'].includes(args[i]))
+      args[i+1]=fs.realpathSync(args[i+1])
+      check(fs.statSync(args[i+1]).isFile())
+    }
+    return JSON.stringify({mcpServers:{rtkx:{command:process.execPath,args:[__filename,'mcp',...args]}}},null,2)+'\n'
+  }
   if(cmd==='wc' || cmd==='map') {
     check(file)
     return [file,arg,opt,...extra].filter(x=>x!==undefined).flatMap(f=>{
@@ -128,6 +142,11 @@ function run([cmd,file,arg,opt,...extra]) {
     return out
   }
   check(file)
+  if(cmd==='query') {
+    const {Context}=require('./context.cjs')
+    const ctx=new Context()
+    return ctx.search(ctx.put(decode(load(file)),file).id,arg,opt===undefined?5:Number(opt))+'\n'
+  }
   if(cmd==='full' && opt===undefined) return load(file,arg,true)
   if(cmd==='read' && opt===undefined) {
     const data=load(file)
@@ -147,7 +166,9 @@ function run([cmd,file,arg,opt,...extra]) {
   throw Error(help)
 }
 module.exports={run,preview,digest}
-if(require.main===module) {
+if(require.main===module && process.argv[2]==='mcp') {
+  require('./mcp.cjs').serve(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module) {
   try { process.stdout.write(run(process.argv.slice(2))) }
   catch(e) { console.error('rtkx:',e.message); process.exitCode=1 }
 }

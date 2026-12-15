@@ -1,9 +1,28 @@
 {
   "name": "rtkx-plus-local",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Local file previews for RTK workflows",
-  "bin": { "rtkx": "rtkx.cjs" },
-  "engines": { "node": ">=24" },
-  "scripts": { "test": "node test.cjs" }
+  "description": "Local MCP search and exact recall for Roblox Studio, Luau and Blender reports",
+  "bin": {
+    "rtkx": "rtkx.cjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test.cjs context.test.cjs",
+    "bench": "node bench.cjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  },
+  "devDependencies": {
+    "js-tiktoken": "1.0.21"
+  },
+  "files": [
+    "*.cjs",
+    "blender/*.py",
+    "BENCHMARK.md"
+  ],
+  "license": "Apache-2.0"
 }

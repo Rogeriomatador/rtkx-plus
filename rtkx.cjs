@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+'use strict'
+const fs = require('node:fs')
+const crypto = require('node:crypto')
+const bytes = Buffer.byteLength
+const digest = data => crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
+const help = `rtkx read FILE [BYTES]         full up to 6 KiB, otherwise 1400-byte preview
+rtkx find FILE TEXT [BYTES]    literal, case insensitive, +/-2 lines
+rtkx map FILE...               compact outline, 600 bytes per file plus path
+rtkx show FILE N:M[,N:M] [HASH]  exact ranges, inclusive
+rtkx full FILE [HASH]          original bytes
+rtkx ls [DIR] [BYTES] | rtkx wc FILE...
+Use native commands for diagnostics and tests.`
+function check(ok, message=help) { if (!ok) throw Error(message) }
+function limit(n='1400') {
+  check(/^\d+$/.test(n) && +n>=256 && +n<=1000000,'Budget: 256..1000000 bytes')
+  return +n
+}
+function load(file, hash, unrestricted=false) {
+  const st=fs.statSync(file)
+  check(st.isFile(),'Expected regular file')
+  check(unrestricted || st.size<=16777216,'Over 16 MiB. Use rg or a streaming reader.')
+  const data = fs.readFileSync(file)
+  if(hash!==undefined) check(digest(data)===hash,'File changed. Refresh preview.')
+  return data
+}
+function decode(data) {
+  check(!data.includes(0),'Binary or UTF-16. Use native reader.')
+  return new TextDecoder('utf8',{fatal:true,ignoreBOM:true}).decode(data)
+}
+function lines(s) {
+  const rows=s.split(/(?<=\n)/)
+  if(!rows.at(-1)) rows.pop()
+  return rows
+}
+function clip(s, cap) {
+  if(bytes(s)<=cap) return s
+  let out='', used=3
+  for(const c of s) {
+    used+=bytes(c)
+    if(used>cap) break
+    out+=c
+  }
+  return out+'…'
+}
+// Prioritize public entry points and headings. Keep original source order on output.
+function rank(t) {
+  if(/^(?:#{1,6}\s|export\b|pub\b|public\b|function\s+\w+[.:]|class\s|interface\s|type\s|struct\s|enum\s|impl\b|def\s|fn\s|func\s|async def\s)/.test(t)) return 0
+  if(/^(?:(?:local|async|static|private|protected|abstract|pub|const|let|var)\s+)*(?:function\s|def\s|fn\s|func\s|class\s|[\w.:]+\s*=\s*(?:function\b|(?:async\s*)?\([^)]*\)\s*=>))/.test(t)) return 1
+  if(/^(?:import |from |use |require\(|--\s|\/\/\s|<h[1-6]|"[^"]+"\s*:)/.test(t)) return 2
+  return 3
+}
+function preview(data,query,budget) {
+  const rows=lines(decode(data))
+  if(query===undefined && data.length<=budget) return data
+  const hash=digest(data)
+  const candidates=new Map()
+  function add(i,p) {
+    if(i>=0 && i<rows.length && p<(candidates.get(i)??Infinity)) candidates.set(i,p)
+  }
+  let hits=0
+  if(query!==undefined) {
+    check(query.length && !/[\r\n]/.test(query),'Expected single-line text')
+    const needle=query.toLowerCase()
+    rows.forEach((s,i)=>{
+      if(!s.toLowerCase().includes(needle)) return
+      hits++
+      for(let j=-2;j<=2;j++) add(i+j,Math.abs(j))
+    })
+  } else {
+    add(0,0)
+    add(rows.length-1,2)
+    rows.forEach((s,i)=>{
+      const p=rank(s.trimStart().slice(0,512))
+      if(p<3) add(i,p)
+    })
+    const step=Math.max(1,Math.floor(rows.length/64))
+    for(let i=0;i<rows.length;i+=step) add(i,3)
+  }
+  const header='[preview '+rows.length+'L '+data.length+'B'+(query===undefined?'':' hits='+hits+' lines')+
+    ' | rtkx show FILE N:M '+hash+' | rtkx full FILE]\n'
+  let remaining=budget-bytes(header)
+  const chosen=[]
+  for(const [i,p] of [...candidates].sort((a,b)=>a[1]-b[1])) {
+    if(remaining<12) break
+    let s=rows[i].trim()
+    if(!s) continue
+    if(query!==undefined && p===0) {
+      const idx=s.toLowerCase().indexOf(query.toLowerCase())
+      if(idx>55) s='…'+Array.from(s.slice(0,idx)).slice(-26).join('')+s.slice(idx)
+    }
+    const prefix=(i+1)+(query!==undefined && p===0?'*':':')
+    const line=prefix+clip(s,Math.min(160,remaining-bytes(prefix)-1))+'\n'
+    if(bytes(line)>remaining) continue
+    chosen.push([i,line])
+    remaining-=bytes(line)
+  }
+  return header+chosen.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')
+}
+function run([cmd,file,arg,opt,...extra]) {
+  if(!cmd || cmd==='--help') return help+'\n'
+  if(cmd==='wc' || cmd==='map') {
+    check(file)
+    return [file,arg,opt,...extra].filter(x=>x!==undefined).flatMap(f=>{
+      if(!/[*?]/.test(f)) return [f]
+      check(!f.includes('**') && !/[*?].*[\\/]/.test(f),'Only filename wildcards supported')
+      const matches=fs.globSync(f)
+      check(matches.length,'No files: '+f)
+      return matches
+    }).map(f=>{
+      const data=load(f), s=decode(data)
+      if(cmd==='map') return JSON.stringify(f)+'\n'+preview(data,undefined,600).toString().trimEnd()
+      return [s.split('\n').length-1,(s.match(/\S+/gu)||[]).length,data.length,JSON.stringify(f)].join(' ')
+    }).join('\n')+'\n'
+  }
+  check(!extra.length)
+  if(cmd==='ls'){
+    check(opt===undefined)
+    const budget=limit(arg)
+    const items=fs.readdirSync(file??'.',{withFileTypes:true}).map(e=>JSON.stringify(e.name+(e.isDirectory()?'/':'')).slice(1,-1)).sort()
+    const all=items.join('\n')+'\n'
+    if(bytes(all)<=budget) return all
+    let out='[preview '+items.length+' entries | Get-ChildItem -Force -Name]\n'
+    for(const item of items) {
+      if(bytes(out)+bytes(item)+1>budget) break
+      out+=item+'\n'
+    }
+    return out
+  }
+  check(file)
+  if(cmd==='full' && opt===undefined) return load(file,arg,true)
+  if(cmd==='read' && opt===undefined) {
+    const data=load(file)
+    decode(data)
+    return arg===undefined && data.length<=6144 ? data : preview(data,undefined,limit(arg))
+  }
+  if(cmd==='find' && arg!==undefined) return preview(load(file),arg,limit(opt))
+  if(cmd==='show' && arg) {
+    const rows=lines(decode(load(file,opt)))
+    return arg.split(',').map(range=>{
+      check(/^\d+(:\d+)?$/.test(range))
+      const [a,b=a]=range.split(':').map(Number)
+      check(a>=1 && a<=b && b<=rows.length,'Invalid range: '+range+' / '+rows.length)
+      return rows.slice(a-1,b).join('')
+    }).join('')
+  }
+  throw Error(help)
+}
+module.exports={run,preview,digest}
+if(require.main===module) {
+  try { process.stdout.write(run(process.argv.slice(2))) }
+  catch(e) { console.error('rtkx:',e.message); process.exitCode=1 }
+}

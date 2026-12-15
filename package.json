@@ -1,0 +1,9 @@
+{
+  "name": "rtkx-plus-local",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local file previews for RTK workflows",
+  "bin": { "rtkx": "rtkx.cjs" },
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node test.cjs" }
+}

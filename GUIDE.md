@@ -1,4 +1,27 @@
-# RTKX Plus 0.5
+# RTKX Plus 0.6
+
+## Seleção automática
+
+~~~sh
+rtkx auto example.luau step
+rtkx auto cena.json
+~~~
+
+No MCP, a mesma opção funciona com `capture`, `studio` e `search`.
+
+~~~json
+{"op":"capture","file":"cena.json","view":"auto"}
+{"op":"studio","source":"script_read","params":{"studio_id":"ID","target_file":"game.ReplicatedStorage.Hud"},"view":"auto","query":"Hud.update"}
+{"op":"search","id":"ID","view":"auto","fields":["materials","evaluated.faces"]}
+~~~
+
+O modo auto seleciona Digest em .log, texto em arquivos curtos e outline em código. A consulta nominal em Luau exige uma definição sintática única. Em caso de ambiguidade ou erro de análise, confira graph e o texto original. Com --memory, a tabela local guarda até 512 intervalos de linhas e chaves HMAC da fonte, nome e conteúdo. A validade é de 30 dias. Uma alteração no conteúdo invalida o intervalo. O ganho do cache é evitar nova análise sintática. Não elimina a leitura da fonte. Use forget-profile para limpar os dados.
+
+Em relatórios e árvores, campos explícitos acionam group. Sem campos, recebemos records ou columns, o que custar menos entre os candidatos. Com --meter o200k_base o servidor compara tokens para candidatos de até 64 KiB. Sem medidor usa bytes. Cada página tem até 1.000 registros. Use next como offset até acabar e confira warning e header. Cada posição começa em 1 dentro da página. Some offset para recall. Para o texto exato use recall com format raw. A verificação preserva os valores JSON e a ordem dos registros, não a formatação textual.
+
+Em columns, constant indica valor comum, values traz a sequência e byRow associa intervalos a valores. present diferencia ausência de null. runs intercala nomes literais e séries [prefixo, primeiros dígitos, quantidade] com zeros à esquerda. Em fullPath, concatene prefix e name. fromPath recupera o penúltimo segmento delimitado por pontos. O servidor reconstrói a página e confere os campos antes de responder. Veja unpack em auto.cjs. A validação pode rejeitar números de precisão duvidosa. Nesse caso use o original.
+
+O Digest agrupa linhas comuns por semelhança e mantém por inteiro cada diagnóstico detectado. A detecção é heurística. Para investigar falhas e testes, preserve sempre as saídas originais.
 
 Encontre um objeto no Blender, leia uma função no Studio ou consulte vários trechos de um arquivo em uma chamada. [Medições, exemplos e limites](RESULTS.md) · [Como contribuir](COMMUNITY.md)
 
@@ -7,7 +30,7 @@ Encontre um objeto no Blender, leia uma função no Studio ou consulte vários t
 Instale Node.js 24 ou superior. No Windows, se necessário use npm.cmd e rtkx.cmd.
 
 ~~~sh
-npm install -g https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.5.0/rtkx-plus-local-0.5.0.tgz
+npm install -g https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.6.0/rtkx-plus-local-0.6.0.tgz
 rtkx connect
 rtkx guide "roblox ui celular"
 ~~~

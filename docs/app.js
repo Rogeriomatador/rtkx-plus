@@ -56,6 +56,22 @@ async function load(name){
 async function init(){
   const [d,n,h,v]=await Promise.all(['benchmark','native','community','versions'].map(load))
   render(d,'cost')
+  const latest=await load('compare06')
+  function showLatest(){
+    const key=get('scenario').value,box=get('latest')
+    const values=key==='legacy'?[3429,3358]:latest.map(x=>x[key])
+    box.replaceChildren()
+    add(box,'div','value plus','−'+((1-values[1]/values[0])*100).toFixed(1).replace('.',',')+'%')
+    latest.forEach(({version},i)=>{
+      const cls=i?'plus':'raw'
+      const row=add(box,'div','bar')
+      add(row,'span','',version)
+      add(row,'b',cls,number(values[i])+' tokens')
+      fill(add(box,'div','track'),values[i],Math.max(...values),cls)
+    })
+  }
+  get('scenario').onchange=showLatest
+  showLatest()
   function compare(){
     const key=get('task').value
     const amount=x=>key==='startup'?x.tools+x.instructions+x.discovery:x[key]

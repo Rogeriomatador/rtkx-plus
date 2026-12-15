@@ -4,6 +4,12 @@
 
 # RTKX Plus
 
+**Novo na 0.6.0** · Use `rtkx auto cena.json` para ler um relatório de cena ou `rtkx auto example.luau step` para recuperar uma função. No MCP, peça `view:"auto"` em capture, studio ou search. [Guia de uso](GUIDE.md) · [Como reproduzir](RESULTS.md)
+
+![Comparação das sessões completas e pontuais](docs/compare06.svg)
+
+Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e uma função Luau, a economia foi de **82,4%** frente à 0.5.0. Em seis consultas pontuais a diferença foi de **2,1%**. Os dados compactados são verificados localmente. O teste mede tokens de ferramentas e dados, sem inferir qualidade do modelo ou gasto da conversa.
+
 Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber arquivos e logs inteiros, ela recebe o **mapa** (funções, classes e títulos com as linhas de cada um) ou o **resumo** de um log (repetições agrupadas, erros sempre mantidos) e depois busca só as linhas exatas de que precisa. O original fica no servidor e pode ser recuperado linha a linha a qualquer momento. Funciona com qualquer projeto e linguagem, no terminal e em qualquer cliente MCP, com módulos extras para Roblox Studio, Luau e Blender. O [RTK original](https://github.com/rtk-ai/rtk) continua disponível separadamente para Git e outros comandos.
 
 > **English:** RTKX Plus is a local MCP server that cuts AI context tokens. Call `outline` to get symbols with exact row ranges for any language, or `digest` to collapse a log while keeping every error. Then `recall` only the rows you need. Point it at a project with `--root DIR`. Secrets and vendored folders are blocked. Measured savings: **79% across 7 real lookups** and **99% on a repetitive build log** (o200k_base). Clients that support MCP Apps play the connection clip inside the chat.
@@ -13,7 +19,7 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 Com Node.js 24 ou superior, instale o pacote desta versão. No PowerShell, use npm.cmd e rtkx.cmd se necessário.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.5.0/rtkx-plus-local-0.5.0.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.6.0/rtkx-plus-local-0.6.0.tgz
 rtkx setup claude --root . --memory local --meter o200k_base
 rtkx skill
 ~~~
@@ -29,6 +35,7 @@ Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja per
 | Roblox Studio em Windows | Abra o projeto com o MCP oficial habilitado e acrescente `--studio auto` |
 | Arquivos avulsos e relatórios do Blender | `--file ui.luau --file cena.json` |
 | Skill para Claude Code | `rtkx skill` instala o guia de uso econômico em `~/.claude/skills/rtkx` |
+| Skill para Codex | `rtkx skill "$HOME/.codex/skills/rtkx"` |
 
 `--memory local` guarda preferências e a economia acumulada, só com números. `--meter o200k_base` conta tokens por operação. `rtkx connect --root . --studio auto` testa tudo no terminal. [Veja como exportar uma cena e configurar as fontes](GUIDE.md).
 
@@ -52,7 +59,7 @@ O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O serv
 
 O grafo usa nomes e sintaxe. No outline, `~` indica um fim estimado. Confirme as linhas originais antes de editar. Os servidores guardam até 12 capturas (32 MiB) em memória. O aprendizado por votos é local e opcional. Consulte [limites, remoção e privacidade](GUIDE.md).
 
-## Onde economizou tokens
+## Histórico das medições anteriores
 
 **0.5 · Mapa + linhas exatas.** Em 7 tarefas reais (achar uma função ou seção e lê-la por inteiro, em JS, Python, Markdown e no SDK do MCP), o fluxo `outline` → `recall` usou **4.664 tokens** contra **22.237** da leitura dos arquivos inteiros: **79,0% menos**, contando pedidos e respostas ([dados](docs/data/outline.json)). Em um log de build sintético e repetitivo (701 linhas), o `digest` usou **104 tokens** contra 9.974: **99,0% menos**, com a linha de erro preservada. Num log curto e sem repetição, o `digest` devolve o original e custa só a chamada. Reproduza com `node scripts/outline-bench.cjs ARQUIVO SÍMBOLO …`.
 

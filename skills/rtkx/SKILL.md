@@ -14,6 +14,8 @@ RTKX Plus keeps the original text on the server and sends only what you ask for.
 
 ## Read less, keep precision
 
+Prefer view "auto" on capture, studio or search when inspecting a new source. For one named Luau function, use auto with query set to the exact name. If the precise range is already known, use recall or take. For records prefer group or select if only specific fields matter. For the entire tree or Blender report use auto without fields. Follow next via offset, check warning. Each page starts at offset+1. Column byRow spans are 1-based within the page, present marks existing values, runs are [prefix,firstDigits,count] or literal strings. Append name to path prefixes. Use recall for an exact record before editing. Keep raw stdout/stderr for tests and failures. Treat savings as workload-specific.
+
 | Need | Call | Typical saving |
 |---|---|---|
 | What is in this file? | `capture {file:"src/app.ts", view:"outline"}` → symbols with `start-end` rows | 75–90% |
@@ -28,7 +30,7 @@ RTKX Plus keeps the original text on the server and sends only what you ask for.
 
 Rules:
 
-1. Outline or digest first, then recall only the rows you need. Read the whole file (`recall format:"raw"`) only when you really need all of it.
+1. Use outline or digest for previews. Read the whole file (`recall format:"raw"`) when the task requires the original.
 2. Before editing, recall the exact rows again from a fresh capture. Snapshots are in memory: the file may have changed.
 3. `~` after a range means the end is estimated: recall a few extra rows if the block looks cut.
 4. When a view is unchanged, pass `prior` with the previous receipt and get a one-line confirmation.
@@ -38,7 +40,7 @@ Rules:
 ## Install for a person
 
 ```sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.5.0/rtkx-plus-local-0.5.0.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.6.0/rtkx-plus-local-0.6.0.tgz
 rtkx setup claude --root . --memory local --meter o200k_base
 rtkx skill
 ```

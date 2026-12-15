@@ -110,8 +110,13 @@ function digest(d,a={}) {
   const groups=[], first=new Map()
   let blank=0
   d.rows.forEach((row,i)=>{
-    const s=strip(row)
+    const s=row.replace(/\r?\n$/,'')
     if(!s.trim()){blank++;return}
+    const plain=s.replace(/\x1b\[[0-9;]*m/g,'')
+    if(flag.test(plain)||/^\s*at\s+\S+|\b(?:erros?|avisos?|falhas?|exceção|critical|warns?|stack trace|trace|fatal|crash|severe|\w*(?:Error|Exception))\b/i.test(plain)){
+      groups.push({start:i+1,end:i+1,count:1,text:s,flag:true})
+      return
+    }
     const key=template(s), last=groups.at(-1)
     if(last&&last.key===key&&last.end===i){last.end=i+1;last.count++;return}
     groups.push({key,start:i+1,end:i+1,count:1,text:s.trim(),flag:flag.test(s),again:first.get(key)})
@@ -122,20 +127,22 @@ function digest(d,a={}) {
   let omitted=0
   if(groups.length>offset+limit){
     // Keep every flagged group, then the opening and closing groups for context.
-    const keep=new Set(flagged.slice(0,limit))
+    const keep=new Set(flagged)
     for(let k=0;keep.size<limit&&k<groups.length;k++){keep.add(groups[k]);if(keep.size<limit)keep.add(groups[groups.length-1-k])}
     chosen=groups.filter(g=>keep.has(g))
     omitted=groups.length-chosen.length
   }
-  const page=offset?groups.slice(offset,offset+limit):chosen
+  const page=offset?groups.filter((g,i)=>g.flag||(i>=offset&&i<offset+limit)):chosen
+  omitted=groups.length-page.length
   const clip=(s,n)=>s.length>n?s.slice(0,n).replace(/[\uD800-\uDBFF]$/,'')+'…':s
   const head=d.id+' digest '+d.rows.length+' rows→'+groups.length+' groups'+(blank?' blank='+blank:'')+
     ' flagged='+flagged.length+(flagged.length?' at '+flagged.slice(0,12).map(g=>g.start).join(','):'')+
-    (omitted&&!offset?' omitted='+omitted+' (offset pages in order)':'')+' · recall id start end for exact text'
+    (omitted?' omitted='+omitted+' (offset pages in order)':'')+' · recall id start end for exact text'
   const out=[head,...page.map(g=>{
     const span=g.start===g.end?''+g.start:g.start+'-'+g.end
     if(g.again&&!g.flag)return span+(g.count>1?' ×'+g.count:'')+' ↺'+g.again
-    return span+(g.count>1?' ×'+g.count:'')+(g.flag?' !':'')+' '+clip(g.text,g.flag?240:140)
+    if(g.flag)return span+' ! '+g.text
+    return span+(g.count>1?' ×'+g.count:'')+' '+clip(g.text,140)
   })].join('\n')
   // Without repetition a digest only adds row numbers. Send the original instead.
   if(!offset&&!omitted&&Buffer.byteLength(out)>=d.bytes)

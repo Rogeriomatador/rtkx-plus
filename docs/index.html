@@ -9,12 +9,18 @@
 <script defer src="app.js"></script>
 <header><a class="brand" href="./"><span class="symbol">X</span> RTKX <em>Plus</em></a><nav><a href="#terminal">Terminal</a><a href="#community">Comunidade</a><a href="https://github.com/Rogeriomatador/rtkx-plus">GitHub ↗</a></nav></header>
 <main>
-<div class="intro"><div><div class="tag">LABORATÓRIO DE TOKENS　 /　 0.4.0</div>
+<div class="intro"><div><div class="tag">LABORATÓRIO DE TOKENS　 /　 0.6.0</div>
 <h1>Quanto custa<br>uma <em>resposta?</em></h1>
-<p>Quatro perguntas em Luau, Blender e Roblox Studio.<br>Alterne a estratégia e compare os custos medidos.</p></div>
+<p>Compare duas versões usando os mesmos dados<br>do Blender e do Roblox Studio.</p></div>
 <a class="button" href="https://github.com/Rogeriomatador/rtkx-plus#instalação">Instalar RTKX Plus <span>↗</span></a></div>
+<section id="current"><div class="tag">0.5.0 → 0.6.0　 /　 MCP</div>
+<div class="bar"><h2>Registros verificados</h2>
+<label>Comparar <select id="scenario"><option value="total">Sessão completa</option><option value="tree">Árvore do Studio</option><option value="blender">Cena do Blender</option><option value="function">Função Luau</option><option value="startup">Ferramentas e instruções</option><option value="legacy">Seis buscas pontuais</option></select></label></div>
+<div id="latest" aria-live="polite"></div>
+<p>Todos os campos de 123 objetos e dos 200 registros disponíveis no Studio foram reconstruídos e comparados. A função de 17 linhas voltou com o texto original. As seis buscas pontuais são um ensaio separado.</p>
+<footer>As medições incluem pedidos e respostas. Não estimam a fatura do modelo. <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/main/RESULTS.md">Método e limites ↗</a></footer></section>
 <section aria-labelledby="mcp">
-<div class="bar"><h2 id="mcp">Consultas via MCP</h2>
+<div class="bar"><h2 id="mcp">Histórico · MCP 0.4</h2>
 <div role="group" aria-label="Estratégia de leitura" class="switch">
 <button data-mode="cost" aria-pressed="true">Seletiva</button>
 <button data-mode="recheck" aria-pressed="false">+ Revalidar</button>

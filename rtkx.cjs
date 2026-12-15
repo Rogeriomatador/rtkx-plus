@@ -15,6 +15,7 @@ rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [DIR]  (default ~/.claude/skills/rtkx)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx outline FILE [LIMIT]       symbols with row ranges, any language
+rtkx auto FILE [SYMBOL]        compact records, code outline, log digest or Luau definition
 rtkx digest FILE [LIMIT]        logs and test output: repeats collapsed, errors kept
 rtkx graph FILE [TEXT] | rtkx trace FILE NAME | rtkx imports FILE
 rtkx measure FILE graph|trace [TEXT] | rtkx measure FILE group|select FIELD,...
@@ -208,6 +209,7 @@ async function inspect([cmd,file,arg,opt]){
   const term=cmd==='measure'?opt:arg
   const raw=decode(load(file))
   const d=new (require('./context.cjs').Context)().put(raw,file)
+  if(cmd==='auto')return require('./auto.cjs').auto(d,{query:arg})
   if(cmd==='outline'||cmd==='digest'){
     const limit=arg===undefined?(cmd==='outline'?80:60):Number(arg)
     return require('./outline.cjs')[cmd](d,{limit})
@@ -229,7 +231,7 @@ async function inspect([cmd,file,arg,opt]){
   return JSON.stringify({encoding:'o200k_base',source,request,page,total:request+page,
     saved:source-request-page,next:JSON.parse(result).next??null,scope:'First page only. Excludes discovery, tools and model.'},null,2)
 }
-if(require.main===module && ['graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
+if(require.main===module && ['auto','graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
   inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='contribute') {
   try {require('./contribute.cjs').contribute(process.argv.slice(3))}

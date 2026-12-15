@@ -1,5 +1,35 @@
 # O que economizou tokens
 
+## 0.5.0 e 0.6.0 em consultas MCP equivalentes
+
+![Resultados nas duas versões](docs/compare06.svg)
+
+| Tarefa | 0.5.0 | 0.6.0 |
+|---|---:|---:|
+| Relatório do Blender com cabeçalho e 123 objetos | 8.183 | 426 |
+| Árvore de 200 ModuleScripts com aviso de truncamento | 7.401 | 1.382 |
+| Recuperar uma função Luau pelo nome, 17 linhas | 936 | 695 |
+| Ferramentas e instruções | 399 | 328 |
+| Descoberta do Studio | 176 | 176 |
+| **Total** | **17.095** | **3.007** |
+
+Rodada em Windows com cliente stdio, ferramentas compactas e o200k_base. O Blender 5.3 gerou uma cena sintética com muitos objetos semelhantes. O Studio retornou uma página real em Edit. A versão 0.5 utilizou take de até 500 registros e recall header para a cena, além de graph e recall para a função. A 0.6 usou auto. O teste comparou os registros reconstruídos, o aviso da árvore, o cabeçalho e o trecho com a fonte. A redução foi de **82,4%**. O cálculo soma JSON de chamadas, textos devolvidos, instruções e catálogo de ferramentas. Exclui validações integrais, escolha prévia do símbolo, transporte, skill, raciocínio e faturamento. [Dados](docs/data/compare06.json)
+
+Em outra rodada de seis buscas pontuais com compare.cjs, os custos das operações foram iguais. A 0.5 passou de 3.429 para 3.358 tokens na 0.6, redução de **2,1%** pelas definições menores. As versões usaram respectivamente 399 e 328 tokens de ferramentas e instruções, 176 de descoberta e 2.854 de consultas. Os dois ensaios são independentes. Nenhum mede a capacidade do modelo de interpretar tabelas.
+
+No checkout, instale as dependências e gere a cena conforme a seção de reprodução abaixo. Aponte CLI5 para o arquivo rtkx.cjs da versão 0.5.0. Para incluir o Studio defina TREE_QUERY com o caminho de um módulo Luau sem game. e STUDIOPATH como auto no Windows. Com várias sessões Edit escolha STUDIO_ID. Para o ensaio de seis tarefas, defina também ANCHORS_JSON conforme as instruções abaixo.
+
+~~~powershell
+npm install --prefix "$env:TEMP/rtkx-base05" --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.5.0/rtkx-plus-local-0.5.0.tgz
+$env:CLI5 = "$env:TEMP/rtkx-base05/node_modules/rtkx-plus-local/rtkx.cjs"
+node scripts/compare06.cjs scene.local.json
+node compare.cjs scene.local.json example.luau Demo.update
+~~~
+
+O script privado de 1.404 linhas e a experiência do Studio não são distribuídos. Os resultados variam de acordo com as fontes, os nomes e as instâncias abertas. Remova CLI5 para as comparações históricas abaixo.
+
+## Histórico da 0.4
+
 Rodada local de 15 de dezembro de 2026 em Windows, Node 24.19, Blender 5.3 e Studio aberto em Edit. Contador js-tiktoken 1.0.21 com o200k_base, sem tratar texto de entrada como tokens especiais. [Painel interativo](https://rogeriomatador.github.io/rtkx-plus/) · [Dados MCP](docs/data/benchmark.json) · [Dados de terminal](docs/data/native.json)
 
 ## Quatro perguntas, um cliente MCP

@@ -6,6 +6,8 @@ Se faltar o servidor, verifique `rtkx --version` no terminal local. Para uma ins
 
 ## Durante a tarefa: leia menos, com a mesma precisão
 
+- Use `view:"auto"` para uma cena ou árvore completa e para uma função Luau com nome exato em query. Siga next com offset e confira warning. Quando bastarem poucas linhas, prefira take ou recall. Para campos específicos use group ou select.
+
 - **Antes de ler um arquivo inteiro**, peça `capture` com `view:"outline"` (código e documentos) ou `view:"digest"` (logs, builds e testes). Depois use `recall` com `start`/`end` só nas linhas necessárias. `~` indica fim estimado: peça algumas linhas a mais se o bloco parecer cortado. Leia tudo (`format:"raw"`) apenas quando precisar de fato do arquivo inteiro.
 - Para listar o projeto, chame `capture` sem arquivo e com `query` em glob (`*.ts`) ou trecho do nome. Segredos e pastas geradas ficam bloqueados de propósito. Não tente contornar o bloqueio.
 - Para dependências Luau locais, use `rtkx imports arquivo.luau`. Para chamadas, use `graph` ou `trace` com um nome exato. Nas cenas, use `group` ou `select` com os campos necessários. Verifique os avisos de truncamento, a próxima página e o escopo. Para a árvore do Studio, descubra os projetos e escolha o correto antes de ler.

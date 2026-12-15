@@ -24,8 +24,19 @@ function memory(profile, root=path.join(os.homedir(),'.rtkx')) {
   // Lifetime counters: numbers only, never queries, names or content.
   db.exec('CREATE TABLE IF NOT EXISTS usage(k TEXT PRIMARY KEY,n INTEGER)')
   const bump=db.prepare('INSERT INTO usage VALUES(?,?) ON CONFLICT(k) DO UPDATE SET n=n+excluded.n')
+  // Only numeric row bounds. Include the complete source in the keyed digest.
+  db.exec('CREATE TABLE IF NOT EXISTS spans(k TEXT PRIMARY KEY,a INTEGER,b INTEGER,at INTEGER)')
+  const spanKey=(d,q)=>hash('luau-0.6',d.preferenceScope??d.scope,q,d.raw)
   const remember=(d,i,q)=>hash(d.preferenceScope??d.scope,q,d.rows[i].replace(/^\s*\d+→/,'').trim())
   return {
+    span(d,q){
+      const r=db.prepare('SELECT a,b FROM spans WHERE k=? AND at>?').get(spanKey(d,q),Date.now()-30*86400000)
+      if(r&&r.a>=1&&r.b>=r.a&&r.b<=d.rows.length)return [r.a,r.b]
+    },
+    saveSpan(d,q,a,b){
+      db.prepare('INSERT OR REPLACE INTO spans VALUES(?,?,?,?)').run(spanKey(d,q),a,b,Date.now())
+      db.prepare('DELETE FROM spans WHERE at<? OR k IN (SELECT k FROM spans ORDER BY at DESC LIMIT -1 OFFSET 512)').run(Date.now()-30*86400000)
+    },
     vote(d,i,q,n) {
       put.run(remember(d,i,q),n,Date.now())
       votes=refresh()
@@ -37,7 +48,7 @@ function memory(profile, root=path.join(os.homedir(),'.rtkx')) {
       for(const [k,n] of Object.entries(counts))if(/^[a-zA-Z_]{1,32}$/.test(k)&&Number.isSafeInteger(n)&&n)bump.run(k,n)
     },
     lifetime() {return Object.fromEntries(db.prepare('SELECT k,n FROM usage ORDER BY k').all().map(x=>[x.k,x.n]))},
-    clear(){db.exec('DELETE FROM votes; DELETE FROM usage');votes.clear()},
+    clear(){db.exec('DELETE FROM votes; DELETE FROM usage; DELETE FROM spans');votes.clear()},
     get count(){return votes.size},
     close(){db.close()}
   }

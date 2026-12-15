@@ -22,7 +22,7 @@ function hero(){
     if(i%2===0)b+='<circle cx="'+(535+i%5*4)+'" cy="'+y+'" r="2" fill="'+color+'"/>'
   }
   b+='<g transform="translate(767 46) skewX(-12)"><path d="M20 0h59l108 168h-59z" fill="url(#flux)"/><path d="M128 0h59l-52 81-30-46zM20 168l52-81 30 46-23 35z" fill="#ecfff9"/></g>'
-  b+=tag(48,52,'LOCAL    /    MCP    /    v0.4.0')+text(44,146,'RTKX',84,white,750)+text(290,146,'Plus',84,teal,650)
+  b+=tag(48,52,'LOCAL    /    MCP    /    v'+require('../package.json').version)+text(44,146,'RTKX',84,white,750)+text(290,146,'Plus',84,teal,650)
   b+=text(48,202,'Da pergunta à linha exata.',26,muted)
   write('cover',260,'RTKX Plus • Da pergunta à linha exata',b)
 }
@@ -87,5 +87,24 @@ function community(){
   c+=text(42,266,'Até 30 registros diários. A reação em #1 indica uso voluntário. Downloads podem incluir repetições.',18,muted)
   write('community',296,'Contagens públicas do GitHub',c)
 }
-if(process.argv[2]!=='community'){hero();benchmarks()}
+function comparison(){
+  const [a,b]=require('../docs/data/compare06.json')
+  for(const x of [a,b])assert.equal(x.total,x.blender+x.tree+x.function+x.discovery+x.startup)
+  let svg=tag(42,47,'RTKX PLUS    /    0.5 → 0.6')+text(42,105,'Cenas completas e função Luau',34,white,700)
+  svg+=text(1076,100,'−'+pct(a.total,b.total),50,teal,700,'end')
+  svg+=text(42,147,'Inclui ferramentas e descoberta do Studio. Apenas os dados retornados pela fonte.',19,muted)
+  for(const [i,[k,label]] of [['blender','Blender · 123 objetos'],['tree','Studio · 200 registros'],['function','Luau · 17 linhas'],['total','Total da sessão']].entries()){
+    const y=203+70*i
+    svg+=text(42,y+12,label,21,white,600)
+    for(const [j,x] of [a,b].entries()){
+      const color=j?teal:blue
+      svg+=rect(330,y-10+18*j,475*x[k]/a.total,11,color,4)
+      svg+=text(950,y+11,j?'':'0.5  ·  '+fmt(x[k]),18,blue,600,'end')
+      if(j)svg+=text(1080,y+11,'0.6  ·  '+fmt(x[k]),18,teal,600,'end')
+    }
+  }
+  svg+=text(42,483,'Seis buscas pontuais em outra rodada     3.429 → 3.358 tokens     (−2,1%)',20,muted)
+  write('compare06',518,'Comparação de tokens por tarefa',svg)
+}
+if(process.argv[2]!=='community'){hero();benchmarks();comparison()}
 community()

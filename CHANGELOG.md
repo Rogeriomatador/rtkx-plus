@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 · Consultas automáticas e registros reversíveis
+
+- O modo auto escolhe entre leitura direta, símbolos, Digest, função Luau e registros compactados. Valores comuns, sequências de nomes, propriedades, malhas, materiais e caminhos são verificados por reconstrução local.
+- Funções Luau com nome único têm leitura direta pelo intervalo sintático. Perfis locais podem reutilizar posições após verificar a fonte completa.
+- O Digest preserva cada linha de diagnóstico identificada, inclusive duplicatas, números, pilhas e mensagens longas, em todas as páginas. Testes e falhas continuam exigindo a saída original.
+- Definições MCP compactas menores. A contagem persistente separa chamadas simultâneas.
+- [Medições lado a lado](RESULTS.md) com o cliente MCP e testes de reconstrução.
+
 ## 0.5.0 · Para qualquer projeto
 
 ### Novo

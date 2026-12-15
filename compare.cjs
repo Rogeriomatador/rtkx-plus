@@ -14,15 +14,15 @@ const lines=s=>s.match(/[^\n]*\n|[^\n]+$/g)||[]
 const params=['mcp','--file',report,'--file',script]
 if(STUDIOPATH)params.push('--studio',STUDIOPATH)
 async function compare(mode) {
-  const old=mode==='0.2', previous=mode==='0.3', compact=mode==='compact'||previous
-  const cli=old?BASE_CLI:previous?process.env.PREV_CLI:path.join(__dirname,'rtkx.cjs')
+  const old=mode==='0.2', previous=mode==='0.3', compact=mode==='compact'||previous||mode==='0.5'
+  const cli=mode==='0.5'?process.env.CLI5:old?BASE_CLI:previous?process.env.PREV_CLI:path.join(__dirname,'rtkx.cjs')
   const client=new Client({name:'comparison',version:'1'})
   const totals={mode}
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,
       args:[cli,...params,...(compact?['--tools','compact']:[])]}))
     const version=client.getServerVersion().version
-    assert.equal(version,old?'0.2.0':previous?'0.3.0':require('./package.json').version)
+    assert.equal(version,mode==='0.5'?'0.5.0':old?'0.2.0':previous?'0.3.0':require('./package.json').version)
     let cost=0,luauStart
     async function call(op,args,measure=true) {
       const req=compact?{name:'rtkx',arguments:{op,...args}}:{name:op,arguments:args}
@@ -109,9 +109,10 @@ async function compare(mode) {
     if(STUDIOPATH) {
       cost=0
       const {studios}=JSON.parse(await call('studio',{source:'list_roblox_studios'}))
-      assert.equal(studios.length,1)
+      const available=studios.filter(s=>s.mode==='Edit'&&(!process.env.STUDIO_ID||s.id===process.env.STUDIO_ID))
+      assert.equal(available.length,1)
       totals.discovery=cost
-      const studio_id=studios[0].id
+      const studio_id=available[0].id
       await task('tree','studio',{source:'search_game_tree',params:{studio_id,datamodel_type:'Edit',max_depth:6,head_limit:200,instance_type:'ModuleScript'},query:TREE_QUERY},1,
         raw=>JSON.stringify(JSON.parse(raw.slice(raw.indexOf('['))).find(x=>x.fullPath===TREE_QUERY)))
       await task('source','studio',{source:'script_read',params:{studio_id,target_file:'game.'+TREE_QUERY},query:'function'},40,raw=>{
@@ -127,7 +128,8 @@ async function compare(mode) {
 }
 async function main(){
   const results=[]
-  for(const mode of [...(BASE_CLI?['0.2']:[]),...(process.env.PREV_CLI?['0.3']:[]),'full','compact'])results.push(await compare(mode))
+  const modes=process.env.CLI5?['0.5','compact']:[...(BASE_CLI?['0.2']:[]),...(process.env.PREV_CLI?['0.3']:[]),'full','compact']
+  for(const mode of modes)results.push(await compare(mode))
   const raw=Object.fromEntries([...originals].map(([k,v])=>[k,tokens(v)]))
   console.log('Raw texts',raw,'total',Object.values(raw).reduce((x,y)=>x+y,0))
   console.table(results)

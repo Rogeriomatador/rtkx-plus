@@ -77,6 +77,12 @@ Depois de descobrir e revisar um catálogo de um servidor local confiável, crie
 
 Cada chamada é individual e exige o sinalizador --execute. Não há retry automático; timeout após envio não prova que a ação foi cancelada. A ferramenta externa pode alterar arquivos, serviços e outros estados. Revisar a definição não prova que seu comportamento é seguro, nem que o binário é autêntico. Autorize explicitamente o executável, argumentos e ação. Não use anotações readOnly como garantia. O SDK valida mensagens de protocolo; a ponte não promete validação integral do schema de argumentos nem isolamento de processos. Não passe segredos no terminal nem publique catálogos ou resultados privados. Nenhuma execução externa foi exposta como ferramenta do próprio servidor MCP RTKX. Ainda não é um proxy transparente ou gateway persistente.
 
+### Sessão MCP em lote (experimental)
+
+Crie um plano JSON com 1 a 8 operações explícitas, por exemplo `[{"name":"rtkx","arguments":{"op":"connect"}},{"name":"rtkx","arguments":{"op":"connect","usage":true}}]`. Revise o plano inteiro e o catálogo antes de autorizar. `rtkx mcp-batch tools.json plan.json --execute -- /caminho/absoluto/node /caminho/servidor.js` mantém uma única conexão stdio durante o lote. Antes de cada chamada, relê o catálogo e confere a definição integral. Não aceita substituição de argumentos por respostas anteriores, execução paralela, retry ou ações descobertas durante o lote. `mcp-batch-compact` opta pelo codec reversível.
+
+Cada resposta é emitida imediatamente como uma linha JSON com index, name, representation e result. A última linha summary informa se o lote terminou ou parou por erro da ferramenta (código de saída não zero). Se houver falha de protocolo, alteração de schema ou timeout, as linhas já emitidas continuam válidas e o diagnóstico sai em stderr; a ausência de summary completo significa que o lote não concluiu normalmente. Uma operação enviada pode ter efeitos mesmo após timeout. O prazo global continua 30 s, sem contar o encerramento; o sinal de abort impede novas chamadas após o prazo. O tamanho das respostas depende do servidor; o codec só transforma respostas compatíveis até 128 KiB. Não é sandbox, não mantém conexão entre processos CLI e ainda não intermedeia múltiplos servidores simultaneamente.
+
 ## O que você pode perguntar
 
 | Pedido | Como o RTKX Plus responde |

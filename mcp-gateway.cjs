@@ -17,13 +17,15 @@ function readBounded(file,max){
     return new TextDecoder('utf8',{fatal:true,ignoreBOM:true}).decode(b.subarray(0,n))
   }finally{fs.closeSync(fd)}
 }
-async function callVerified(client,list,expected,name,args){
+async function callVerified(client,list,expected,name,args,signal){
+  signal?.throwIfAborted()
   const fresh=catalog(JSON.stringify(await list()))
+  signal?.throwIfAborted()
   const live=fresh.byName.get(name)
   if(!live||!isDeepStrictEqual(live,expected))throw Error('Tool definition changed or missing; discover and review again')
   // Names and arguments are supplied explicitly by the caller, never from descriptions.
   // Annotations are not trusted to establish read-only behavior.
-  return client.callTool({name,arguments:args},undefined,{timeout:10000})
+  return client.callTool({name,arguments:args},undefined,{timeout:10000,signal})
 }
 async function gateway(argv,{compact=false,open=withServer}={}){
   const [catalogFile,name,argsFile,flag,...launch]=argv
@@ -34,9 +36,9 @@ async function gateway(argv,{compact=false,open=withServer}={}){
   if(!expected)throw Error('Tool missing from reviewed catalog')
   const args=JSON.parse(readBounded(argsFile,65536))
   if(!args||typeof args!=='object'||Array.isArray(args))throw Error('Expected JSON object arguments')
-  const result=await open(launch,(client,list)=>callVerified(client,list,expected,name,args))
+  const result=await open(launch,(client,list,signal)=>callVerified(client,list,expected,name,args,signal))
   const raw=JSON.stringify(result)
   if(!compact)return raw
   try{return encode(raw)}catch{return raw}
 }
-module.exports={gateway,callVerified}
+module.exports={gateway,callVerified,readBounded}

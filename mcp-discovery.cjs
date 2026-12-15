@@ -41,15 +41,24 @@ async function withServer(args,operation){
   const client=new Client({name:'rtkx-discovery',version:require('./package.json').version})
   const transport=new StdioClientTransport({command,args:args.slice(2),stderr:'inherit'})
   let timer
+  const controller=new AbortController(),signal=controller.signal
   try{
-    const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('MCP operation timed out; if a call was sent its outcome may be unknown')),30000)})
+    const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{
+      const error=Error('MCP operation timed out; if a call was sent its outcome may be unknown')
+      controller.abort(error);reject(error)
+    },30000)})
     const work=(async()=>{
-      await client.connect(transport,{timeout:10000})
-      return operation(client,()=>collectTools(cursor=>client.listTools(cursor===undefined?{}:{cursor},{timeout:10000})))
+      await client.connect(transport,{timeout:10000,signal})
+      signal.throwIfAborted()
+      return operation(client,()=>collectTools(cursor=>{
+        signal.throwIfAborted()
+        return client.listTools(cursor===undefined?{}:{cursor},{timeout:10000,signal})
+      }),signal)
     })()
     return await Promise.race([work,deadline])
   }finally{
     clearTimeout(timer)
+    controller.abort()
     await transport.close()
   }
 }

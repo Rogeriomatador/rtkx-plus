@@ -4,6 +4,8 @@
 
 # RTKX Plus
 
+**Prévia experimental 0.7.0-beta.1:** [release beta](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1). Instale com `npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.1/rtkx-plus-local-0.7.0-beta.1.tgz` após a publicação do pacote. A instalação estável abaixo continua na 0.6.0; as seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
+
 **Novo na 0.6.0** · Use `rtkx auto cena.json` para ler um relatório de cena ou `rtkx auto example.luau step` para recuperar uma função. No MCP, peça `view:"auto"` em capture, studio ou search. [Guia de uso](GUIDE.md) · [Como reproduzir](RESULTS.md)
 
 ![Comparação das sessões completas e pontuais](docs/compare06.svg)

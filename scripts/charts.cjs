@@ -27,6 +27,8 @@ function hero(){
   write('cover',260,'RTKX Plus • Da pergunta à linha exata',b)
 }
 function benchmarks(){
+  for(const {version,total,...parts} of require('../docs/data/versions.json'))
+    assert.equal(Object.values(parts).reduce((a,b)=>a+b,0),total,version)
   const d=require('../docs/data/benchmark.json')
   const n=require('../docs/data/native.json')
   const sum=key=>d.tasks.reduce((s,t)=>s+t[key],0)

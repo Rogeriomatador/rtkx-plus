@@ -54,8 +54,24 @@ async function load(name){
   return response.json()
 }
 async function init(){
-  const [d,n,h]=await Promise.all(['benchmark','native','community'].map(load))
+  const [d,n,h,v]=await Promise.all(['benchmark','native','community','versions'].map(load))
   render(d,'cost')
+  function compare(){
+    const key=get('task').value
+    const amount=x=>key==='startup'?x.tools+x.instructions+x.discovery:x[key]
+    const peak=Math.max(...v.map(amount))
+    const box=get('comparison')
+    box.replaceChildren()
+    for(const x of v){
+      const cls=x===v.at(-1)?'plus':'raw'
+      const row=add(box,'div','bar')
+      add(row,'span','',x.version)
+      add(row,'b',cls,number(amount(x))+' tokens')
+      fill(add(box,'div','track'),amount(x),peak,cls)
+    }
+  }
+  get('task').onchange=compare
+  compare()
   for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>render(d,b.dataset.mode)
   const peak=Math.max(n.rtkPreview.tokens,n.rtkSearch.tokens,n.rtkxGraph.tokens,n.rtkxImports.tokens)
   for(const [title,cls,list] of [['RTK original','raw',[['read -m 40',n.rtkPreview],['rg -n',n.rtkSearch]]],['RTKX Plus','plus',[['graph … requires',n.rtkxGraph],['imports',n.rtkxImports]]]]){

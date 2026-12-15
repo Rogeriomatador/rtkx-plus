@@ -1,0 +1,6 @@
+[
+  {"version":"0.2","tools":533,"instructions":0,"scene":240,"luau":692,"discovery":132,"tree":189,"studio":1309,"repeat":136,"batch":1439,"total":4670},
+  {"version":"0.3 compacta","tools":296,"instructions":0,"scene":130,"luau":644,"discovery":137,"tree":148,"studio":1271,"repeat":45,"batch":900,"total":3571},
+  {"version":"0.4 normal","tools":848,"instructions":55,"scene":125,"luau":639,"discovery":132,"tree":143,"studio":1266,"repeat":40,"batch":611,"total":3859},
+  {"version":"0.4 compacta","tools":332,"instructions":55,"scene":130,"luau":644,"discovery":137,"tree":148,"studio":1271,"repeat":45,"batch":616,"total":3378}
+]

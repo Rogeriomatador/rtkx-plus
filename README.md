@@ -48,7 +48,7 @@ O grafo usa nomes e sintaxe. Confirme as linhas originais antes de editar. Os se
 
 ![Em quatro perguntas, 44.120 tokens integrais e 1.236 no RTKX Plus](docs/benchmark.svg)
 
-Em quatro perguntas específicas, a leitura seletiva consumiu **97,2% menos** que enviar as quatro fontes inteiras. Em outro ensaio, com quatro tarefas locais de leitura exata, a economia sobre a versão 0.3 foi **9,7%**. Os resultados medem o contexto dessas consultas. O [painel](https://rogeriomatador.github.io/rtkx-plus/) também mostra o custo quando a IA pede tudo depois.
+Em quatro perguntas específicas, a leitura seletiva consumiu **97,2% menos** que enviar as quatro fontes inteiras. Ao comparar seis tarefas idênticas de leitura exata, incluindo o Studio, a versão compacta 0.4 usou **3.378 tokens** contra 3.571 na 0.3 e 4.670 na 0.2. A economia sobre a 0.3 foi **5,4%**. Os resultados medem o contexto dessas consultas. O [painel](https://rogeriomatador.github.io/rtkx-plus/) também mostra o custo quando a IA pede tudo depois.
 
 ![Saídas do RTK original e do RTKX Plus em um arquivo Luau](docs/terminal.svg)
 

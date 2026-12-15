@@ -20,7 +20,9 @@ p,footer,#note{color:var(--muted);margin:15px 0 0}
 section{padding:32px 36px;margin:0 0 24px;background:#0c1b2c;border:1px solid #263c52;border-radius:22px;scroll-margin-top:22px}
 h2{font-size:27px;line-height:1.25;margin:6px 0 10px;letter-spacing:-.03em}
 .switch{background:#061422;padding:4px;gap:4px;border-radius:12px}
-button{background:none;color:#c8d7eb;cursor:pointer;font:600 15px/1.35 inherit;font-family:inherit;border:none;border-radius:8px;padding:10px 16px}
+button,select{background:none;color:#c8d7eb;cursor:pointer;font:600 14px/1.35 "Segoe UI",system-ui,sans-serif;border:none;border-radius:8px;padding:10px 16px}
+select{background:#061422;margin-left:5px;color:var(--accent);padding:10px}
+#comparison .bar{margin:16px 0 6px}
 button:hover{background:#173747}
 #metrics,#counts{padding:28px 0;gap:12px;flex-wrap:wrap}
 .value{font-size:clamp(28px,3.5vw,45px);font-weight:640;letter-spacing:-1px;line-height:1.3;font-variant-numeric:tabular-nums}

@@ -19,6 +19,23 @@ A validação local leu os originais com recall raw e comparou cada resposta. Es
 
 ## Teste contra versões anteriores
 
+Com o Studio em Edit, compare.cjs repetiu as mesmas seis tarefas contra as versões instaladas. A validação exigiu as mesmas fontes e o mesmo conteúdo original em cada linha solicitada. A sessão compacta custou **5,4% menos que a 0.3** e **27,7% menos que a 0.2**. A referência já fazia leitura seletiva. [Resultados por tarefa](docs/data/versions.json)
+
+| Tarefa | 0.2 | 0.3 compacta | 0.4 normal | 0.4 compacta |
+|---|---:|---:|---:|---:|
+| Ferramentas, instruções e descoberta | 665 | 433 | 1.035 | 524 |
+| Objeto no Blender | 240 | 130 | 125 | 130 |
+| Trecho de Luau | 692 | 644 | 639 | 644 |
+| Registro da árvore | 189 | 148 | 143 | 148 |
+| Trecho de módulo no Studio | 1.309 | 1.271 | 1.266 | 1.271 |
+| Releitura da cena | 136 | 45 | 40 | 45 |
+| Lote de três buscas | 1.439 | 900 | 611 | 616 |
+| **Total** | **4.670** | **3.571** | **3.859** | **3.378** |
+
+Para reproduzir a rodada completa, inclua STUDIOPATH e TREE_QUERY conforme a seção abaixo. Este ensaio compara o custo de tarefas já conhecidas, sem chamada opcional de conexão ou listagem dos arquivos.
+
+### Apenas arquivos
+
 No teste local de quatro tarefas com leitura exata, a versão compacta 0.4 usou **1.787 tokens** contra 1.980 na 0.3 e 2.885 na 0.2. São 9,7% menos que na 0.3 e 38,1% menos que na 0.2. O script comparou cada linha reconstruída com a fonte. Inclui ferramentas e instruções nesta rodada.
 
 | Tarefa | 0.2 | 0.3 compacta | 0.4 compacta |

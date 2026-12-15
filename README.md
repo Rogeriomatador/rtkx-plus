@@ -47,6 +47,12 @@ O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O serv
 
 `rtkx project-find . NomeDaFuncao 20` procura o texto exato em arquivos autorizados, sem abrir cada fonte no contexto. No MCP com `--root`, use `project_find` (modo compacto: `rtkx` com `op:"project_find"`, `query:"NomeDaFuncao"` e `limit:20`). Retorna caminhos relativos, linhas e prévias; confirme o trecho atual via `capture` antes de editar. Sem índice persistente ou execução de comandos. Limites: 1.000 arquivos, 20.000 entradas, 32 MiB lidos, 100 resultados; arquivos binários, grandes ou ilegíveis são omitidos e `complete:false` sinaliza busca incompleta. A busca é sensível a maiúsculas, exclui caminhos bloqueados e não segue links simbólicos encontrados na caminhada. Nenhum percentual de economia foi medido para esta função.
 
+### Orçamento de contexto (experimental)
+
+Use `rtkx project-find . NomeDaFuncao 100 500` ou MCP `project_find` com `budgetTokens:500`. O governador compara JSON de hits com grupos por arquivo, escolhe a menor representação medida em o200k_base e verifica a reconstrução dos hits. O limite (64–32768) cobre apenas o texto da resposta, não a chamada, as ferramentas ou o custo do modelo. Se necessário, mantém um prefixo em ordem e indica `omittedByBudget` e `complete:false`; refine a busca para recuperar os demais. O formato `by_file` usa `groups:[[path,[[line,preview],...]],...]`. Sem orçamento, a resposta mantém o formato anterior. Com memória local, apenas contadores numéricos das escolhas e omissões são gravados. Não há treinamento de modelo nem economia global comprovada.
+
+Inspirado nos princípios de orçamento do [NERVO](https://github.com/Rogeriomatador/NERVO) e avaliação por experiência do [KAMU](https://github.com/Rogeriomatador/KAMU-AI); implementação independente.
+
 ## O que você pode perguntar
 
 | Pedido | Como o RTKX Plus responde |

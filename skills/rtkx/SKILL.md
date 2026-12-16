@@ -26,7 +26,10 @@ Prefer view "auto" on capture, studio or search when inspecting a new source. Fo
 | Did it change? | `capture {file, since:id}` → only the diff | 95%+ |
 | Who calls a Luau function? | `view:"trace", query:"name"` | exact edges |
 | Records (Studio tree, Blender) | `view:"group"` or `"select"` with `fields` | columnar |
+| Literal search (0.7.0-beta.2, root) | `project_find {query:["start","stop"],include:"src/**/*.ts",exclude:"*.test.ts",budgetTokens:400}` | One hit per line |
 | Files in the project | `capture` with no file, `query:"*.ts"` or a substring | one line per folder |
+
+For project_find totals only, use countOnly:true without limit, offset or budgetTokens. Check complete before trusting matchedLines and matchedFiles. For pages, check complete, reason, skipped and omittedByBudget. Use nextOffset as offset for the same query and filters. With a budget, read hits or groups of [file, [line,preview] rows]. For change detection, start with stamp:"new" and reuse the returned stamp on every page. Restart from zero on Search changed. Capture current source before editing.
 
 Rules:
 

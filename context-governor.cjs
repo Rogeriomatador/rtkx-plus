@@ -11,14 +11,54 @@ function unpackSearch(page){
   if(page.format!=='by_file'||!Array.isArray(page.groups))throw Error('Unknown search encoding')
   return page.groups.flatMap(([file,rows])=>rows.map(([line,preview])=>({file,line,preview})))
 }
-function fitSearch(result,budget,count=tokenCount){
+function groupHits(hits){
+  const groups=[]
+  for(const hit of hits){
+    if(groups.at(-1)?.[0]!==hit.file)groups.push([hit.file,[]])
+    groups.at(-1)[1].push([hit.line,hit.preview])
+  }
+  return groups
+}
+// o200k_base starts a new numeric piece after ":" or "[". The text between
+// two such cuts within the payload is identical in every longer prefix,
+// regardless of changes to metadata or closing brackets. Its token count
+// is a lower bound, unlike the count of a whole, potentially shorter page.
+function payloadFloor(rows){
+  const json=JSON.stringify(rows)
+  const cuts=/[:\[](?=[0-9])/g
+  let first,last
+  while(cuts.exec(json)){
+    first??=cuts.lastIndex
+    last=cuts.lastIndex
+  }
+  return first===last?0:tokenCount(json.slice(first,last))
+}
+function prefixCap(hits,budget){
+  let low=0,high=hits.length+1
+  // Probe short prefixes first: a tiny budget should not tokenize a whole project page.
+  let mid=4
+  while(high-low>1){
+    const rows=hits.slice(0,mid)
+    if(payloadFloor(groupHits(rows))>budget&&payloadFloor(rows)>budget)high=mid
+    else low=mid
+    mid=Math.min(mid*2,Math.floor((low+high)/2))
+  }
+  return low
+}
+function validateBudget(budget){
   if(!Number.isInteger(budget)||budget<64||budget>32768)throw Error('budgetTokens: 64..32768')
+}
+function fitSearch(result,budget,count=tokenCount){
+  validateBudget(budget)
   const {hits,...scan}=result
   if(!Array.isArray(hits)||hits.length>100)throw Error('Invalid search results')
   const {isDeepStrictEqual}=require('node:util')
-  // At most 101 prefixes, each containing at most 100 hits.
-  // Search order is deterministic; no assumption that token counts are monotonic.
-  for(let n=hits.length;n>=0;n--){
+  // Preview length only chooses the order of work, never eligibility. Try
+  // the full page first for roomy budgets. Other counters use exhaustive search.
+  const canPrune=count===tokenCount&&hits.length>=8
+  const tight=canPrune&&hits.reduce((sum,h)=>sum+h.preview.length,0)>6*budget
+  let n=tight?prefixCap(hits,budget):hits.length
+  for(;n>=0;n--){
     const prefix=hits.slice(0,n)
     const omitted=hits.length-n
     const meta={...scan,complete:scan.complete&&!omitted,omittedByBudget:omitted}
@@ -30,11 +70,7 @@ function fitSearch(result,budget,count=tokenCount){
         else meta.reason+='; increase budget or narrow query'
       }
     }
-    const groups=[]
-    for(const hit of prefix){
-      if(groups.at(-1)?.[0]!==hit.file)groups.push([hit.file,[]])
-      groups.at(-1)[1].push([hit.line,hit.preview])
-    }
+    const groups=groupHits(prefix)
     const candidates=[{...meta,hits:prefix},{...meta,format:'by_file',groups}]
     let best,baselineTokens
     for(const page of candidates){
@@ -47,7 +83,9 @@ function fitSearch(result,budget,count=tokenCount){
         best={text,tokens,format:page.format??'hits',omitted}
     }
     if(best)return {...best,baselineTokens,savedFormatTokens:baselineTokens-best.tokens}
+    // Avoid extra probes for near misses that need only one or two fewer hits.
+    if(canPrune&&!tight&&omitted===2)n=Math.min(n,prefixCap(hits,budget)+1)
   }
   throw Error('Budget too small for scan metadata; increase budgetTokens')
 }
-module.exports={fitSearch,unpackSearch,tokenCount}
+module.exports={fitSearch,unpackSearch,tokenCount,validateBudget}

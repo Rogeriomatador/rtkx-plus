@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0-beta.2 · Busca por escopo e paginação verificada
+
+- Busca de até oito termos em uma passagem, filtros por caminho e continuação com `--offset` sem orçamento obrigatório.
+- Contagem de linhas e arquivos sem prévias com `--count` ou `countOnly:true`.
+- Verificação opcional com `stamp` para detectar mudanças entre páginas. Funciona no terminal e nos dois modos do MCP.
+- Seleção do maior prefixo que cabe no orçamento com menos tokenizações. O MCP compartilha o contador e mostra `usage.searchBudget` com os totais da sessão.
+- A busca preserva os emojis nas bordas das prévias, percorre as linhas sem criar uma lista do arquivo inteiro e aceita arquivos que completam exatamente o teto de 32 MiB.
+- O bloqueio de pastas ignora diferenças de caixa. O arquivo de controle `.git` das cópias de trabalho também fica bloqueado.
+- [Estudo sintético reproduzível](RESULTS.md) com `npm run bench:search`.
+
 ## 0.7.0-beta.1 · Busca, orçamento e ferramentas externas
 
 - Busca literal no projeto, paginação por offset e cache em memória por SHA-256.

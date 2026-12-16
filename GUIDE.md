@@ -1,4 +1,4 @@
-# RTKX Plus 0.6
+# RTKX Plus 0.7.0-beta.2
 
 ## Seleção automática
 
@@ -69,7 +69,53 @@ Com `--root PASTA`, qualquer arquivo de texto da pasta pode ser capturado pelo c
 `outline` devolve funções, classes, tipos e títulos com `início-fim` e recuo por nível. No Luau os fins vêm da árvore sintática. Nas outras linguagens vêm de chaves, indentação ou títulos, e `~` marca os estimados. `digest` agrupa linhas iguais depois de normalizar números, horários e hashes, aponta repetições distantes com `↺linha` e marca com `!` as linhas de erro, aviso, falha, exceção e trace. Essas linhas nunca são omitidas. Sem repetição, volta o original. As duas vistas aceitam `limit` e `offset`. Na CLI: `rtkx outline arquivo [LIMITE]` e `rtkx digest arquivo [LIMITE]`.
 
 Em clientes com MCP Apps, a ferramenta `connect` aparece separada e mostra o clipe e o estado dentro da conversa. Os demais clientes recebem só o texto. Com `--memory`, `connect usage:true` soma a economia da sessão e do histórico local (`lifetime`), guardando apenas números. `rtkx forget-profile NOME` apaga tudo.
-### Consultas MCP
+
+## Busca no projeto
+
+O servidor precisa de uma raiz autorizada com `--root`. Em modo compacto, chame `rtkx` com `op:"project_find"`. No modo padrão, chame `project_find` sem o campo `op`.
+
+~~~json
+{"op":"project_find","query":["StartRound","EndRound"],"include":"src/**/*.luau","exclude":"*.spec.luau","limit":30,"budgetTokens":400,"stamp":"new"}
+~~~
+
+A consulta busca qualquer um dos textos e retorna as linhas na ordem de varredura, uma vez por linha. Quando houver mais de uma ocorrência na linha, a prévia pode mostrar apenas a primeira. Cada termo deve ter de 1 a 200 unidades UTF-16, em uma linha, com pelo menos um caractere que não seja espaço. A busca é literal e distingue maiúsculas. A ordem dos termos faz parte da consulta verificada.
+
+| Opção | Uso |
+|---|---|
+| `include`, `exclude` | Um padrão por campo, até 256 unidades UTF-16. A exclusão prevalece. Sem barra, o padrão vale para o nome em qualquer pasta. Com barra, corresponde ao caminho inteiro a partir da raiz. |
+| `*`, `?`, `**` | Zero ou mais caracteres, um ponto de código Unicode, ou zero ou mais segmentos completos. Use `/` também no Windows. Os curingas incluem nomes iniciados por ponto. A lista de caminhos bloqueados continua valendo. |
+| `limit` | 1 a 100 linhas, padrão 20. |
+| `countOnly` | Com `true`, devolve `matchedLines` e `matchedFiles` sem caminhos nem prévias. Omita `limit`, `offset` e `budgetTokens`. Na CLI use `--count`. |
+| `budgetTokens` | Opcional, de 64 a 32.768 para o texto da resposta. Os metadados e o selo também consomem tokens. |
+| `offset` | Número de resultados já recebidos, de 0 a 1.000.000. Avance pelo `nextOffset` devolvido. |
+| `stamp` | Opcional. Use `"new"` na primeira página. Reenvie o valor recebido nas páginas seguintes. |
+
+Para contar as linhas de código que mencionam qualquer uma das duas funções, use
+
+~~~sh
+rtkx project-find . StartRound --or EndRound --include "src/**/*.luau" --exclude "*.spec.luau" --count --stamp new
+~~~
+
+Cada linha e cada arquivo entram no total no máximo uma vez. A contagem pula o cache de prévias. Se `complete` for falso, os totais são parciais. Para abrir os detalhes em seguida, repita a consulta sem `--count` e substitua `new` pelo selo devolvido.
+
+### Continuação no PowerShell
+
+~~~powershell
+$consulta = @("project-find", ".", "StartRound", "30", "400", "--or", "EndRound", "--include", "src/**/*.luau", "--exclude", "*.spec.luau")
+$pagina = rtkx @consulta --stamp new | ConvertFrom-Json
+if ($null -ne $pagina.nextOffset) {
+    rtkx @consulta --offset $pagina.nextOffset --stamp $pagina.stamp
+}
+~~~
+
+O quarto e o quinto argumentos da lista definem o limite de linhas e o orçamento. O formato posicional anterior `rtkx project-find . StartRound 30 400 15` continua válido. A opção `--offset 15` também funciona sem orçamento. Use aspas para proteger os curingas do shell.
+
+- Se `complete` for falso e houver `nextOffset`, prossiga. O avanço considera apenas as linhas entregues. Sem `nextOffset`, examine `reason`, `skipped` e `omittedByBudget`. Aumente o orçamento se não couber uma linha ou restrinja o escopo se atingir um limite de varredura.
+- Com `stamp`, a busca lê todo o escopo permitido pelos limites, mesmo que a primeira página já esteja cheia. O SHA-256 inclui a raiz, a consulta, os filtros, os caminhos e o conteúdo de texto lido, marcadores de arquivos pulados e o limite de varredura atingido. Alterações em arquivos filtrados ou além do limite ficam fora da verificação. O conteúdo dos arquivos pulados também fica de fora.
+- Se receber `Search changed`, descarte as páginas antigas e recomece com `offset:0` e `stamp:"new"`. A verificação compara leituras sucessivas. O sistema de arquivos pode mudar durante uma leitura. Confirme o trecho original antes de editar.
+- Em `connect` com `usage:true`, `searchBudget` aparece após uma busca com orçamento. `baselineTokens` mede o JSON com `hits` para as linhas entregues. `replyTokens` mede a resposta escolhida. A diferença é `savedFormatTokens`. `omitted` soma omissões por resposta, portanto uma linha adiada pode entrar nessa soma mais de uma vez.
+
+## Consultas MCP
 
 A versão 0.4 aceita consultas sobre relacionamentos e campos no mesmo capture, studio ou search.
 

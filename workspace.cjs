@@ -4,14 +4,15 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const skipDir=new Set(['.git','node_modules','.ssh','.aws','.gnupg','.venv','venv','__pycache__','dist','build','target','.next','.cache'])
-const secret=/(^|[\\/])(\.env(\.[^\\/]*)?|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|credentials(\.json)?|\.npmrc|\.netrc|\.pypirc|\.git-credentials)$|\.(pem|key|p12|pfx|keystore|jks|kdbx|sqlite|db)$/i
-const blocked=rel=>secret.test(rel)||rel.split(/[\\/]/).slice(0,-1).some(p=>skipDir.has(p))
+const secret=/(^|[\\/])(\.env(\.[^\\/]*)?|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|credentials(\.json)?|\.npmrc|\.netrc|\.pypirc|\.git|\.git-credentials)$|\.(pem|key|p12|pfx|keystore|jks|kdbx|sqlite|db)$/i
+const blocked=rel=>secret.test(rel)||rel.split(/[\\/]/).slice(0,-1).some(p=>skipDir.has(p.toLowerCase()))
 function workspace(dir) {
   const root=fs.realpathSync(dir)
   if(!fs.statSync(root).isDirectory())throw Error('--root expects a directory')
   function resolve(rel) {
     if(typeof rel!=='string'||!rel.trim()||rel.length>512||path.isAbsolute(rel)||rel.includes('\0'))
       throw Error('Use a path relative to the root')
+    if(blocked(rel))throw Error('Blocked: possible secret or vendored path')
     const file=fs.realpathSync(path.join(root,rel))
     const inside=path.relative(root,file)
     if(!inside||inside.startsWith('..')||path.isAbsolute(inside))throw Error('Outside the root')
@@ -34,7 +35,7 @@ function workspace(dir) {
       for(const e of entries) {
         if(++seen>20000){more=true;break}
         const child=rel?rel+'/'+e.name:e.name
-        if(e.isDirectory()){if(!skipDir.has(e.name))queue.push(child);continue}
+        if(e.isDirectory()){if(!skipDir.has(e.name.toLowerCase()))queue.push(child);continue}
         if(!e.isFile()||blocked(child))continue
         const ok=!pattern||(glob?path.matchesGlob(child,pattern)||path.matchesGlob(e.name,pattern):child.toLowerCase().includes(needle))
         if(!ok)continue

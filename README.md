@@ -4,7 +4,9 @@
 
 # RTKX Plus
 
-**Prévia experimental 0.7.0-beta.1:** [release beta](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1). Instale com `npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.1/rtkx-plus-local-0.7.0-beta.1.tgz` após a publicação do pacote. A instalação estável abaixo continua na 0.6.0; as seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
+**Em teste · 0.7.0-beta.2** — Busque vários termos de uma vez, filtre os arquivos e detecte mudanças entre páginas. [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+
+A instalação estável abaixo continua na 0.6.0. As seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
 **Novo na 0.6.0** · Use `rtkx auto cena.json` para ler um relatório de cena ou `rtkx auto example.luau step` para recuperar uma função. No MCP, peça `view:"auto"` em capture, studio ou search. [Guia de uso](GUIDE.md) · [Como reproduzir](RESULTS.md)
 
@@ -47,15 +49,38 @@ O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O serv
 
 ## Busca literal no projeto (experimental)
 
-`rtkx project-find . NomeDaFuncao 20` procura o texto exato em arquivos autorizados, sem abrir cada fonte no contexto. No MCP com `--root`, use `project_find` (modo compacto: `rtkx` com `op:"project_find"`, `query:"NomeDaFuncao"` e `limit:20`). Retorna caminhos relativos, linhas e prévias; confirme o trecho atual via `capture` antes de editar. Sem índice persistente ou execução de comandos. Limites: 1.000 arquivos, 20.000 entradas, 32 MiB lidos, 100 resultados; arquivos binários, grandes ou ilegíveis são omitidos e `complete:false` sinaliza busca incompleta. A busca é sensível a maiúsculas, exclui caminhos bloqueados e não segue links simbólicos encontrados na caminhada. Nenhum percentual de economia foi medido para esta função.
+Com Node 24+, rode na raiz deste checkout depois de `npm ci --ignore-scripts`. Troque `node rtkx.cjs` por `rtkx` se a beta já estiver instalada.
+
+~~~sh
+node rtkx.cjs project-find . projectFind --or fitSearch --include "*.cjs" --exclude "*.test.cjs"
+node rtkx.cjs project-find . projectFind --include "*.cjs" --count
+node rtkx.cjs project-find . projectFind 5 350 --include "*.cjs" --stamp new
+~~~
+
+Para o MCP com `--root`, o equivalente à primeira consulta no modo compacto é
+
+~~~json
+{"op":"project_find","query":["projectFind","fitSearch"],"include":"*.cjs","exclude":"*.test.cjs"}
+~~~
+
+Cada linha aparece uma vez, com caminho relativo, número e prévia ao redor da primeira ocorrência. A consulta aceita um texto literal ou de 2 a 8 alternativas. Texto e filtros diferenciam maiúsculas de minúsculas. Use `capture` para conferir a fonte atual antes de editar.
+
+- `include` e `exclude` filtram antes da leitura. Um padrão sem barra vale para o nome em qualquer pasta. Com `/`, vale para o caminho relativo inteiro. Exemplo de filtro para código Luau em subpastas do projeto: `src/**/*.luau`.
+- Para saber quantas linhas e arquivos contêm algum termo, use `--count` ou `countOnly:true`. Confira `matchedLines`, `matchedFiles` e `complete`. A contagem dispensa as prévias e a paginação.
+- Para verificar as páginas, comece com `stamp:"new"` e repita a consulta com o `stamp` recebido e `offset` igual a `nextOffset`. Se o conteúdo pesquisado mudar, recomece do zero. Essa opção lê também os arquivos após a página até os limites da busca. Sem ela, a busca pode parar na próxima ocorrência.
+- Os limites são 1.000 arquivos, 20.000 entradas percorridas, 32 MiB lidos, 4 MiB por arquivo e 100 prévias por chamada. Verifique `complete`, `reason` e `skipped`. Caminhos bloqueados e links simbólicos encontrados na caminhada ficam fora do escopo. Arquivos binários, grandes, ilegíveis ou com UTF-8 inválido tornam a busca incompleta.
+
+Veja no [guia](GUIDE.md#busca-no-projeto) como continuar a busca e interpretar os avisos.
 
 ### Cache local de buscas (experimental)
 
-O MCP com `--root` reutiliza resultados completos por SHA-256 do conteúdo e da consulta, inclusive entre arquivos idênticos. Cada busca continua relendo e validando os arquivos autorizados: não confia em tamanho ou data de modificação, nem reutiliza páginas parciais. Mantém até 128 entradas, 512 matches por entrada e 2 MiB de dados serializados (não equivale ao uso total de RAM). O cache é descartado ao fechar a sessão. `connect` com `usage:true` mostra hits, misses, evictions e tamanho; apenas contadores numéricos podem entrar no perfil local. O CLI permanece sem cache entre processos. Nenhuma redução de latência ou tokens foi comprovada para este cache; o custo do hash deve ser comparado em benchmark.
+O MCP com `--root` relê os arquivos e usa SHA-256 do conteúdo e da consulta para reutilizar resultados completos por arquivo, inclusive entre arquivos idênticos. O cache dura uma sessão e comporta 128 entradas, até 512 ocorrências por entrada e 2 MiB de dados serializados. `connect` com `usage:true` mostra os contadores em `searchCache`. A CLI não mantém cache entre processos. [Medições locais](RESULTS.md) mostram o custo da releitura.
 
 ### Orçamento de contexto (experimental)
 
-Use `rtkx project-find . NomeDaFuncao 100 500` ou MCP `project_find` com `budgetTokens:500`. O governador compara JSON de hits com grupos por arquivo, escolhe a menor representação medida em o200k_base e verifica a reconstrução dos hits. O limite (64–32768) cobre apenas o texto da resposta, não a chamada, as ferramentas ou o custo do modelo. Se necessário, mantém um prefixo em ordem e indica `omittedByBudget` e `complete:false`; use `nextOffset` como `offset` na próxima busca MCP, ou como último argumento no CLI (`rtkx project-find . NomeDaFuncao 100 500 25`, se `nextOffset` for 25). A paginação relê o projeto: mantenha arquivos e consulta inalterados entre páginas; não é um snapshot. Se nenhum hit couber ou o limite de varredura impedir avanço, aumente o orçamento ou refine a consulta. O formato `by_file` usa `groups:[[path,[[line,preview],...]],...]`. Sem orçamento, a resposta mantém o formato anterior. Com memória local, apenas contadores numéricos das escolhas e omissões são gravados. Os contadores `searchFormatBaselineTokens` e `searchFormatSavedTokens` comparam apenas a representação dos mesmos hits retornados, sem atribuir economia à omissão de resultados. Não há treinamento de modelo nem economia global comprovada.
+Use `rtkx project-find . NomeDaFuncao 100 500` ou MCP com `budgetTokens:500`. O limite de 64 a 32.768 tokens cobre o texto da resposta em o200k_base. O RTKX compara `hits` e `by_file`, verifica a reconstrução e seleciona o menor formato para o maior prefixo que cabe. O formato `by_file` usa `groups:[[caminho,[[linha,prévia],...]],...]`.
+
+Confira `omittedByBudget` e avance com `nextOffset`. Se não couber nenhuma linha, aumente o orçamento. Sem orçamento, a resposta mantém `hits`. Em `connect` com `usage:true`, `searchBudget.savedFormatTokens` compara os mesmos resultados devolvidos nos dois formatos. Linhas omitidas, custo de ferramentas, chamadas e fatura ficam fora da comparação.
 
 Inspirado nos princípios de orçamento do [NERVO](https://github.com/Rogeriomatador/NERVO) e avaliação por experiência do [KAMU](https://github.com/Rogeriomatador/KAMU-AI); implementação independente.
 
@@ -97,6 +122,7 @@ Para executar, prepare um plano explícito de até oito ações como `[{"server"
 |---|---|
 | O que tem nesse arquivo? | `view:"outline"` (ou `rtkx outline app.ts`) lista funções, classes e títulos com `início-fim`. A IA pede só o trecho que interessa. |
 | Por que o build falhou? | `view:"digest"` (ou `rtkx digest build.log`) agrupa as linhas repetidas e mantém todos os erros, avisos e falhas com a linha original. |
+| Quais scripts usam StartRound ou EndRound? | Na beta.2, use `project_find` com `query:["StartRound","EndRound"]` e `include:"*.luau"`. |
 | Quais arquivos existem? | `capture` sem arquivo, com `query:"*.ts"`, lista o projeto com uma linha por pasta. |
 | Quem chama `step`? | `rtkx trace example.luau step` segue as chamadas pelo nome e indica as linhas. |
 | Quais módulos esse arquivo importa? | `rtkx imports ui.luau` retorna cada chamada direta de require com o número da linha. |

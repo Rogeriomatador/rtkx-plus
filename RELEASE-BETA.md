@@ -1,18 +1,30 @@
-# RTKX Plus 0.7.0-beta.1
+# RTKX Plus 0.7.0-beta.2
 
-Prévia pública para testes, não substitui a versão estável 0.6.0.
+Prévia experimental para testes locais. A versão estável continua na 0.6.0.
 
-- Busca de projeto com limites explícitos, recuperação progressiva e cache por conteúdo.
-- Governador de tokens e seleção de representações verificáveis.
-- Benchmarks sintéticos compartilhados apenas por escolha do participante.
-- Descoberta seletiva e ao vivo de catálogos MCP locais.
-- Codec reversível para respostas textuais compatíveis.
-- Chamadas, lotes e roteamento sequencial com configuração e autorização explícitas.
+### O que testar
 
-Node.js 24+. Instalação:
-```sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.1/rtkx-plus-local-0.7.0-beta.1.tgz
-rtkx --version
-```
+- Localize até oito termos em uma busca. Use `--include` e `--exclude` para ler só os arquivos relevantes.
+- Comece com `--stamp new` e reutilize o selo com `--offset` para detectar mudanças entre páginas. A verificação lê todo o escopo até os limites de varredura.
+- Conte linhas e arquivos com `--count` ou `countOnly:true`, sem receber o texto das linhas.
+- Compare respostas com e sem orçamento e confira os totais em `connect` com `usage:true`. As [medições](RESULTS.md) separam o tempo de leitura do tempo de escolha da resposta.
 
-O pacote não é um proxy transparente ou sandbox. Servidores externos podem produzir efeitos reais; não há retry automático. A paginação exige projeto inalterado. Nenhuma coleta automática de uso e nenhuma alegação de economia global ou ganho de latência. Benchmarks anteriores referem-se às versões e amostras identificadas.
+### Teste no checkout com Node 24 ou superior
+
+~~~sh
+npm ci --ignore-scripts
+node rtkx.cjs --version
+node rtkx.cjs project-find . projectFind 10 350 --or fitSearch --include "*.cjs" --exclude "*.test.cjs" --stamp new
+node rtkx.cjs connect --tools compact --root .
+npm test
+npm run bench:search
+~~~
+
+Para testar o arquivo de distribuição em uma pasta vazia, copie o pacote para ela e execute
+
+~~~sh
+npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.2.tgz
+node node_modules/rtkx-plus-local/rtkx.cjs --version
+~~~
+
+O terminal e o MCP aceitam as consultas anteriores. Consulte o [guia de busca](GUIDE.md#busca-no-projeto) para a paginação. Servidores MCP externos podem produzir efeitos reais e exigem autorização explícita para cada ação. A prévia mantém a execução local e a participação voluntária nos benchmarks.

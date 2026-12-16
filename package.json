@@ -1,6 +1,6 @@
 {
   "name": "rtkx-plus-local",
-  "version": "0.7.0-beta.1",
+  "version": "0.7.0-beta.2",
   "private": true,
   "description": "RTKX Plus: local MCP that cuts AI context tokens with outlines, log digests, exact recall, Luau graphs, Roblox Studio and Blender views",
   "bin": {
@@ -10,8 +10,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test.cjs context.test.cjs next.test.cjs evidence.test.cjs v05.test.cjs v06.test.cjs project-search.test.cjs context-governor.test.cjs community-bench.test.cjs tool-catalog.test.cjs mcp-discovery.test.cjs response-codec.test.cjs mcp-gateway.test.cjs mcp-batch.test.cjs mcp-router.test.cjs",
-    "bench": "node bench.cjs"
+    "test": "node --test test.cjs context.test.cjs next.test.cjs evidence.test.cjs v05.test.cjs v06.test.cjs project-search.test.cjs search-v07.test.cjs context-governor.test.cjs community-bench.test.cjs tool-catalog.test.cjs mcp-discovery.test.cjs response-codec.test.cjs mcp-gateway.test.cjs mcp-batch.test.cjs mcp-router.test.cjs",
+    "bench": "node bench.cjs",
+    "bench:search": "node scripts/search-bench.cjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -20,10 +21,26 @@
     "web-tree-sitter": "0.27.3"
   },
   "files": [
-    "*.cjs",
+    "/*.cjs",
     "blender/*.py",
+    "scripts/search-bench.cjs",
+    "COMMUNITY.md",
+    "docs/cover.svg",
+    "docs/benchmark.svg",
+    "docs/terminal.svg",
+    "docs/compare06.svg",
+    "docs/community.svg",
+    "docs/contributors.md",
+    "docs/data/benchmark.json",
+    "docs/data/community.json",
+    "docs/data/compare06.json",
+    "docs/data/native.json",
+    "docs/data/outline.json",
+    "docs/data/versions.json",
+    "docs/data/search07.json",
     "skills",
     "CHANGELOG.md",
+    "RELEASE-BETA.md",
     "BENCHMARK.md",
     "guides.json",
     "connection.md",

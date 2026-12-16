@@ -10,7 +10,9 @@ rtkx map FILE...               compact outline, 600 bytes per file plus path
 rtkx show FILE N:M[,N:M] [HASH]  exact ranges, inclusive
 rtkx full FILE [HASH]          original bytes
 rtkx ls [DIR] [BYTES] | rtkx wc FILE...
-rtkx project-find DIR TEXT [LIMIT] [TOKENS] [OFFSET]  bounded literal search
+rtkx project-find DIR TEXT [LIMIT] [TOKENS] [OFFSET]
+  [--or TEXT]... [--include GLOB] [--exclude GLOB] [--stamp new|VALUE] [--offset N]
+  --count for matching line/file totals only (omit LIMIT, TOKENS and OFFSET)
 rtkx mcp-discover -- ABSOLUTE_EXECUTABLE [ARG ...]  export trusted local MCP tools/list
 rtkx mcp-call CATALOG NAME ARGS_JSON --execute -- ABSOLUTE_EXECUTABLE [ARG ...]
 rtkx mcp-call-compact ...              explicit call with reversible result encoding
@@ -146,9 +148,12 @@ function run([cmd,file,arg,opt,...extra]) {
     return JSON.stringify(cmd==='tools-find'?findTools(raw,arg??'',opt===undefined?8:Number(opt),extra.length?Number(extra[0]):0):toolSchema(raw,arg,opt))+'\n'
   }
   if(cmd==='project-find') {
-    check(file && arg!==undefined && extra.length<=2)
-    const result=require('./project-search.cjs').projectFind(require('./workspace.cjs').workspace(file),arg,opt===undefined?20:Number(opt),extra.length===2?Number(extra[1]):0)
-    return (extra.length?require('./context-governor.cjs').fitSearch(result,Number(extra[0])).text:JSON.stringify(result))+'\n'
+    check(file && arg!==undefined)
+    const {limit,budget,offset,options,alternatives}=require('./search-options.cjs').parseSearchArgs(opt===undefined?[]:[opt,...extra])
+    const ws=require('./workspace.cjs').workspace(file)
+    const query=alternatives.length?[arg,...alternatives]:arg
+    const args={query,limit,offset,budgetTokens:budget,...options}
+    return require('./project-search.cjs').searchPage(ws,args).text+'\n'
   }
   if(cmd==='guide') return require('./guide.cjs').guide([file,arg,opt,...extra].filter(Boolean).join(' '))+'\n'
   if(cmd==='forget-profile' && file && !arg) {

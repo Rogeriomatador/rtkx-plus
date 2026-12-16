@@ -1,4 +1,50 @@
-# O que economizou tokens
+# Medições do RTKX Plus
+
+## Busca na 0.7.0-beta.2
+
+Para reproduzir, execute `npm ci --ignore-scripts` no checkout e depois `npm run bench:search`. O [script](scripts/search-bench.cjs) cria dados sintéticos em uma pasta temporária e confere os resultados localmente. Não envia dados. [Dados desta execução](docs/data/search07.json).
+
+Medição local no Windows com Node 24.19.0, js-tiktoken 1.0.21 e o200k_base. Cada tempo é a mediana de sete rodadas após um aquecimento, com alternância da ordem dos métodos. Os tempos excluem inicialização do ambiente, carregamento do contador, preparação dos dados e verificações externas. Diferenças pequenas podem refletir ruído.
+
+### Escolha da resposta
+
+Esta parte mede somente `fitSearch` com resultados já em memória. A referência percorre os prefixos do maior ao menor e mede as duas representações de cada um, como na beta.1. A versão otimizada descarta conjuntos de prefixos quando uma parte comum a todos já excede o orçamento em ambos os formatos. Cada resposta final continua sendo tokenizada e reconstruída. O script exige igualdade de texto e metadados entre os métodos.
+
+| Caso | Orçamento | Linhas entregues | Tokens da resposta | Exaustivo | Otimizado |
+|---|---:|---:|---:|---:|---:|
+| Prévias longas, orçamento curto | 220 | 1 de 100 | 157 | 1.812,14 ms | 5,07 ms |
+| Dez arquivos, texto misto | 300 | 22 de 50 | 296 | 63,82 ms | 25,36 ms |
+| Falta um token para caber tudo | 10.347 | 99 de 100 | 10.252 | 71,34 ms | 74,30 ms |
+| Página completa | 32.768 | 100 de 100 | 10.348 | 36,05 ms | 35,99 ms |
+
+O ganho apareceu quando era preciso testar muitos prefixos. Quando faltava um token, o método otimizado levou cerca de 3 ms a mais. Com a página inteira, os tempos ficaram próximos. A quantidade de tokens entregues foi idêntica nos dois métodos. Esses tempos não medem a latência de uma conversa ou a fatura de um modelo.
+
+### Leitura do projeto
+
+O cenário contém 96 arquivos de texto UTF-8 com 1.623.614 bytes ao todo. Somente os 24 arquivos Luau contêm os termos de busca. A medição inclui a leitura de disco após aquecimento e exclui a formatação por orçamento.
+
+| Operação | Mediana | O que foi conferido |
+|---|---:|---|
+| Busca de um termo | 56,23 ms | 24 ocorrências |
+| Mesma busca com cache preenchido | 55,89 ms | Resultado completo idêntico |
+| Filtro `*.luau` | 14,33 ms | Mesmas 24 ocorrências após ler 24 arquivos |
+| Duas buscas separadas | 109,94 ms | Duas listas de 24 linhas |
+| Duas alternativas juntas | 55,32 ms | Mesmas 48 linhas em ordem de arquivo e linha |
+| Primeira página de duas linhas | 5,61 ms | 9 arquivos lidos até localizar a terceira ocorrência |
+| Primeira página com `stamp` | 56,13 ms | Mesmas duas linhas e 96 arquivos lidos para verificar o escopo |
+
+O filtro ajudou porque as ocorrências estavam concentradas em uma extensão conhecida. O cache manteve a releitura e a validação por conteúdo, com pouco efeito nesta amostra. O selo aumenta o trabalho quando a busca poderia parar cedo. Os limites, a distribuição dos arquivos e o armazenamento local influenciam os resultados.
+
+### Quando bastam os totais
+
+Em 12 arquivos sintéticos com 25 linhas cada, a pergunta foi quantas linhas e quantos arquivos continham `onRound`. O script comparou o número de prévias e arquivos distintos com os totais calculados diretamente. Os dois métodos encontraram **300 linhas em 12 arquivos**.
+
+| Método | Chamadas | Tokens de pedido | Tokens de resposta | Total |
+|---|---:|---:|---:|---:|
+| Páginas de 100 linhas com orçamento de 32.768 | 3 | 92 | 4.146 | 4.238 |
+| `countOnly:true` | 1 | 23 | 33 | 56 |
+
+A medição soma o JSON de cada pedido no formato MCP compacto e o texto das respostas em o200k_base. Exclui definições, descoberta, transporte e modelo. A segunda resposta traz apenas totais e metadados. Para ler as linhas, ainda é preciso pedir as prévias ou abrir a fonte.
 
 ## 0.5.0 e 0.6.0 em consultas MCP equivalentes
 

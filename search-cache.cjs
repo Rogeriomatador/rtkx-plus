@@ -1,6 +1,9 @@
 'use strict'
 // Session-only, content-addressed memoization. Never persisted or sent to a server.
 const {createHash}=require('node:crypto')
+function searchKey(data,query){
+  return createHash('sha256').update(JSON.stringify(query),'utf8').update('\0').update(data).digest('hex')
+}
 function createSearchCache({maxEntries=128,maxBytes=2*1024*1024,maxRows=512}={}){
   if(![maxEntries,maxBytes,maxRows].every(n=>Number.isSafeInteger(n)&&n>0))
     throw Error('Invalid cache limits')
@@ -8,7 +11,7 @@ function createSearchCache({maxEntries=128,maxBytes=2*1024*1024,maxRows=512}={})
   let bytes=0,hits=0,misses=0,evictions=0
   return {
     maxRows,
-    key(data,query){return createHash('sha256').update(query,'utf8').update('\0').update(data).digest('hex')},
+    key:searchKey,
     get(key){
       const item=entries.get(key)
       if(!item){misses++;return undefined}
@@ -31,4 +34,4 @@ function createSearchCache({maxEntries=128,maxBytes=2*1024*1024,maxRows=512}={})
     clear(){entries.clear();bytes=0}
   }
 }
-module.exports={createSearchCache}
+module.exports={createSearchCache,searchKey}

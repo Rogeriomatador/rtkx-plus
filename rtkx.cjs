@@ -27,7 +27,7 @@ rtkx result-compact FILE [--auto] | result-expand FILE [--exact]   text-only MCP
 rtkx records FILE [LIMIT] [OFFSET] [--fields a,b | --budget TOKENS]   JSON arrays or JSONL
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
-rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [DIR]  (default ~/.claude/skills/rtkx)
+rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench] [DIR]  (default ~/.claude/skills/NAME)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
 rtkx outline FILE [LIMIT]       symbols with row ranges, any language
@@ -167,10 +167,16 @@ function run([cmd,file,arg,opt,...extra]) {
     return 'Preferences cleared.\n'
   }
   if(cmd==='skill') {
-    const target=file??require('node:path').join(require('node:os').homedir(),'.claude','skills','rtkx')
+    const bench=file==='--bench',name=bench?'rtkx-bench':'rtkx',dir=bench?arg:file
+    check(!dir?.startsWith('--')&&opt===undefined&&(bench||arg===undefined))
+    const target=dir??require('node:path').join(require('node:os').homedir(),'.claude','skills',name)
     fs.mkdirSync(target,{recursive:true})
-    fs.copyFileSync(require('node:path').join(__dirname,'skills','rtkx','SKILL.md'),require('node:path').join(target,'SKILL.md'))
-    return 'Skill installed: '+require('node:path').join(target,'SKILL.md')+'\n'
+    const from=require('node:path').join(__dirname,'skills',name,'SKILL.md')
+    const dest=require('node:path').join(target,'SKILL.md')
+    if(bench&&fs.existsSync(dest)){
+      check(fs.readFileSync(from).equals(fs.readFileSync(dest)),'Existing skill differs. Choose another directory.')
+    }else fs.copyFileSync(from,dest,bench?fs.constants.COPYFILE_EXCL:0)
+    return 'Skill installed: '+dest+'\n'
   }
   if(cmd==='config') {
     const args=[file,arg,opt,...extra].filter(v=>v!==undefined)

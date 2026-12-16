@@ -51,7 +51,7 @@ async function serve(args) {
   server.setRequestHandler(ListPromptsRequestSchema,()=>({prompts:[{name:'connect-rtkx',description:'Conecte ao RTKX Plus e confirme o estado real. Vídeo opcional.'}]}))
   server.setRequestHandler(GetPromptRequestSchema,({params})=>{
     if(params.name!=='connect-rtkx') throw Error('Unknown prompt')
-    return {messages:[{role:'user',content:{type:'text',text:fs.readFileSync(path.join(__dirname,'connection.md'),'utf8')}}]}
+    return {messages:[{role:'user',content:{type:'text',text:fs.readFileSync(path.join(__dirname,'connection.md'),'utf8').split(/^## /m,1)[0].replaceAll('\r\n','\n').trimEnd()}}]}
   })
   server.setRequestHandler(ListResourcesRequestSchema,()=>({resources:[app.resource]}))
   server.setRequestHandler(ReadResourceRequestSchema,({params})=>{

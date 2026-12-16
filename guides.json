@@ -110,5 +110,29 @@
     "method": "Associe um identificador à consulta ativa, cancele a anterior quando possível e descarte resultados atrasados.",
     "check": "Atrase a primeira resposta e confirme que a interface mantém a última seleção.",
     "source": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+  },
+  {
+    "id": "rtkx-records",
+    "tags": "json jsonl records registros número precisão colunas campos ausentes",
+    "question": "O registro mantém o valor original?",
+    "method": "Leia uma página com records. Antes de aceitar uma conversão numérica, compare a representação com o texto de origem. Em caso de ambiguidade, use recall raw.",
+    "check": "Experimente um inteiro fora do intervalo seguro, uma chave repetida, um campo ausente e outro nulo. Os dois primeiros devem interromper a conversão.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse"
+  },
+  {
+    "id": "rtkx-parity",
+    "tags": "tokens auditoria paridade roundtrip compressão exatidão orçamento comparação",
+    "question": "A resposta menor ainda resolve a mesma tarefa?",
+    "method": "Execute token-bench. Compare bytes nos pacotes reversíveis e use igualdade profunda nas listas de registros ou resultados de busca.",
+    "check": "Confira ordem, lacunas, repetições e fim da paginação. Separe o custo das chamadas da contagem dos textos.",
+    "source": "https://nodejs.org/api/assert.html#assertdeepstrictequalactual-expected-message"
+  },
+  {
+    "id": "rtkx-counter",
+    "tags": "medição tokenização contador latência cpu velocidade cronômetro benchmark node",
+    "question": "O contador ficou mais rápido na mesma entrada?",
+    "method": "Use npm run bench:counter no projeto. Aqueça as duas implementações, alterne a ordem e cronometre com performance.now().",
+    "check": "Verifique a paridade, os tempos individuais e a mediana. Compare casos comuns e sequências longas separadamente.",
+    "source": "https://nodejs.org/api/perf_hooks.html#performancenow"
   }
 ]

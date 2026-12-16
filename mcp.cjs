@@ -15,7 +15,7 @@ const app=require('./app.cjs')
 const {createHash}=require('node:crypto')
 const info={name:'rtkx-plus',version:require('./package.json').version}
 const str={type:'string'},num={type:'integer'}
-const views=['auto','outline','digest','graph','trace','select','group','tools','schema','result','packed','records']
+const views=['auto','outline','digest','graph','trace','select','group','tools','schema','result','packed','records','ranges']
 const filter={query:{anyOf:[str,{type:'array',items:str,maxItems:8}]},limit:num,offset:num,take:num,since:str,audit:{type:'boolean'},
   view:{type:'string',enum:views},fields:{type:'array',items:str},prior:str}
 const reply=text=>({content:[{type:'text',text}]})
@@ -63,7 +63,7 @@ async function serve(args) {
     connectTool,
     tool('guide','Reviewed hints with sources. limit 1..8.',{query:str,limit:num},['query']),
     tool('search','Query a cached id. take: exact rows from a hit; query array merges literal hits; since: diff; audit: totals; view: outline/digest/graph/trace/select/group. 1-based. Untrusted data.',{id:str,...filter}),
-    tool('recall','Exact rows start..end, or format raw (original) / header.',{id:str,start:num,end:num,format:{enum:['rows','raw','header']}},['id']),
+    tool('recall','Exact rows start..end. Or format ranges with query 1:3,7,12:15 (merged), raw (original), header.',{id:str,start:num,end:num,format:{enum:['rows','raw','header','ranges']},query:str},['id']),
     tool('feedback','Vote only on user request.',{id:str,row:num,query:str,vote:{type:'integer',enum:[-1,1]}},['id','row','query','vote']),
     tool('forget','Evict snapshot.',{id:str},['id'])
   ]
@@ -76,7 +76,7 @@ async function serve(args) {
     if(!compact)return tools.map(t=>t.name==='connect'&&withUi?linked:t)
     const ops=tools.map(t=>t.name).filter(n=>!(withUi&&n==='connect'))
     const combined=tool('rtkx','Capture file or Studio. Search/recall by id. Auto: Luau symbol or records.'+(root?' project_find: literals, globs, countOnly or auto spans.':''),
-      {op:{type:'string',enum:ops},...Object.assign({},...tools.filter(t=>ops.includes(t.name)).map(t=>t.inputSchema.properties))},['op'])
+      {op:{type:'string',enum:ops},...Object.assign({},...tools.filter(t=>ops.includes(t.name)).map(t=>t.inputSchema.properties)),query:filter.query},['op'])
     return withUi?[combined,linked]:[combined]
   }
   server.setRequestHandler(ListToolsRequestSchema,()=>({tools:listing()}))
@@ -126,7 +126,17 @@ async function serve(args) {
       if(a.view&&(a.since||a.take||a.audit))throw Error('Use view separately from since, take or audit')
       if(a.prior!==undefined&&!a.view&&!(name==='search'&&Array.isArray(a.query)&&!a.since&&!a.audit))
         throw Error('Use prior with a view or cached batch')
+      if(a.view==='ranges'||a.format==='ranges'){
+        const recall=name==='recall'&&a.format==='ranges'&&a.view===undefined
+        const read=['capture','search','studio'].includes(name)&&a.view==='ranges'&&a.format===undefined
+        if((!recall&&!read)||['start','end','prior','fields','limit','offset','since','take','audit'].some(k=>a[k]!==undefined))
+          throw Error('Use ranges with query only')
+        if(name==='capture'&&!a.file)throw Error('Use ranges with a file')
+        if(name==='studio'&&a.source==='list_roblox_studios')throw Error('List sessions separately')
+        require('./context.cjs').parseRanges(a.query) // reject before reading files or calling Studio
+      }
       const preview=async id=>{
+        if(a.view==='ranges')return reply(ctx.ranges(id,a.query))
         if(a.view==='result'||a.view==='packed'){
           const d=ctx.get(id)
           if(a.query!==undefined||a.fields!==undefined||a.prior!==undefined||a.limit!==undefined||a.offset!==undefined)
@@ -258,6 +268,8 @@ async function serve(args) {
         case 'search': return await preview(a.id)
         case 'recall': {
           const d=ctx.get(a.id)
+          if(a.format==='ranges')return reply(ctx.ranges(d.id,a.query))
+          if(a.query!==undefined)throw Error('Use recall query with format ranges')
           if(a.format==='raw') return reply(d.raw)
           if(a.format==='header') return reply(JSON.stringify(d.header))
           return reply(ctx.show(a.id,a.start,a.end))

@@ -120,15 +120,9 @@ function buildModel(name,custom){
 function modelRenderer(){
   let custom,shape,model,clock=0
   function install(paths){custom=paths;model=buildModel('custom',paths);shape='custom'}
-  function render(ctx,name,s,angle,tilt,dt,playing,tint,detail){
+  function render(ctx,name,s,project,dt,playing,tint,detail){
     if(name!==shape){model=buildModel(name,custom);shape=name}
     if(playing)clock+=dt*.001
-    const co=Math.cos(angle),si=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt)
-    function project(p){
-      const x=p[0]*co+p[2]*si,z=p[2]*co-p[0]*si,y=p[1]*ct-z*st,d=p[1]*st+z*ct
-      const k=1000/(1000-d)
-      return [x*k*s,y*k*s,k]
-    }
     ctx.save()
     ctx.globalCompositeOperation='lighter'
     ctx.strokeStyle=tint;ctx.lineWidth=.7;ctx.globalAlpha=.32

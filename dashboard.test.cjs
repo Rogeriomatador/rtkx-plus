@@ -107,3 +107,21 @@ test('context follows links without duplicates, handles incoming references and 
   assert.ok(ranked.tokens<=limit)
   console.log('Synthetic graph', {baseline:chosen.baseline,selected:chosen.tokens,limit,normal:normal.tokens,ranked:ranked.tokens})
 })
+
+test('3D camera preserves depth and cursor coordinates through full rotations',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'dashboard','space.js'),'utf8')
+  const {turn,compose,camera}=require('node:vm').runInNewContext(source+'\n;({turn,compose,camera})')
+  const point=[125,-93,210]
+  const identity=camera(turn(0,0),1)
+  assert.ok(identity([10,0,200])[0]>identity([10,0,-200])[0])
+  for(const axis of [0,1,2]){
+    let q=turn(0,0)
+    for(let i=0;i<360;i++){
+      q=compose(turn(axis,Math.PI/180),q)
+      const project=camera(q,2.4)
+      const back=project.unproject(...project(point))
+      back.forEach((v,j)=>assert.ok(Math.abs(v-point[j])<1e-8))
+    }
+    camera(q,1)(point).forEach((v,j)=>assert.ok(Math.abs(v-identity(point)[j])<1e-8))
+  }
+})

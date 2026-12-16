@@ -8,3 +8,11 @@
 #shapes{position:absolute;left:16px;top:15px;display:flex;gap:4px;z-index:2}#shapes button,#designer button,#build{background:#2b2b36}#designer button,#build{margin:6px 6px 0 0}#designer textarea{height:165px}#pack textarea{height:22vh}#pack input{padding:6px;font-size:14px;background:#16161b;width:auto}#pack input[type=checkbox]{width:15px}#budget{max-width:108px}.options{display:flex;gap:16px;flex-wrap:wrap}#counts{color:#beaff9;font-weight:600}#omitted{white-space:pre-wrap;max-height:80px;overflow:auto}#pack button:disabled{opacity:.5}#error{color:#ffad97}#tint{float:right}#designer input{font-size:14px}dialog{max-height:90dvh;overflow:auto}#links .primary{margin:8px 0}#links .primary:hover{background:#8560dc}
 @media(max-width:620px){#shapes{top:56px;left:auto;right:10px}}
 #pack #priority{width:100%;padding:9px 12px;margin:6px 0;font-size:13px}
+
+.controls #orbit,.controls #pan{font-size:13px}
+.controls [aria-pressed=true]{background:#3b315b;border-color:#9680eb;color:#fff}
+#magnification{align-self:center;text-align:center;min-width:48px;font:12px Consolas,monospace;color:#dfddee;text-shadow:0 1px 4px #000}
+#space:focus-visible{outline:1px solid #7966ab;outline-offset:-2px}
+@media(max-width:990px){#caption{bottom:73px}}
+@media(max-width:485px){.controls{gap:2px;right:4px}.controls button{padding:4px;min-width:30px}.controls #orbit,.controls #pan{font-size:12px}#magnification{min-width:35px;font-size:10px}}
+@media(max-width:365px){#magnification{display:none}}

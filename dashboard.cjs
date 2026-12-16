@@ -21,20 +21,50 @@ async function start(args=[],root=path.join(require('node:os').homedir(),'.rtkx'
   const profile=args[0]??'local'
   snapshot(profile,root)
   const prefix='/'+require('node:crypto').randomBytes(18).toString('hex')+'/'
-  const routes=new Map([['','text/html'],['app.js','text/javascript'],['style.css','text/css'],['usage','application/json']])
-  const server=http.createServer((req,res)=>{
+  const vault=path.join(root,'notes-'+profile+'.json')
+  const load=()=>fs.existsSync(vault)?JSON.parse(fs.readFileSync(vault,'utf8')):{revision:0,notes:[]}
+  const routes=new Map([['vault','application/json'],['skills','application/json'],['space.js','text/javascript'],['','text/html'],['app.js','text/javascript'],['style.css','text/css'],['usage','application/json']])
+  const server=http.createServer(async(req,res)=>{
     const host='127.0.0.1:'+server.address().port
     const key=req.url.startsWith(prefix)?req.url.slice(prefix.length):null
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Referrer-Policy','no-referrer')
     res.setHeader('X-Content-Type-Options','nosniff')
     res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
-    if(req.method!=='GET'||req.headers.host!==host||!routes.has(key)||
+    const write=key==='vault'&&req.method==='POST'&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'
+    if((req.method!=='GET'&&!write)||req.headers.host!==host||!routes.has(key)||
       (req.headers.origin&&req.headers.origin!=='http://'+host)||req.headers['sec-fetch-site']==='cross-site'){
       res.writeHead(404);res.end();return
     }
     try{
-      const body=key==='usage'?JSON.stringify(snapshot(profile,root)):fs.readFileSync(path.join(__dirname,'dashboard',key||'index.html'))
+      if(write){
+        const chunks=[]
+        let n=0
+        for await(const c of req){
+          if((n+=c.length)>524288){res.writeHead(413);res.end();return}
+          chunks.push(c)
+        }
+        let input
+        try{input=JSON.parse(Buffer.concat(chunks).toString())}catch{}
+        const notes=input?.notes
+        if(!Array.isArray(notes)||notes.length>300||notes.some(a=>typeof a?.title!=='string'||!a.title.trim()||a.title.length>80||
+          typeof a.body!=='string'||a.body.length>30000)||new Set(notes.map(a=>a.title.trim().toLowerCase())).size!==notes.length){
+          res.writeHead(400);res.end();return
+        }
+        const old=load()
+        if(input.revision!==old.revision){res.writeHead(409);res.end();return}
+        fs.mkdirSync(root,{recursive:true,mode:0o700})
+        const temp=vault+'.'+require('node:crypto').randomUUID()
+        fs.writeFileSync(temp,JSON.stringify({revision:old.revision+1,notes:notes.map(({title,body})=>({title:title.trim(),body}))}),{mode:0o600,flag:'wx'})
+        fs.renameSync(temp,vault)
+      }
+      if(key==='skills'){
+        const folder=path.join(require('node:os').homedir(),'.codex','skills')
+        const names=fs.existsSync(folder)?fs.readdirSync(folder,{withFileTypes:true}).filter(d=>d.isDirectory()&&!d.name.startsWith('.')&&fs.existsSync(path.join(folder,d.name,'SKILL.md'))).map(d=>d.name):[]
+        res.setHeader('Content-Type','application/json')
+        res.end(JSON.stringify(names));return
+      }
+      const body=key==='vault'?JSON.stringify(load()):key==='usage'?JSON.stringify(snapshot(profile,root)):fs.readFileSync(path.join(__dirname,'dashboard',key||'index.html'))
       res.setHeader('Content-Type',routes.get(key)+'; charset=utf-8')
       res.end(body)
     }catch{res.writeHead(503);res.end('Profile unavailable')}

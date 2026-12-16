@@ -55,3 +55,22 @@ test('real compact metered MCP writes the same tokens shown by usage, without so
     assert.doesNotMatch(JSON.stringify(result),/private|secret/)
   }finally{await client.close()}
 })
+test('notes persist across dashboard restarts and reject foreign origins and stale writes',async t=>{
+  const root=dir(t)
+  const open=async name=>{
+    const {url,server}=await start([name],root)
+    t.after(()=>server.close())
+    return url
+  }
+  const url=await open('alpha')
+  const content={revision:0,notes:[{title:'Example',body:'[[Other]] #test'}]}
+  const save=(data,origin=new URL(url).origin)=>fetch(url+'vault',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(data)})
+  assert.equal((await save(content,'https://example.com')).status,404)
+  assert.equal((await save({...content,notes:[{},{}]})).status,400)
+  assert.equal((await save(content)).status,200)
+  assert.equal((await save(content)).status,409)
+  const read=async name=>(await fetch(await open(name)+'vault')).json()
+  assert.deepEqual(await read('alpha'),{...content,revision:1})
+  assert.deepEqual(await read('beta'),{revision:0,notes:[]})
+  assert.doesNotMatch(await (await fetch(url+'usage')).text(),/Example|Other/)
+})

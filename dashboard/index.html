@@ -1,17 +1,37 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RTKX Plus · Meu uso</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
-<body>
-<header><div class="wrap top"><b class="logo"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4h8l16 24h-8zm16 0h8l-9 12-4-6zM4 28l8-12 4 6-4 6z" fill="#ad94ff"/></svg> RTKX <span>PLUS</span></b><div class="row"><span id="status" role="status">Carregando…</span><button id="refresh">Atualizar</button></div></div></header>
-<main class="wrap">
-<div class="top title"><div><small id="profile"></small><h1>Meu consumo</h1></div><div class="row"><select id="period" aria-label="Período"><option value="0">Todo o histórico</option><option value="-1">Desde que abri</option><option value="1">Hoje · UTC</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select><button id="save">Exportar JSON ↓</button></div></div>
-<div id="cards"></div>
-<div class="layout">
-<section><div class="top bar"><h2>Mapa de tokens</h2><div class="row"><button id="minus" aria-label="Diminuir zoom">−</button><button id="plus" aria-label="Aumentar zoom">+</button><button id="home">Recentrar</button></div></div>
-<svg id="map" viewBox="0 0 800 405" aria-label="Grafo interativo de uso"></svg>
-<div class="hint">Selecione um nó para explorar · Arraste para mover · Use a roda para ampliar</div></section>
-<section id="detail"><small>INSPEÇÃO</small><h2 id="selected"></h2><strong id="value"></strong><p id="explain"></p><div id="links"></div></section>
-</div>
-<section class="bottom"><div class="top"><h2>Atividade diária</h2><small>UTC · ATÉ 30 DIAS</small></div><div id="trend"></div><p id="note"></p></section>
-<details><summary>Como interpretar os números</summary><p>O consumo soma os pedidos e as respostas textuais medidos pelo RTKX com o200k_base. As fontes contam cada captura, inclusive repetições. O saldo é a diferença entre fontes e consumo. Pode ser negativo. A contagem de chamadas no histórico inclui chamadas sem medidor.</p><p>Este painel não mede a conversa inteira, a descoberta de ferramentas ou a fatura do provedor. Cada perfil usa a base local deste usuário do sistema. Perfis compartilhados somam o uso de todos que os utilizam.</p><p>Para novos registros, inicie o MCP desta versão com os parâmetros abaixo e mantenha suas opções de acesso existentes.</p><code id="flags"></code></details>
-</main></body></html>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RTKX Plus · Galáxia</title><link rel="stylesheet" href="style.css"><script defer src="space.js"></script><script defer src="app.js"></script></head>
+<body><nav>
+<b class="brand" title="RTKX Plus">X</b>
+<button id="explore" title="Explorador" data-icon="folder"></button>
+<button id="find" title="Buscar (Ctrl + K)" data-icon="search"></button>
+<button id="new" title="Nova nota" data-icon="edit"></button>
+<button id="daily" title="Nota diária" data-icon="calendar"></button>
+<button id="toggle" title="Alternar grafo" data-icon="graph"></button>
+<button id="settings" title="Configurar grafo" data-icon="sliders"></button></nav>
+<aside id="left"><header><b>RTKX <em>PLUS</em></b><button id="collapse" title="Recolher" data-icon="panel"></button></header>
+<div class="search"><input id="query" placeholder="Buscar no cofre" aria-label="Buscar no cofre"><kbd>Ctrl K</kbd></div>
+<div id="tree"></div>
+<div id="profile"></div></aside>
+<main><header id="tabs"><button id="mobile" data-icon="panel" title="Explorador"></button><button id="galaxy" class="active" data-icon="orbit">Galáxia</button><button id="network" data-icon="graph">Grafo</button><button id="usage" data-icon="bars">Consumo</button><button id="inspect" data-icon="panel" title="Inspecionar"></button></header>
+<div id="stage">
+<canvas id="space" aria-label="Mapa de relações. Use o explorador para navegar pelo teclado."></canvas>
+<div class="toolbar"><select id="period" aria-label="Período"><option value="0">Todo o histórico</option><option value="-1">Desde que abri</option><option value="1">Hoje · UTC</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select>
+<button id="refresh" data-icon="refresh" title="Atualizar"></button><button id="expand" data-icon="expand" title="Modo foco"></button></div>
+<div id="caption"><small id="label">GALÁXIA LOCAL</small><h1 id="headline"></h1><span id="sub"></span></div>
+<div class="controls"><button id="play" title="Pausar movimento">Ⅱ</button><button id="minus" title="Diminuir">−</button><button id="plus" title="Ampliar">+</button><button id="home" data-icon="target" title="Recentrar"></button><button id="tune" data-icon="sliders" title="Ajustar grafo"></button></div>
+<div id="tip" hidden></div><div id="notice" role="status" hidden></div>
+<section id="config" hidden><h3>Exibição</h3>
+<label><input type="checkbox" id="labels" checked> Nomes dos nós</label>
+<label><input type="checkbox" id="dust" checked> Poeira estelar</label>
+<label><input type="checkbox" id="dots" checked> Chamadas individuais</label>
+<label><input type="checkbox" id="skills" checked> Skills locais</label>
+<label>Inclinação<input id="tilt" type="range" min="15" max="90" value="32"></label>
+<label>Tamanho dos nós<input id="size" type="range" min="4" max="24" value="10"></label>
+<label>Força dos vínculos<input id="force" type="range" min="1" max="20" value="8"></label>
+<p>Arraste para mover. Use a roda para ampliar. Na galáxia, Shift e arraste para inclinar. No grafo, arraste um nó.</p></section>
+<section id="report" hidden><h1>Consumo MCP</h1><div id="cards"></div><h3>Atividade diária · UTC</h3><div id="trend"></div><p id="note"></p><button id="save">Exportar JSON ↓</button>
+<h3>O que entra na conta</h3><p>Pedidos e respostas textuais medidos com o200k_base. O saldo subtrai o consumo das fontes capturadas, inclusive releituras. Não equivale à fatura. Chamadas sem medidor também entram na contagem histórica.</p><code id="flags"></code></section>
+</div><footer><span id="status">Conectando…</span><span id="stats"></span></footer></main>
+<aside id="right" hidden><header>Detalhes<button id="close">×</button></header><div id="detail"><small id="kind"></small><h2 id="selected"></h2><strong id="value"></strong><p id="explain"></p><div id="links"></div></div></aside>
+<dialog id="editor"><form id="form"><header>Nota local<button type="button" id="cancel">×</button></header>
+<input id="title" maxlength="80" placeholder="Título" required aria-label="Título"><textarea id="body" maxlength="30000" placeholder="Escreva aqui. Use [[outra nota]] para criar um vínculo e #tags para agrupar."></textarea>
+<p id="message"></p><div class="actions"><button id="remove" type="button">Excluir</button><button class="primary">Salvar nota</button></div></form></dialog></body></html>

@@ -10,7 +10,11 @@ node rtkx.cjs dashboard local
 
 Use o mesmo perfil no servidor MCP desta versão com `--memory local --meter o200k_base`. Mantenha os parâmetros de acesso já autorizados. Para separar perfis troque local em ambos os comandos. O painel lê somente a base desse perfil. A separação é por arquivo e conta do sistema, sem autenticação entre pessoas que usam a mesma conta. Mantenha o endereço privado.
 
-A página consulta os totais a cada dez segundos enquanto visível. Desde que abri calcula a variação dos contadores desde a primeira leitura da aba, mesmo com servidores antigos. Os períodos por dia usam UTC e dependem das novas chamadas com medição. Dados anteriores aparecem no acumulado sem categoria. O grafo liga o consumo a pedidos, respostas, chamadas e fontes. Selecione uma operação para ver os modos. Exportar JSON salva o recorte selecionado, incluindo nome do perfil.
+A página consulta os totais a cada três segundos enquanto visível. Desde que abri calcula a variação dos contadores desde a primeira leitura da aba, mesmo com servidores antigos. Os períodos por dia usam UTC e dependem das novas chamadas com medição. Dados anteriores aparecem no acumulado sem categoria. O grafo liga o consumo a pedidos, respostas, chamadas e fontes. Selecione uma operação para ver os modos. Exportar JSON salva o recorte selecionado, incluindo nome do perfil.
+
+Alterne entre Galáxia, Grafo e Consumo. Arraste o fundo para mover e use Shift com arraste para mudar a inclinação. A roda controla o zoom. Na aba Grafo, arraste os nós. Selecione um nó e use Ver grafo local para isolar seus vizinhos. Esc retorna ao grafo completo. A poeira estelar é decorativa. Os pontos de chamadas vêm das contagens agregadas e representam lotes acima de 480 chamadas.
+
+Use Ctrl+K para buscar e os botões laterais para criar notas ou uma nota diária UTC. Escreva [[Título]] e #tag para ligar notas. Links ainda sem destino aparecem em Pendentes. O painel lista nomes de pastas locais de ~/.codex/skills com SKILL.md. A lista não cobre plugins nem demonstra execução. As notas ficam em ~/.rtkx/notes-PERFIL.json, separadas do SQLite e da exportação de métricas. Elas persistem após forget-profile. Não inclua segredos nas notas.
 
 O serviço escuta apenas em 127.0.0.1. A tabela diária contém contagens por dia, operação e modo, sem nomes de arquivos ou consultas. O comando forget-profile também remove essas contagens. O saldo de fontes menos pedidos e respostas é uma referência local, sujeita a recapturas. A fatura e a conversa inteira ficam fora do cálculo.
 

@@ -1,68 +1,133 @@
 'use strict'
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('pt-BR')
-const map=$('map'),purple='#b492ff',aqua='#57dac6',blue='#73afff',gold='#ffbd81'
-let data,exportData,focus='total',zoom=1,x=0,y=0,pan,layer,nodes
-function button(label,fn){
-  const b=document.createElement('button')
-  b.textContent=label;b.onclick=fn
-  return b
+const icons={folder:'M2 5h8l3 3h9v12H2Z',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',panel:'M2 4H22V20H2ZM9 4V20',calendar:'M3 5H21V21H3ZM3 10H21M8 2V7M16 2V7',edit:'M13 4H4V20H20V12M10 14l1-4 8-8 3 3-8 8Z',orbit:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M2 18Q-3 13 21 6Q27 11 2 18Z',graph:'M8 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 11a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 7L16 10M7 8L9 17M11 18L17 13',bars:'M4 20V12M12 20V3M20 20V8',refresh:'M20 10a8 8 0 1 0-1 7M20 4V10H14',target:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1V7M12 17V23M1 12H7M17 12H23',expand:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',sliders:'M3 6H21M3 12H21M3 18H21M7 3V9M16 9V15M10 15V21'}
+for(const b of document.querySelectorAll('[data-icon]')){
+  b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[b.dataset.icon]+'"/></svg>')
+  if(b.title)b.setAttribute('aria-label',b.title)
 }
-function svg(tag,attrs,parent){
-  const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
-  for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
-  parent.append(el);return el
+const view=spaceView(select),mobile=()=>matchMedia('(max-width:760px)').matches
+let initial,data,opened,exportData,focus='total',mode='galaxy',vault={revision:0,notes:[]},skills=[],editing,toast,busy=false
+const nodes=new Map(),edges=[],closed=new Set()
+function btn(text,fn){
+  const b=document.createElement('button'),s=document.createElement('span')
+  b.type='button';s.textContent=text;b.append(s);b.onclick=fn;return b
 }
-function transform(){if(layer)layer.setAttribute('transform','translate('+(400+x)+' '+(202+y)+') scale('+zoom+') translate(-400 -202)')}
-function scale(n){zoom=Math.max(.55,Math.min(4,zoom*n));transform()}
-$('plus').onclick=()=>scale(1.25)
-$('minus').onclick=()=>scale(.8)
-$('home').onclick=()=>{zoom=1;x=y=0;transform()}
-map.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.9:1.1)}
-map.onpointerdown=e=>{if(e.target.closest('[role=button]'))return;map.setPointerCapture(e.pointerId);pan=[e.clientX,e.clientY,x,y]}
-map.onpointermove=e=>{if(!pan)return;const k=map.getScreenCTM().a;x=pan[2]+(e.clientX-pan[0])/k;y=pan[3]+(e.clientY-pan[1])/k;transform()}
-map.onlostpointercapture=()=>pan=null
-function select(id){
-  focus=id
+function say(text){
+  clearTimeout(toast);$('notice').textContent=text;$('notice').hidden=false
+  toast=setTimeout(()=>$('notice').hidden=true,4000)
+}
+function tab(id){
+  $('report').hidden=id!=='usage'
+  $('config').hidden=true
+  if(id!=='usage'){mode=id;view.mode(id)}
+  for(const name of ['usage','network','galaxy'])$(name).classList.toggle('active',name===id)
+  $('label').textContent=mode==='galaxy'?'GALÁXIA LOCAL':'GRAFO DE RELAÇÕES'
+}
+for(const id of ['usage','network','galaxy'])$(id).onclick=()=>tab(id)
+$('toggle').onclick=()=>tab(mode==='galaxy'?'network':'galaxy')
+function sidebar(show){
+  $('left').hidden=!show
+  $('left').classList.toggle('open',show)
+}
+$('mobile').onclick=$('explore').onclick=()=>sidebar(!$('left').offsetWidth)
+$('collapse').onclick=()=>sidebar(false)
+$('find').onclick=()=>{sidebar(true);$('query').focus()}
+$('inspect').onclick=()=>{$('right').hidden=!$('right').hidden}
+$('close').onclick=()=>$('right').hidden=true
+$('settings').onclick=$('tune').onclick=()=>{if(!$('report').hidden)tab(mode);$('config').hidden=!$('config').hidden}
+$('expand').onclick=()=>document.body.classList.toggle('focus')
+document.onkeydown=e=>{
+  if($('editor').open)return
+  if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();$('find').click()}
+  if(e.key==='Escape'){if(localGraph){localGraph=false;renderGraph()}$('config').hidden=$('right').hidden=true;document.body.classList.remove('focus');if(mobile())sidebar(false)}
+}
+function select(id,open=true){
   const n=nodes.get(id)
-  $('selected').textContent=n.label
-  $('value').textContent=fmt(n.value)+(id==='calls'?' chamadas':' tokens')
-  $('explain').textContent=n.desc
-  $('links').replaceChildren()
-  for(const a of nodes.values()){
-    a.ring.setAttribute('opacity',a===n?1:0)
-    if(a.parent!==id&&a.id!==n.parent)continue
-    const b=button(a.label,()=>select(a.id)),num=document.createElement('b')
-    num.textContent=fmt(a.value);b.append(num);$('links').append(b)
+  if(!n)return
+  focus=id;view.select(id)
+  if(open&&localGraph)renderGraph()
+  if(open){
+    if(mobile())sidebar(false)
+    document.body.classList.remove('focus')
+    $('right').hidden=false
+  }
+  $('kind').textContent=n.group.toUpperCase()
+  $('selected').textContent=n.label;$('value').textContent=n.value;$('explain').textContent=n.desc
+  for(const b of $('tree').querySelectorAll('button'))b.classList.toggle('active',b.dataset.id===id)
+  const links=$('links');links.replaceChildren()
+  links.append(btn(localGraph?'Mostrar grafo completo':'Ver grafo local',()=>{localGraph=!localGraph;tab('network');renderGraph();select(id,false)}))
+  if(n.group==='Pendentes')links.append(btn('Criar esta nota',()=>edit(null,n.label)))
+  if(n.note)links.append(btn('Editar nota',()=>edit(n.note)))
+  else if(n.group==='Skills')links.append(btn('Criar nota vinculada',()=>edit(null,'','[['+n.label+']]')))
+  for(const incoming of [false,true]){
+    const group=edges.filter(e=>e[+incoming]===id).map(e=>nodes.get(e[+!incoming])).filter(Boolean)
+    if(!group.length)continue
+    const head=document.createElement('h3');head.textContent=(incoming?'Referências':'Conexões')+' · '+group.length;links.append(head)
+    for(const a of group.slice(0,40))links.append(btn(a.label,()=>select(a.id)))
   }
 }
-let initial,opened
-function difference(now,old,keys){
-  return Object.fromEntries(keys.map(k=>[k,(now[k]||0)-(old?.[k]||0)]))
+let localGraph=false
+function renderGraph(){
+  const keep=new Set([focus])
+  for(const [a,b] of edges)if(a===focus||b===focus){keep.add(a);keep.add(b)}
+  const visible=[...nodes.values()].filter(n=>!localGraph||keep.has(n.id))
+  const lines=localGraph?edges.filter(([a,b])=>keep.has(a)&&keep.has(b)):edges
+  $('stats').textContent=(localGraph?'Local · ':'')+visible.length+' nós · '+lines.length+' vínculos'
+  view.update(visible,lines)
 }
+function tree(){
+  const q=$('query').value.trim().toLowerCase(),box=$('tree')
+  const scroll=box.scrollTop;box.replaceChildren()
+  for(const group of ['Visão geral','Operações','Modos','Skills','Notas','Tags','Pendentes','Chamadas']){
+    const list=[...nodes.values()].filter(n=>n.group===group&&(!q||(n.label+' '+(n.note?.body||'')).toLowerCase().includes(q)))
+    if(!list.length&&group!=='Notas')continue
+    const section=document.createElement('details'),title=document.createElement('summary')
+    section.open=!!q||!closed.has(group)&&group!=='Chamadas'
+    section.ontoggle=()=>{if(!q){if(section.open)closed.delete(group);else closed.add(group)}}
+    title.textContent=group+'  ·  '+list.length;section.append(title)
+    for(const n of list){
+      const b=btn(n.label,()=>select(n.id))
+      b.dataset.id=n.id;b.title=n.label;b.classList.toggle('active',focus===n.id)
+      const dot=document.createElement('i');dot.style.backgroundColor=n.color||'#bbbcc8';b.prepend(dot)
+      if(n.count!=null){const count=document.createElement('b');count.textContent=fmt(n.count);b.append(count)}
+      section.append(b)
+    }
+    if(group==='Notas')section.append(btn('＋ Nova nota',()=>edit()))
+    box.append(section)
+  }
+  box.scrollTop=scroll
+}
+$('query').oninput=tree
 function draw(){
-  const live=$('period').value==='-1'
-  const days=live?0:Number($('period').value)
+  if(!data)return
+  const days=Number($('period').value),live=days===-1
   const day=i=>new Date(Date.now()-i*86400000).toISOString().slice(0,10)
   const key=r=>[r.day,r.op,r.mode].join('/')
   const prev=new Map(initial.rows.map(r=>[key(r),r]))
-  const rows=live?data.rows.map(r=>({...r,...difference(r,prev.get(key(r)),['calls','req','reply','source'])})).filter(r=>r.calls>0):data.rows.filter(r=>!days||r.day>=day(days-1))
+  const diff=(a,b,keys)=>Object.fromEntries(keys.map(k=>[k,(a[k]||0)-(b?.[k]||0)]))
+  const rows=live?data.rows.map(r=>({...r,...diff(r,prev.get(key(r)),['calls','req','reply','source'])})).filter(r=>r.calls>0):data.rows.filter(r=>!days||r.day>=day(days-1))
   const sum=k=>rows.reduce((s,r)=>s+r[k],0)
-  const t=live?difference(data.totals,initial.totals,['calls','requestTokens','replyTokens','sourceTokens']):days?{calls:sum('calls'),requestTokens:sum('req'),replyTokens:sum('reply'),sourceTokens:sum('source')}:data.totals
+  const t=live?diff(data.totals,initial.totals,['calls','requestTokens','replyTokens','sourceTokens']):days?{calls:sum('calls'),requestTokens:sum('req'),replyTokens:sum('reply'),sourceTokens:sum('source')}:data.totals
   exportData={profile:data.profile,days,since:live?opened:null,totals:t,rows}
   const {calls=0,requestTokens:req=0,replyTokens:reply=0,sourceTokens:src=0}=t,total=req+reply
-  $('profile').textContent='PERFIL  /  '+data.profile
+  $('profile').textContent='◈  '+data.profile+'  /  Local'
   $('flags').textContent='--memory '+data.profile+' --meter o200k_base'
-  $('cards').replaceChildren();map.replaceChildren();layer=svg('g',{},map);transform()
-  nodes=new Map()
-  function add(id,label,value,cx,cy,color,parent,desc,r=11){
-    nodes.set(id,{id,label,value,cx,cy,color,parent,desc,r})
+  $('headline').textContent=fmt(total)+' tokens'
+  $('sub').textContent=fmt(calls)+' chamadas · '+vault.notes.length+' notas'
+  nodes.clear();edges.length=0
+  function add(id,label,value,desc,orbit,radius,parent,group='Visão geral',extra={}){
+    const n={id,label,value,desc,orbit,radius,group,...extra}
+    nodes.set(id,n)
+    if(parent)edges.push([parent,id])
+    return n
   }
-  add('total','Consumo MCP',total,400,198,purple,null,'Pedidos e respostas textuais do RTKX. Explore os componentes abaixo. As operações oferecem outra divisão do mesmo consumo.',27)
-  add('req','Pedidos',req,243,97,blue,'total','Nome e argumentos serializados das ferramentas.',14)
-  add('reply','Respostas',reply,545,88,aqua,'total','Texto devolvido pelas ferramentas, incluindo avisos e erros.',20)
-  add('calls','Chamadas',calls,132,200,gold,'total','Quantidade de chamadas registradas. Selecione uma operação para conferir seus tokens.',16)
-  add('source','Fontes',src,663,199,blue,'total','Tokens das fontes capturadas, incluindo releituras. Esta referência não cobre todas as operações.',18)
-  add('net','Saldo',src-total,565,315,src>=total?aqua:gold,'source','Fontes menos consumo. A diferença pode ser negativa e não equivale ao desconto na fatura.',13)
+  const tokens=n=>fmt(n)+' tokens'
+  add('total','Consumo MCP',tokens(total),'Pedidos e respostas textuais do perfil no período.',0,15)
+  add('req','Pedidos',tokens(req),'Nome e argumentos das ferramentas.',112,7,'total')
+  add('reply','Respostas',tokens(reply),'Texto retornado pelas ferramentas.',205,10,'total')
+  add('source','Fontes',tokens(src),'Cada captura conta, inclusive releituras.',370,9,'total')
+  add('net','Saldo',tokens(src-total),'Fontes menos consumo. Não equivale a uma economia na fatura.',251,7,'source')
+  add('calls','Chamadas',fmt(calls),'Cada ponto representa uma chamada ou um lote quando há mais de 480 chamadas. A posição é ilustrativa.',153,9,'total')
   const ops=new Map(),daily=new Map()
   for(const r of rows){
     const n=r.req+r.reply
@@ -70,72 +135,115 @@ function draw(){
     const a=ops.get(r.op)||{tokens:0,calls:0,modes:new Map()}
     a.tokens+=n;a.calls+=r.calls;a.modes.set(r.mode,(a.modes.get(r.mode)||0)+n);ops.set(r.op,a)
   }
-  const rest=total-sum('req')-sum('reply')
-  if(rest>0)add('old','Sem categoria',rest,260,310,'#868ba9','calls','Consumo acumulado antes do detalhamento por operação. Não é possível recuperar as datas ou categorias anteriores.',13)
-  const sorted=[...ops].sort((a,b)=>b[1].tokens-a[1].tokens)
-  sorted.forEach(([op,a],i)=>{
-    const id='op-'+op
-    const label=op==='project_find'?'project_find':op
-    add(id,label,a.tokens,80+(i%5)*150,450+Math.floor(i/5)*100,purple,'calls',fmt(a.calls)+' chamadas. '+[...a.modes].map(([m,n])=>m+' · '+fmt(n)).join(' / '),7+10*Math.sqrt(a.tokens/(total||1)))
-  })
-  map.setAttribute('viewBox','0 0 800 '+(405+Math.ceil(sorted.length/5)*100))
-  for(const a of nodes.values()){
-    if(!a.parent)continue
-    const b=nodes.get(a.parent)
-    svg('path',{d:'M'+b.cx+' '+b.cy+' Q'+((a.cx+b.cx)/2)+' '+(a.cy-35)+' '+a.cx+' '+a.cy,fill:'none',stroke:a.color,'stroke-opacity':.46,'stroke-width':1.7,'stroke-dasharray':['source','net','calls'].includes(a.id)?'5 6':'none'},layer)
+  const groups=[]
+  for(const [op,a] of ops){
+    const id='op:'+op
+    add(id,op,tokens(a.tokens),fmt(a.calls)+' chamadas',325,8,'calls','Operações',{count:a.calls})
+    groups.push([id,a.calls,op])
+    for(const [m,n] of a.modes)add(id+':'+m,op+' / '+m,tokens(n),'Modo de consulta da operação '+op,390,4,id,'Modos')
   }
-  for(const a of nodes.values()){
-    const g=svg('g',{transform:'translate('+a.cx+' '+a.cy+')',role:'button',tabindex:0,'aria-label':a.label+' '+fmt(a.value)},layer)
-    svg('circle',{r:a.r*1.85,fill:a.color,opacity:.09},g)
-    a.ring=svg('circle',{r:a.r+8,stroke:a.color,fill:'none'},g)
-    svg('circle',{r:a.r,fill:a.color},g)
-    const label=svg('text',{y:a.r+26,'text-anchor':'middle'},g)
-    label.textContent=a.label
-    svg('title',{},g).textContent=a.label+' · '+fmt(a.value)
-    g.onclick=()=>select(a.id)
-    g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();select(a.id)}}
+  if(calls>sum('calls'))groups.push(['calls',calls-sum('calls'),'Sem categoria'])
+  if($('skills').checked)for(const name of skills)add('skill:'+name,name,'Instalada','Skill encontrada na pasta local do Codex. A instalação não comprova execução nem consumo de tokens.',440,6,null,'Skills',{color:'#c5b4ea'})
+  for(const note of vault.notes)add('note:'+note.title,note.title,'Nota local',note.body,350,6,null,'Notas',{note,color:'#dbd7fb'})
+  const seen=new Set()
+  const named=new Map([...nodes.values()].map(n=>[n.label.toLowerCase(),n.id]))
+  for(const note of vault.notes){
+    const from='note:'+note.title
+    for(const m of note.body.matchAll(/\[\[([^\]\n]+)\]\]|(?:^|\s)#([\p{L}\p{N}_-]+)/gu)){
+      let id=m[2]?'tag:'+m[2]:named.get(m[1].trim().toLowerCase())
+      if(m[2]&&!nodes.has(id))add(id,'#'+m[2],'Tag','Notas que usam esta tag.',410,5,null,'Tags')
+      if(!id&&m[1]?.trim()&&m[1].trim().length<=80){
+        id='missing:'+m[1].trim().toLowerCase()
+        if(!nodes.has(id))add(id,m[1].trim(),'Link pendente','Esta nota ainda não existe.',380,4,null,'Pendentes',{color:'#a3a3a8'})
+      }
+      const pair=JSON.stringify([from,id])
+      if(id&&from!==id&&!seen.has(pair)){edges.push([from,id]);seen.add(pair)}
+    }
   }
-  for(const id of ['total','req','reply','net']){
-    const a=nodes.get(id),b=button(a.label,()=>select(id)),v=document.createElement('strong')
-    v.textContent=fmt(a.value);if(id==='net'&&a.value<0)v.style.color=gold
-    b.append(v,id==='total'?fmt(calls)+' chamadas':id==='net'?'Fontes − consumo':'tokens')
-    $('cards').append(b)
+  const step=Math.max(1,Math.ceil(calls/480))
+  if($('dots').checked)for(const [hub,count,name] of groups){
+    const angle=[...hub].reduce((h,c)=>(h*31+c.charCodeAt(0))%997,0)*.0063
+    for(let i=0;i<count;i+=step){
+      const index=i/step,n=Math.min(step,count-i)
+      add(hub+'@'+i,name+' · '+(i+1)+(n>1?'–'+(i+n):''),fmt(n)+(n>1?' chamadas':' chamada'),'Ponto gerado pela contagem agregada. Sem horário, texto ou custo individual registrado.',[75,112,153,205,251,325,370,417][index%8],1.4+index%5*.43,hub,'Chamadas',{star:true,hub,index,phase:index*2.39996+angle})
+    }
   }
-  select(nodes.has(focus)?focus:'total')
+  if(!nodes.has(focus))focus='total'
+  renderGraph();tree();select(focus,false)
+  $('cards').replaceChildren()
+  for(const id of ['total','req','reply','net','source','calls']){
+    const n=nodes.get(id),b=btn(n.label,()=>select(id)),v=document.createElement('strong')
+    v.textContent=n.value;b.append(v);$('cards').append(b)
+  }
   $('trend').replaceChildren()
-  $('note').textContent=rows.length?'Selecione uma barra para conferir o consumo do dia.':'Ainda não há detalhe diário para o período. Inicie o MCP desta versão com medição e perfil.'
+  $('note').textContent=live?'Variação desde '+new Date(opened).toLocaleString('pt-BR'):rows.length?'Selecione uma barra para ver o dia.':'Histórico anterior sem datas. O detalhamento exige o MCP desta versão.'
   if(rows.length){
     const max=Math.max(1,...daily.values())
-    for(let i=(days||30)-1;i>=0;i--){
-      const date=day(i),n=daily.get(date)||0
-      const b=button('',()=>$('note').textContent=b.title)
-      b.title=date+' · '+fmt(n)+' tokens';b.setAttribute('aria-label',b.title)
+    for(let i=(days>0?days:30)-1;i>=0;i--){
+      const date=day(i),n=daily.get(date)||0,b=btn('',()=>$('note').textContent=b.title)
+      b.title=date+' · '+tokens(n);b.setAttribute('aria-label',b.title)
       b.style.height=(4+75*n/max)+'px';$('trend').append(b)
     }
   }
-  if(live)$('note').textContent='Variação desde '+new Date(opened).toLocaleString('pt-BR')+'. Recarregar a página reinicia a referência.'
-  if(rest>0)$('note').textContent+=' '+fmt(rest)+' tokens sem data ou categoria.'
 }
-let busy=false
+async function get(route){
+  const res=await fetch(route,{cache:'no-store'})
+  if(!res.ok)throw Error(route)
+  return res.json()
+}
+function edit(note,title='',body=''){
+  editing=note;$('title').value=note?.title??title;$('body').value=note?.body??body
+  $('remove').hidden=!note;$('message').textContent='[[Nome]] conecta notas, operações e skills. #tag agrupa notas.'
+  $('editor').showModal()
+}
+$('new').onclick=()=>edit()
+$('daily').onclick=()=>{
+  const date=new Date().toISOString().slice(0,10)
+  edit(vault.notes.find(n=>n.title===date),date,'#diário\n')
+}
+$('cancel').onclick=()=>$('editor').close()
+async function saveNote(remove){
+  const title=$('title').value.trim()
+  const notes=vault.notes.filter(n=>n!==editing)
+  if(!remove){
+    if(!title||notes.some(n=>n.title.toLowerCase()===title.toLowerCase())){
+      $('message').textContent='Escolha um título único.';return
+    }
+    if(editing&&title!==editing.title){
+      for(let i=0;i<notes.length;i++)notes[i]={...notes[i],body:notes[i].body.replace(/\[\[([^\]\n]+)\]\]/g,(raw,key)=>key.trim().toLowerCase()===editing.title.toLowerCase()?'[['+title+']]':raw)}
+    }
+    notes.push({title,body:$('body').value})
+  }
+  try{
+    const res=await fetch('vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:vault.revision,notes})})
+    if(!res.ok)throw Error(res.status===409?'Alteração em outra aba. Copie seu texto e recarregue.':'Não foi possível salvar. Confira o limite de 300 notas e 512 KiB.')
+    vault=await res.json();$('editor').close();draw()
+    if(!remove){tab(mode);select('note:'+title)}
+  }catch(e){$('message').textContent=e.message}
+}
+$('form').onsubmit=e=>{e.preventDefault();saveNote(false)}
+$('remove').onclick=()=>{if(confirm('Excluir esta nota local?'))saveNote(true)}
 async function refresh(){
   if(busy)return
   busy=true
   try{
-    const response=await fetch('usage',{cache:'no-store'})
-    if(!response.ok)throw Error()
-    const next=await response.json()
+    const next=await get('usage')
     if(!initial||Object.keys(initial.totals).some(k=>(next.totals[k]||0)<initial.totals[k])){
-      initial=next
-      opened=new Date().toISOString()
+      initial=next;opened=new Date().toISOString()
     }
-    const changed=JSON.stringify(data)!==JSON.stringify(next)
+    const names=await get('skills').catch(()=>skills)
+    const skillsChanged=JSON.stringify(names)!==JSON.stringify(skills)
+    skills=names
+    const changed=skillsChanged||JSON.stringify(data)!==JSON.stringify(next)
+    const delta=(next.totals.calls||0)-(data?.totals.calls||0)
+    if(data&&delta>0)say('+'+delta+' chamada'+(delta>1?'s':'')+' no perfil')
     data=next
     if(changed)draw()
     $('status').textContent='●  Local · '+new Date().toLocaleTimeString('pt-BR')
-  }catch{$('status').textContent='Sem conexão · dados desatualizados'}
+  }catch(e){$('status').textContent='Dados indisponíveis';console.error(e)}
   finally{busy=false}
 }
-$('period').onchange=()=>{if(data)draw()}
+$('period').onchange=$('skills').onchange=$('dots').onchange=draw
 $('refresh').onclick=refresh
 $('save').onclick=()=>{
   if(!exportData)return
@@ -143,4 +251,9 @@ $('save').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([JSON.stringify(exportData,null,2)],{type:'application/json'}))
   a.download='rtkx-uso.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-refresh();setInterval(()=>{if(!document.hidden)refresh()},10000)
+async function load(){
+  try{vault=await get('vault')}catch{say('Não foi possível carregar as notas.')}
+  await refresh()
+  setInterval(()=>{if(!document.hidden)refresh()},3000)
+}
+load()

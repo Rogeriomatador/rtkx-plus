@@ -1,12 +1,8 @@
 'use strict'
 // A reply-only budget. Compare actual token counts in one encoding, never bytes vs tokens.
 // Only the returned prefix may be incomplete; its source order and every retained hit are preserved.
-let encoding
+const {tokenCount}=require('./token-counter.cjs')
 const {plans,spans,expandSpans}=require('./search-spans.cjs')
-function tokenCount(text){
-  encoding??=require('js-tiktoken').getEncoding('o200k_base')
-  return encoding.encode(text,[],[]).length
-}
 function unpackSearch(page){
   if(Array.isArray(page.hits))return page.hits
   if(page.format==='spans')return expandSpans(page)

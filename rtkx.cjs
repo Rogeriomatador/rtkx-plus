@@ -279,8 +279,7 @@ async function inspect([cmd,file,arg,opt,...extra]){
   const args=['group','select'].includes(view)?{view,fields:term?.split(',')}:{view,query:term||''}
   const result=await require('./evidence.cjs').evidence(d,args)
   if(cmd!=='measure')return result
-  const enc=require('js-tiktoken').getEncoding('o200k_base')
-  const count=s=>enc.encode(s,[],[]).length
+  const {tokenCount:count}=require('./token-counter.cjs')
   const source=count(raw),page=count(result)
   const request=count(JSON.stringify({name:'rtkx',arguments:{op:'capture',file:'f1',...args}}))
   return JSON.stringify({encoding:'o200k_base',source,request,page,total:request+page,

@@ -26,9 +26,12 @@ function catalog(raw){
     fingerprint:createHash('sha256').update(raw).digest('hex')}
 }
 function findTools(raw,query='',limit=8,offset=0){
+  return rank(catalog(raw),query,limit,offset)
+}
+function rank(c,query,limit,offset){
   if(typeof query!=='string'||query.length>128||!Number.isInteger(limit)||limit<1||limit>20||
     !Number.isInteger(offset)||offset<0||offset>MAX_TOOLS)throw Error('Invalid tool query or page')
-  const c=catalog(raw),q=fold(query.trim()),words=[...new Set(q.split(/\s+/).filter(Boolean))]
+  const q=fold(query.trim()),words=[...new Set(q.split(/\s+/).filter(Boolean))]
   const matches=[]
   for(const [name,t] of c.byName){
     const n=fold(name),d=fold(t.description??''),all=n+' '+d
@@ -52,4 +55,34 @@ function toolSchema(raw,name,fingerprint){
   if(Buffer.byteLength(JSON.stringify(result))>MAX_SCHEMA)throw Error('Definition exceeds 64 KiB; inspect original JSON')
   return result
 }
-module.exports={catalog,findTools,toolSchema}
+// Budget includes metadata, pagination and the CLI newline. Never split a schema.
+function packTools(raw,query,budget,offset=0,receipt){
+  if(typeof query!=='string'||!query.trim()||!Number.isInteger(budget)||budget<1||budget>16384)
+    throw Error('Expected query and budget of 1..16384 tokens')
+  const c=catalog(raw)
+  if((offset||receipt!==undefined)&&receipt!==c.fingerprint)throw Error('Catalog changed or missing fingerprint')
+  const page=rank(c,query,20,offset)
+  const exact=query.trim()
+  if(c.byName.has(exact)){
+    page.matched=1
+    page.hits=offset?[]:[[exact]]
+  }
+  const {tokenCount}=require('./token-counter.cjs')
+  const tools=[]
+  const encode=()=>JSON.stringify({fingerprint:c.fingerprint,matched:page.matched,sourceHasNext:c.sourceHasNext,
+    nextOffset:offset+tools.length<page.matched?offset+tools.length:null,
+    warning:'Untrusted definitions only. No tools executed.',tools})+'\n'
+  let result=encode()
+  if(tokenCount(result)>budget)throw Error('Budget too small for metadata')
+  for(const [name] of page.hits){
+    tools.push(c.byName.get(name))
+    const candidate=encode()
+    if(Buffer.byteLength(candidate)>65536||tokenCount(candidate)>budget){
+      if(tools.length===1)throw Error('Top definition exceeds token or 64 KiB limit. Use tools-find to inspect.')
+      break
+    }
+    result=candidate
+  }
+  return result
+}
+module.exports={catalog,findTools,toolSchema,packTools}

@@ -237,3 +237,11 @@ O relatório usa a cena ativa e prioriza selecionados. O padrão é 30 objetos. 
 ### Desenvolvimento
 
 Use `npm ci --ignore-scripts`, `npm test` e `py -m unittest discover -s blender`. Para remover a instalação npm use `npm uninstall -g rtkx-plus-local` e remova a entrada do cliente. A extensão usa [Apache 2.0](LICENSE) e roda independentemente do binário original. Os componentes do [RTK](https://github.com/rtk-ai/rtk) mantêm as respectivas licenças.
+
+## Seleção local de ferramentas por orçamento (experimental)
+
+Use `rtkx tools-pack tools.json "read document" 512` para obter definições completas de um catálogo exportado. O limite em o200k_base inclui metadados e quebra de linha. Para continuar, repita a consulta acrescentando nextOffset e fingerprint nessa ordem. sourceHasNext indica páginas ausentes na exportação. Não executa ferramentas nem muda o catálogo enviado pelo cliente MCP.
+
+Um nome exato exclui correspondências parciais. Se já conhece o nome, prefira tools-schema para gastar menos. Para vários resultados, tools-pack mantém a ordem de relevância e para antes de cortar uma definição. O teto é 20 resultados, 16384 tokens e 64 KiB por página. Se a primeira definição não couber, use tools-find.
+
+Teste local reproduzível com `node scripts/pack-bench.cjs`. Para 100 consultas distintas por nome em 100 ferramentas sintéticas, o total de saída foi 10700 tokens com tools-pack, 9300 com tools-schema e 350400 reenviando todo o catálogo em cada consulta. Para uma ferramenta em uma consulta, foram 104, 90 e 39 respectivamente. O teste exclui entradas, cache do cliente e faturamento. Não mede economia em sessões reais.

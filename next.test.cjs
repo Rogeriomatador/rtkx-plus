@@ -102,5 +102,8 @@ test('compact stdio client verifies connection, exact recall, refresh, stats and
   assert.equal(recheck.viewUnchanged,true)
   assert.ok((await client.callTool({name:'rtkx',arguments:{op:'capture',file:'f1',view:'trace',take:3}})).isError)
   assert.ok(usage.replyTokens>usage.sourceTokens)
+  assert.equal(usage.netTokens,usage.sourceTokens-usage.requestTokens-usage.replyTokens)
+  assert.ok(usage.netTokens<0)
+  assert.equal(usage.savedTokens,0)
   assert.ok((await client.callTool({name:'rtkx',arguments:{op:'studio',source:'execute_luau'}})).isError)
 })

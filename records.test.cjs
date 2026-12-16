@@ -66,6 +66,57 @@ test('Studio warning, Blender header and path reconstruction survive vector sele
   assert.deepEqual(scene.header,{objects_omitted:10})
   assert.deepEqual(unpack(scene),rows)
 })
+test('automatic record detection uses file type, safe values and whole reply cost',async()=>{
+  const rows=Array.from({length:300},(_,i)=>({id:1000+i,job:'task-'+String(17+i).padStart(4,'0')+' done',state:i===217?'error':'ok'}))
+  for(const ext of ['json','jsonl','ndjson','JSONL']){
+    const raw=ext==='json'?JSON.stringify(rows):rows.map(x=>JSON.stringify(x)).join('\n')
+    const d=new Context().put(raw,'jobs.'+ext)
+    const text=await auto(d,{})
+    assert.deepEqual(unpack(JSON.parse(text)),rows)
+    assert.ok(tokenCount(text)<tokenCount(raw))
+    const filtered=JSON.parse(await auto(d,{fields:['state'],query:'error'}))
+    assert.deepEqual(filtered.rows,[['218',1,'error']])
+    const page=JSON.parse(await auto(d,{offset:218,limit:2}))
+    assert.deepEqual(unpack(page),rows.slice(218,220))
+    assert.equal(page.next,220)
+  }
+  for(const raw of ['[{"status":"done"}]',JSON.stringify(Array(140).fill(1)),'[{"a":1,"a":2}]']){
+    const d=doc(raw)
+    assert.ok((await auto(d,{})).endsWith(' raw\n'+raw))
+  }
+  const d=doc(JSON.stringify(rows))
+  assert.equal(await auto(d,{},null,()=>1),d.id+' raw\n'+d.raw)
+})
+test('records budgets cover complete rows with next offsets and reject impossible replies',async()=>{
+  const rows=Array.from({length:120},(_,i)=>({id:i,k:'entry_'+(i*i%317),src:i%7?0:undefined}))
+  const d=doc(JSON.stringify(rows))
+  const found=[]
+  let offset=0
+  do{
+    const text=await records(d,{offset,budgetTokens:138})
+    assert.ok(tokenCount(text)<=138)
+    const page=JSON.parse(text)
+    assert.equal(page.offset,found.length)
+    assert.ok(page.n>0)
+    found.push(...unpack(page))
+    offset=page.next
+  }while(offset!==undefined)
+  assert.deepEqual(found,JSON.parse(d.raw))
+  for(const budgetTokens of [null,63,32769,'120',91.1])
+    await assert.rejects(records(d,{budgetTokens}),/budgetTokens/)
+  await assert.rejects(records(d,{budgetTokens:120,fields:['id']}),/without fields/)
+  await assert.rejects(records(doc(JSON.stringify([{body:'long '.repeat(90)}])),{budgetTokens:64}),/budgetTokens/)
+})
+test('scene auto and projections reject ambiguous raw keys and preserve empty names',async()=>{
+  const rows=Array.from({length:30},(_,i)=>({name:'',fullPath:'Workspace.folder'+i+'.',parentName:'folder'+i}))
+  const d=doc(JSON.stringify(rows))
+  assert.deepEqual(unpack(JSON.parse(await auto(d,{}))),rows)
+  for(const raw of ['[{"fullPath":"x","a":0,"a":1}]','{"objects_shown":[{"a":0.10000000000000001}]}','{"objects_shown":[null]}']){
+    await assert.rejects(auto(doc(raw),{}),/Duplicate|precision|objects/)
+    await assert.rejects(auto(doc(raw),{fields:['a']}),/Duplicate|precision|objects/)
+    await assert.rejects(require('./evidence.cjs').evidence(doc(raw),{view:'select',fields:['a']}),/Duplicate|precision|objects/)
+  }
+})
 test('real CLI and MCP agree on all records and grouped selections, raw remains recoverable',async t=>{
   const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
   const {execFileSync}=require('node:child_process')
@@ -88,6 +139,16 @@ test('real CLI and MCP agree on all records and grouped selections, raw remains 
   }
   const full=JSON.parse(await call({op:'capture',file:'data.jsonl',view:'records'}))
   assert.deepEqual(unpack(full),data)
+  const limited=await call({op:'search',view:'records',id:full.id,budgetTokens:160})
+  assert.ok(tokenCount(limited)<=160)
+  const selected=JSON.parse(limited)
+  assert.deepEqual(unpack(selected),data.slice(0,selected.n))
+  assert.deepEqual(unpack(cli('--budget','160')),data.slice(0,selected.n))
+  for(const args of [{op:'capture',file:'data.jsonl',view:'ranges',query:'1',budgetTokens:160},
+    {op:'search',view:'records',id:full.id,budgetTokens:160,fields:['id']},
+    {op:'search',view:'records',id:full.id,budgetTokens:1}]){
+    assert.ok((await client.callTool({name:'rtkx',arguments:args})).isError)
+  }
   const projection=JSON.parse(await call({op:'search',id:full.id,view:'records',fields:['meta.qty']}))
   assert.deepEqual(projection.rows,cli('--fields','meta.qty').rows)
   assert.deepEqual(projection.rows,[['1-227',227,3]])

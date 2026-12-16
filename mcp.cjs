@@ -17,7 +17,7 @@ const info={name:'rtkx-plus',version:require('./package.json').version}
 const str={type:'string'},num={type:'integer'}
 const views=['auto','outline','digest','graph','trace','select','group','tools','schema','result','packed','records','ranges']
 const filter={query:{anyOf:[str,{type:'array',items:str,maxItems:8}]},limit:num,offset:num,take:num,since:str,audit:{type:'boolean'},
-  view:{type:'string',enum:views},fields:{type:'array',items:str},prior:str}
+  view:{type:'string',enum:views},fields:{type:'array',items:str},prior:str,budgetTokens:num}
 const reply=text=>({content:[{type:'text',text}]})
 function tool(name,description,properties,required=[]) {
   return {name,description,inputSchema:{type:'object',properties,required,additionalProperties:false}}
@@ -102,10 +102,16 @@ async function serve(args) {
     const out={...stats}
     if(searchCache)out.searchCache=searchCache.stats()
     out.savedBytes=Math.max(0,stats.sourceBytes-stats.replyBytes)
-    if(meter)out.savedTokens=Math.max(0,stats.sourceTokens-stats.replyTokens-stats.requestTokens)
+    if(meter){
+      out.netTokens=stats.sourceTokens-stats.replyTokens-stats.requestTokens
+      out.savedTokens=Math.max(0,out.netTokens)
+    }
     if(memory){
       const life=memory.lifetime()
-      if(life.sourceTokens!==undefined)life.savedTokens=Math.max(0,life.sourceTokens-(life.replyTokens||0)-(life.requestTokens||0))
+      if(life.sourceTokens!==undefined||life.requestTokens!==undefined){
+        life.netTokens=(life.sourceTokens||0)-(life.replyTokens||0)-(life.requestTokens||0)
+        life.savedTokens=Math.max(0,life.netTokens)
+      }
       life.savedBytes=Math.max(0,(life.sourceBytes||0)-(life.replyBytes||0))
       out.lifetime=life
     }
@@ -120,8 +126,13 @@ async function serve(args) {
           if(compact&&key==='op')continue
           if(!Object.hasOwn(definition.inputSchema.properties,key))throw Error('Unexpected project_find option: '+key)
         }
-      }else if(['include','exclude','stamp','budgetTokens','countOnly'].some(k=>a[k]!==undefined)){
-        throw Error('Use include, exclude, stamp, countOnly or budgetTokens with project_find')
+      }else if(['include','exclude','stamp','countOnly'].some(k=>a[k]!==undefined)){
+        throw Error('Use include, exclude, stamp or countOnly with project_find')
+      }else if(a.budgetTokens!==undefined){
+        if(a.view!=='records'||a.fields!==undefined||!['search','studio','capture'].includes(name)||
+           (name==='capture'&&!a.file)||(name==='studio'&&a.source==='list_roblox_studios'))
+          throw Error('Use budgetTokens with project_find or full records pages')
+        require('./context-governor.cjs').validateBudget(a.budgetTokens)
       }
       if(a.view&&(a.since||a.take||a.audit))throw Error('Use view separately from since, take or audit')
       if(a.prior!==undefined&&!a.view&&!(name==='search'&&Array.isArray(a.query)&&!a.since&&!a.audit))

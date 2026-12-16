@@ -24,7 +24,7 @@ rtkx mcp-route MANIFEST PLAN_JSON --execute | mcp-route-compact ...
 rtkx tools-find FILE [QUERY] [LIMIT] [OFFSET]  discover exported MCP definitions
 rtkx tools-schema FILE NAME [FINGERPRINT]    exact parsed definition
 rtkx result-compact FILE [--auto] | result-expand FILE [--exact]   text-only MCP
-rtkx records FILE [LIMIT] [OFFSET] [--fields a,b]   JSON arrays or JSONL
+rtkx records FILE [LIMIT] [OFFSET] [--fields a,b | --budget TOKENS]   JSON arrays or JSONL
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [DIR]  (default ~/.claude/skills/rtkx)
@@ -258,10 +258,11 @@ async function inspect([cmd,file,arg,opt,...extra]){
   const d=new (require('./context.cjs').Context)().put(raw,file)
   if(cmd==='records'){
     const args=[arg,opt,...extra].filter(s=>s!==undefined)
+    const budgetTokens=args.at(-2)==='--budget'?Number(args.splice(-2)[1]):undefined
     const fields=args.at(-2)==='--fields'?args.splice(-2)[1].split(','):undefined
     check(args.length<=2)
     return require('./records.cjs').records(d,{limit:args.length?Number(args[0]):undefined,
-      offset:args.length===2?Number(args[1]):undefined,fields})
+      offset:args.length===2?Number(args[1]):undefined,fields,budgetTokens})
   }
   if(cmd==='auto')return require('./auto.cjs').auto(d,{query:arg})
   if(cmd==='outline'||cmd==='digest'){

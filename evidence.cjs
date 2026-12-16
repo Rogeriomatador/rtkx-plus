@@ -24,6 +24,7 @@ function field(item,key){
 }
 function select(d,fields,q,group){
   if(d.type==='lines')throw Error('Use graph on Luau or select a scene/tree')
+  if(d.type==='tree'||d.type==='blender')require('./records.cjs').validateScene(d)
   if(!Array.isArray(fields)||!fields.length||fields.length>10||
     fields.some(f=>typeof f!=='string'||!/^[A-Za-z_]\w*(\.[A-Za-z_]\w*){0,4}$/.test(f)||f.length>80))
     throw Error('Specify 1..10 field paths')

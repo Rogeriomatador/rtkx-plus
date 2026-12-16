@@ -6,9 +6,11 @@ function smallest(choices,count){
   let best,score=Infinity
   const texts=choices.map(json)
   // Compare all candidates in the same unit. Avoid mixing token counts and bytes.
-  const meter=count&&texts.every(s=>Buffer.byteLength(s)<=65536)
+  const meter=count&&texts.some(s=>Buffer.byteLength(s)<=65536)
   for(let i=0;i<choices.length;i++){
-    const n=meter?count(texts[i]):Buffer.byteLength(texts[i])
+    const bytes=Buffer.byteLength(texts[i])
+    if(meter&&bytes>65536)continue
+    const n=meter?count(texts[i]):bytes
     if(n<score){score=n;best=choices[i]}
   }
   return best
@@ -50,7 +52,7 @@ function pack(rows,count,adaptive=false){
     const present=rows.map((x,i)=>Object.hasOwn(x,k)?i+1:0).filter(Boolean)
     const values=rows.map(x=>Object.hasOwn(x,k)?x[k]:null)
     if(k==='fullPath'&&rows.every(x=>typeof x.name==='string'&&typeof x.fullPath==='string'&&x.fullPath.endsWith('.'+x.name))){
-      columns[k]={prefix:column(rows.map(x=>x.fullPath.slice(0,-x.name.length)),count,adaptive),append:'name'}
+      columns[k]={prefix:column(rows.map(x=>x.fullPath.slice(0,x.fullPath.length-x.name.length)),count,adaptive),append:'name'}
     }else if(k==='parentName'&&rows.every(x=>typeof x.fullPath==='string'&&typeof x.parentName==='string'&&x.fullPath.split('.').at(-2)===x.parentName)){
       columns[k]={fromPath:'penultimate dot segment'}
     }else columns[k]=column(values,count,adaptive)
@@ -93,14 +95,7 @@ function table(d,a,count,adaptive=false){
   const {offset=0,limit=1000}=a
   if(!Number.isInteger(offset)||offset<0||offset>d.rows.length||!Number.isInteger(limit)||limit<1||limit>1000)
     throw Error('Invalid auto page')
-  if(!d.safeNumbers){
-    JSON.parse(d.raw.replace(/^RTKX_BLENDER_REPORT /,'').replace(/^Note: [^\n]*\n\s*/,''),(k,v,ctx)=>{
-      if(typeof v==='number'&&(!Number.isFinite(v)||Object.is(v,-0)||(Number.isInteger(v)&&!Number.isSafeInteger(v))||
-        (ctx.source!==json(v)&&ctx.source.replace(/[^\d]/g,'').length>15)))throw Error('Number may lose precision. Use raw.')
-      return v
-    })
-    d.safeNumbers=true
-  }
+  if(!d.safeNumbers)require('./records.cjs').validateScene(d)
   let rows=d.rows.slice(offset,offset+limit).map(s=>JSON.parse(s))
   for(;;){
     const page={id:d.id,n:rows.length,offset,total:d.rows.length,...pack(rows,count,adaptive)}
@@ -108,12 +103,13 @@ function table(d,a,count,adaptive=false){
     if(d.type==='blender')page.header=d.header
     if(offset+rows.length<d.rows.length)page.next=offset+rows.length
     const text=json(page)
-    if(Buffer.byteLength(text)<=65536){
+    const fitsBytes=Buffer.byteLength(text)<=65536
+    if(fitsBytes&&(a.budgetTokens===undefined||count(text)<=a.budgetTokens)){
       if(!require('node:util').isDeepStrictEqual(rows,unpack(JSON.parse(text))))
         throw Error('Round-trip mismatch. Use raw.')
       return text
     }
-    if(rows.length<=1)throw Error('Large record. Request fields or recall raw.')
+    if(rows.length<=1)throw Error(fitsBytes?'Record and metadata exceed budgetTokens. Increase budget or request fields.':'Large record. Request fields or recall raw.')
     rows=rows.slice(0,Math.ceil(rows.length/2))
   }
 }
@@ -123,11 +119,31 @@ async function auto(d,a,memory,count){
   if(d.type!=='lines'){
     if(a.fields){
       // Validate source numbers before projecting a subset as well.
-      if(!d.safeNumbers)table(d,{limit:1},null)
+      require('./records.cjs').validateScene(d)
       return require('./evidence.cjs').evidence(d,{...a,view:'group'})
     }
     if(q||a.prior)throw Error('Use fields for filtered records or receipts')
     return table(d,a,count)
+  }
+  const raw=()=>d.id+' raw\n'+d.raw
+  const smaller=(candidate,measure)=>{
+    if(d.bytes>65536||a.offset!==undefined||a.limit!==undefined)return candidate
+    const original=raw(),cost=measure??Buffer.byteLength
+    return cost(candidate)<cost(original)?candidate:original
+  }
+  if(/\.(jsonl|ndjson)$/i.test(d.label)||(/\.json$/i.test(d.label)&&d.raw.trimStart().startsWith('['))){
+    const {objects,records}=require('./records.cjs')
+    if(a.fields)return records(d,a)
+    if(!q&&a.prior===undefined){
+      if(d.bytes<384&&a.limit===undefined&&a.offset===undefined)return raw()
+      let source
+      // Invalid/non-object data can still be inspected as text. Never normalize it.
+      try{source=objects(d)}catch(e){if(a.limit!==undefined||a.offset!==undefined)throw e}
+      if(source){
+        const measure=count??require('./context-governor.cjs').tokenCount
+        return smaller(table(source,a,measure,true),measure)
+      }
+    }
   }
   if(a.fields||a.prior)throw Error('Fields and receipts require records')
   if(q){
@@ -147,9 +163,9 @@ async function auto(d,a,memory,count){
   }
   const {digest,outline}=require('./outline.cjs')
   if(/\.log\b/i.test(d.label))return digest(d,a)
-  if(d.bytes<384)return d.id+' raw\n'+d.raw
+  if(d.bytes<384)return raw()
   const map=await outline(d,a)
   if(d.bytes>65536)return map
-  return map.includes(' outline 0 symbols/')||Buffer.byteLength(map)>=d.bytes?d.id+' raw\n'+d.raw:map
+  return map.includes(' outline 0 symbols/')?raw():smaller(map,count)
 }
 module.exports={auto,pack,unpack,table}

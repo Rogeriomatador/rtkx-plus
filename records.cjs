@@ -1,7 +1,9 @@
 'use strict'
-const {tokenCount}=require('./context-governor.cjs')
+const {tokenCount,validateBudget}=require('./context-governor.cjs')
 const {evidence}=require('./evidence.cjs')
-const {table}=require('./auto.cjs')
+// Source snapshots are immutable. Release normalized rows with the snapshot.
+// Keep at most 512 KiB of input and 10,000 rows per cached JSON/JSONL file.
+const normalized=new WeakMap()
 
 // Count keys in the input, before JSON.parse collapses duplicate names.
 // The parser itself checks grammar; only unquoted colons can introduce members.
@@ -35,13 +37,21 @@ function parseRecordsJson(text){
   if(keys!==members(text))throw Error('Duplicate JSON key. Use raw.')
   return data
 }
+function validateScene(d){
+  if(d.safeNumbers)return
+  const data=parseRecordsJson(d.raw.replace(/^RTKX_BLENDER_REPORT /,'').replace(/^Note: [^\n]*\n\s*/,''))
+  if(d.type==='blender'&&data.objects_shown.some(v=>!v||typeof v!=='object'||Array.isArray(v)))
+    throw Error('Expected Blender objects. Use raw.')
+  d.safeNumbers=true
+}
 function objects(d){
+  if(d.type!=='lines'){
+    validateScene(d)
+    return d
+  }
+  if(normalized.has(d))return normalized.get(d)
   const source=d.raw.replace(/^\uFEFF/,'')
   let rows
-  if(d.type!=='lines'){
-    parseRecordsJson(source.replace(/^RTKX_BLENDER_REPORT /,'').replace(/^Note: [^\n]*\n\s*/,''))
-    return {...d,safeNumbers:true}
-  }
   try{
     if(source.trimStart().startsWith('['))rows=parseRecordsJson(source)
     else{
@@ -57,13 +67,19 @@ function objects(d){
   if(!Array.isArray(rows)||rows.length>100000||rows.some(x=>!x||typeof x!=='object'||Array.isArray(x)))
     throw Error('Expected up to 100000 objects in a JSON array or JSONL file')
   // Only the view is record-oriented. Never mutate the physical source snapshot.
-  return {...d,type:'json',rows:rows.map(x=>JSON.stringify(x)),safeNumbers:true}
+  const parsed={...d,type:'json',rows:rows.map(x=>JSON.stringify(x)),safeNumbers:true}
+  if(d.bytes<=524288&&rows.length<=10000)normalized.set(d,parsed)
+  return parsed
 }
 async function records(d,a={}){
+  if(a.budgetTokens!==undefined){
+    validateBudget(a.budgetTokens)
+    if(a.fields!==undefined)throw Error('Use records budgetTokens without fields')
+  }
   if(a.fields===undefined&&(a.query!==undefined||a.prior!==undefined))
     throw Error('Use records filters and receipts with fields')
   const source=objects(d)
   if(a.fields!==undefined)return evidence(source,{...a,view:'group'})
-  return table(source,a,tokenCount,true)
+  return require('./auto.cjs').table(source,a,tokenCount,true)
 }
-module.exports={records,parseRecordsJson}
+module.exports={records,parseRecordsJson,validateScene,objects}

@@ -30,6 +30,7 @@ rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench] [DIR]  (default ~/.claude/skills/NAME)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
+rtkx token-bench [--brief]             local synthetic cases, never submits
 rtkx outline FILE [LIMIT]       symbols with row ranges, any language
 rtkx auto FILE [SYMBOL]        compact records, code outline, log digest or Luau definition
 rtkx digest FILE [LIMIT]        logs and test output: repeats collapsed, errors kept
@@ -305,6 +306,8 @@ if(require.main===module && ['auto','records','graph','trace','imports','measure
   require('./mcp-gateway.cjs').gateway(process.argv.slice(3),{compact:process.argv[2]==='mcp-call-compact'}).then(raw=>console.log(raw)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='mcp-discover') {
   require('./mcp-discovery.cjs').discover(process.argv.slice(3)).then(result=>console.log(JSON.stringify(result))).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='token-bench') {
+  require('./scripts/token-bench.cjs').command(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='community-bench') {
   try {require('./community-bench.cjs').command(process.argv.slice(3))}
   catch(e){console.error(e.message);process.exitCode=1}

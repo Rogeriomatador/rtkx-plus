@@ -10,10 +10,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test.cjs token-counter.test.cjs context.test.cjs ranges.test.cjs view-reuse.test.cjs next.test.cjs evidence.test.cjs v05.test.cjs v06.test.cjs project-search.test.cjs search-v07.test.cjs search-spans.test.cjs context-governor.test.cjs community-bench.test.cjs tool-catalog.test.cjs mcp-discovery.test.cjs response-codec.test.cjs adaptive-codec.test.cjs records.test.cjs mcp-gateway.test.cjs mcp-batch.test.cjs mcp-router.test.cjs",
+    "test": "node --test test.cjs token-counter.test.cjs token-bench.test.cjs context.test.cjs ranges.test.cjs view-reuse.test.cjs next.test.cjs evidence.test.cjs v05.test.cjs v06.test.cjs project-search.test.cjs search-v07.test.cjs search-spans.test.cjs context-governor.test.cjs community-bench.test.cjs tool-catalog.test.cjs mcp-discovery.test.cjs response-codec.test.cjs adaptive-codec.test.cjs records.test.cjs mcp-gateway.test.cjs mcp-batch.test.cjs mcp-router.test.cjs",
     "bench": "node bench.cjs",
     "bench:search": "node scripts/search-bench.cjs",
-    "bench:counter": "node scripts/counter-bench.cjs"
+    "bench:counter": "node scripts/counter-bench.cjs",
+    "bench:tokens": "node scripts/token-bench.cjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -26,6 +27,7 @@
     "blender/*.py",
     "scripts/search-bench.cjs",
     "scripts/counter-bench.cjs",
+    "scripts/token-bench.cjs",
     "scripts/check-tiktoken.py",
     "COMMUNITY.md",
     "docs/cover.svg",
@@ -41,6 +43,8 @@
     "docs/data/outline.json",
     "docs/data/versions.json",
     "docs/data/search07.json",
+    "docs/data/adaptive07.json",
+    "docs/data/counter07.json",
     "skills",
     "CHANGELOG.md",
     "RELEASE-BETA.md",

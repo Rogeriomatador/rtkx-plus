@@ -251,3 +251,13 @@ Teste local reproduzível com `node scripts/pack-bench.cjs`. Para 100 consultas 
 Use `rtkx tools-auto tools.json "read document" 512` com os mesmos argumentos de paginação de tools-pack. O retorno inclui fingerprint e aviso. sourceHasNext ausente significa falso. Se nextOffset estiver presente, continue com a mesma consulta e fingerprint. Cada página usa tool para uma definição ou tools para uma lista. Quando sharedInputSchema aparecer no nível superior, atribua esse inputSchema a cada item da lista. Em Node, use unpackTools do módulo tool-catalog.cjs. O formato é interno, sem alteração no protocolo MCP.
 
 No mesmo teste sintético, 100 consultas distintas por nome custaram 9100 tokens de saída com tools-auto. Na busca por collection, a primeira página de 20 resultados com esquemas idênticos custou 349 tokens contra 772 com tools-pack. Para um catálogo de uma ferramenta, foram 88 contra 39 no JSON original. A seleção preserva o aviso e o identificador do catálogo mesmo nesse caso.
+
+### Definições sob demanda no MCP
+
+Para um catálogo tools/list exportado e autorizado, use no modo compacto
+
+```json
+{"op":"capture","file":"catalog.json","view":"tools","query":"file","budgetTokens":2048}
+```
+
+Com budgetTokens (64 a 16384), a resposta usa o formato adaptativo acima e o id da captura no lugar do fingerprint. Para receber a próxima página, use search com o mesmo id, view, query e budgetTokens, passando nextOffset em offset. Refaça a captura para ler uma alteração no arquivo. O limite cobre o texto de cada resposta bem-sucedida. Uma definição grande demais gera erro, sem truncamento. Sem budgetTokens, tools continua a listar nomes e descrições. A consulta não altera as ferramentas registradas pelo cliente.

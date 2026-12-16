@@ -129,6 +129,12 @@ async function serve(args) {
         }
       }else if(['include','exclude','stamp','countOnly'].some(k=>a[k]!==undefined)){
         throw Error('Use include, exclude, stamp or countOnly with project_find')
+      }else if(a.budgetTokens!==undefined&&a.view==='tools'){
+        if(!((name==='capture'&&a.file&&!a.offset)||(name==='search'&&a.id))||
+           ['limit','since','fields','prior'].some(k=>a[k]!==undefined))
+          throw Error('Budgeted tools: capture a file, then search by id and offset')
+        if(!Number.isInteger(a.budgetTokens)||a.budgetTokens<64||a.budgetTokens>16384)
+          throw Error('tools budgetTokens: 64..16384')
       }else if(a.budgetTokens!==undefined){
         if(a.view!=='records'||a.fields!==undefined||!['search','studio','capture'].includes(name)||
            (name==='capture'&&!a.file)||(name==='studio'&&a.source==='list_roblox_studios'))
@@ -168,7 +174,8 @@ async function serve(args) {
         }
         if(a.view==='tools'||a.view==='schema'){
           if(a.prior!==undefined||a.fields!==undefined)throw Error('Use tool discovery separately')
-          const d=ctx.get(id),{findTools,toolSchema}=require('./tool-catalog.cjs')
+          const d=ctx.get(id),{findTools,toolSchema,snapshotTools}=require('./tool-catalog.cjs')
+          if(a.budgetTokens!==undefined)return reply(snapshotTools(id,d.raw,a.query,a.budgetTokens,a.offset))
           return reply(JSON.stringify({id,...(a.view==='tools'?findTools(d.raw,a.query,a.limit,a.offset):toolSchema(d.raw,a.query))}))
         }
         if(a.view==='records')return reply(await require('./records.cjs').records(ctx.get(id),a))

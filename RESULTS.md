@@ -1,5 +1,17 @@
 # Medições do RTKX Plus
 
+## Prévia · Definições MCP sob demanda
+
+Rode `node scripts/pack-mcp-bench.cjs` no checkout após instalar as dependências. O teste exporta tools/list de um processo RTKX local e compara consultas no servidor compacto. Confere nomes, ordem e definições completas. Três execuções locais com Node 24 e orçamento de 2048 tokens por resposta produziram estes intervalos.
+
+| Consulta | Referência | Adaptativo | Chamadas antes → depois |
+| --- | ---: | ---: | ---: |
+| capture | 272–276 | 237–241 | 1 → 1 |
+| search | 294–298 | 259–263 | 1 → 1 |
+| file | 728–748 | 416–420 | 3 → 1 |
+
+A referência usa schema nos nomes exatos. Para file, busca nomes com tools e recupera cada schema por id. A versão adaptativa retorna capture e project_find juntas. O contador o200k_base soma nome e argumentos serializados e texto das respostas. Identificadores variam entre execuções. O teste exclui criação do catálogo, inicialização, transporte, raciocínio do modelo e faturamento. O identificador de captura substitui o hash completo na nova resposta. Esses resultados se aplicam às consultas testadas.
+
 ## 0.7.0-beta.3 · Leitura adaptativa
 
 Execute npm ci --ignore-scripts e node rtkx.cjs token-bench --brief com Node 24+. Omita --brief para reproduzir os [23 registros](docs/data/adaptive07.json). O [teste](scripts/token-bench.cjs) usa dados sintéticos e confere os valores recuperados. Cada linha compara uma tarefa independente em o200k_base.

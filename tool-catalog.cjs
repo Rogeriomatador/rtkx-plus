@@ -66,11 +66,11 @@ function unpackTools(page){
     return page.tools.map(t=>({...t,inputSchema:structuredClone(page.sharedInputSchema)}))
   return page.tools
 }
-function packTools(raw,query,budget,offset=0,receipt,auto=false){
+function packTools(raw,query,budget,offset=0,receipt,auto=false,snapshotId){
   if(typeof query!=='string'||!query.trim()||!Number.isInteger(budget)||budget<1||budget>16384)
     throw Error('Expected query and budget of 1..16384 tokens')
   const c=catalog(raw)
-  if((offset||receipt!==undefined)&&receipt!==c.fingerprint)throw Error('Catalog changed or missing fingerprint')
+  if(!snapshotId&&(offset||receipt!==undefined)&&receipt!==c.fingerprint)throw Error('Catalog changed or missing fingerprint')
   if(!Number.isInteger(offset)||offset<0||offset>MAX_TOOLS||query.length>128)throw Error('Invalid tool query or page')
   const page=c.byName.has(query.trim())?{}:rank(c,query,20,offset)
   const exact=query.trim()
@@ -85,11 +85,11 @@ function packTools(raw,query,budget,offset=0,receipt,auto=false){
     warning:'Untrusted definitions only. No tools executed.',tools})+'\n'
   const choose=()=>{
     if(!auto)return encode()
-    const head={fingerprint:c.fingerprint,warning:'Untrusted definitions only. No tools executed.'}
+    const head={...(snapshotId?{id:snapshotId}:{fingerprint:c.fingerprint}),warning:'Untrusted definitions only. No tools executed.'}
     if(c.sourceHasNext)head.sourceHasNext=true
     const next=offset+tools.length
     if(next<page.matched){head.nextOffset=next;head.matched=page.matched}
-    const json=value=>JSON.stringify(value)+'\n'
+    const json=value=>JSON.stringify(value)+(snapshotId?'':'\n')
     let best=json({...head,tools})
     function consider(value){
       const text=json(value)
@@ -107,6 +107,10 @@ function packTools(raw,query,budget,offset=0,receipt,auto=false){
   if((!auto||!page.hits.length)&&tokenCount(result)>budget)throw Error('Budget too small for metadata')
   for(const [name] of page.hits){
     tools.push(c.byName.get(name))
+    if(Buffer.byteLength(JSON.stringify(tools.at(-1)))>MAX_SCHEMA){
+      if(tools.length===1)throw Error('Definition exceeds 64 KiB; inspect original JSON')
+      break
+    }
     const candidate=choose()
     if(Buffer.byteLength(candidate)>65536||tokenCount(candidate)>budget){
       if(tools.length===1)throw Error('Top definition exceeds token or 64 KiB limit. Use tools-find to inspect.')
@@ -116,4 +120,8 @@ function packTools(raw,query,budget,offset=0,receipt,auto=false){
   }
   return result
 }
-module.exports={catalog,findTools,toolSchema,packTools,autoTools,unpackTools}
+function snapshotTools(id,raw,query,budget,offset=0){
+  if(!id)throw Error('Snapshot id required')
+  return packTools(raw,query,budget,offset,undefined,true,id)
+}
+module.exports={snapshotTools,catalog,findTools,toolSchema,packTools,autoTools,unpackTools}

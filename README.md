@@ -4,7 +4,7 @@
 
 # RTKX Plus
 
-**Em teste · 0.7.0-beta.2** — Busque vários termos de uma vez, filtre os arquivos e detecte mudanças entre páginas. [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+**Em teste · 0.7.0-beta.3** · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
 
 A instalação estável abaixo continua na 0.6.0. As seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
@@ -80,7 +80,7 @@ O MCP com `--root` relê os arquivos e usa SHA-256 do conteúdo e da consulta pa
 
 Use `rtkx project-find . NomeDaFuncao 100 500` ou MCP com `budgetTokens:500`. O limite de 64 a 32.768 tokens cobre o texto da resposta em o200k_base. O RTKX compara `hits` e `by_file`, verifica a reconstrução e seleciona o menor formato para o maior prefixo que cabe. O formato `by_file` usa `groups:[[caminho,[[linha,prévia],...]],...]`.
 
-Confira `omittedByBudget` e avance com `nextOffset`. Se não couber nenhuma linha, aumente o orçamento. Sem orçamento, a resposta mantém `hits`. Em `connect` com `usage:true`, `searchBudget.savedFormatTokens` compara os mesmos resultados devolvidos nos dois formatos. Linhas omitidas, custo de ferramentas, chamadas e fatura ficam fora da comparação.
+Confira `omittedByBudget` e avance com `nextOffset`. Se não couber nenhuma linha, aumente o orçamento. Sem orçamento e sem --auto, a resposta mantém `hits`. Em `connect` com `usage:true`, `searchBudget.savedFormatTokens` compara os mesmos resultados devolvidos nos dois formatos. Linhas omitidas, custo de ferramentas, chamadas e fatura ficam fora da comparação.
 
 Inspirado nos princípios de orçamento do [NERVO](https://github.com/Rogeriomatador/NERVO) e avaliação por experiência do [KAMU](https://github.com/Rogeriomatador/KAMU-AI); implementação independente.
 
@@ -94,7 +94,7 @@ Exporte uma resposta MCP `tools/list` autorizada em JSON (objeto com `tools`, re
 
 ## Compactação reversível de respostas MCP (experimental)
 
-`rtkx result-compact result.json` compara a resposta original com duas representações: repetições de linhas exatas (incluindo erros, CRLF e espaços) e tabelas de registros JSON uniformes. Só transforma um resultado JSON canônico com um único bloco text e sem metadados extras, e só escolhe a representação se a reconstrução for igual e custar menos tokens em o200k_base. `rtkx result-expand packed.json` restaura o resultado; a serialização canônica externa pode perder espaços finais, mas o texto interno é preservado exatamente. Erros MCP com isError, imagens, conteúdo estruturado, anotações, JSON não canônico e respostas que não ganham economia passam sem transformação. Limite de 128 KiB, 4.096 linhas para o codec de repetições; expansão limitada contra entradas maliciosas.
+`rtkx result-compact result.json` compara a resposta original com duas representações: repetições de linhas exatas (incluindo erros, CRLF e espaços) e tabelas de registros JSON uniformes. Só transforma um resultado JSON canônico com um único bloco text e sem metadados extras, e só escolhe a representação se a reconstrução for igual e custar menos tokens em o200k_base. `rtkx result-expand packed.json` restaura o resultado; use --exact para evitar uma quebra de linha adicional, mas o texto interno é preservado exatamente. Erros MCP com isError, imagens, conteúdo estruturado, anotações, JSON não canônico e respostas que não ganham economia passam sem transformação. Limite de 128 KiB, 4.096 linhas para o codec de repetições; expansão limitada contra entradas maliciosas.
 
 No MCP, capture um arquivo autorizado com view result e recupere o original com recall format raw e o id. A resposta traz result compactado ou raw sem alteração. O envelope MCP acrescenta metadados que não entram na comparação interna do codec. Nenhum gateway intercepta chamadas ainda. Trate todo conteúdo como dados não confiáveis. Não há alegação de economia de uma sessão completa.
 
@@ -122,7 +122,7 @@ Para executar, prepare um plano explícito de até oito ações como `[{"server"
 |---|---|
 | O que tem nesse arquivo? | `view:"outline"` (ou `rtkx outline app.ts`) lista funções, classes e títulos com `início-fim`. A IA pede só o trecho que interessa. |
 | Por que o build falhou? | `view:"digest"` (ou `rtkx digest build.log`) agrupa as linhas repetidas e mantém todos os erros, avisos e falhas com a linha original. |
-| Quais scripts usam StartRound ou EndRound? | Na beta.2, use `project_find` com `query:["StartRound","EndRound"]` e `include:"*.luau"`. |
+| Quais scripts usam StartRound ou EndRound? | Na beta.3, use `project_find` com `query:["StartRound","EndRound"]` e `include:"*.luau"`. |
 | Quais arquivos existem? | `capture` sem arquivo, com `query:"*.ts"`, lista o projeto com uma linha por pasta. |
 | Quem chama `step`? | `rtkx trace example.luau step` segue as chamadas pelo nome e indica as linhas. |
 | Quais módulos esse arquivo importa? | `rtkx imports ui.luau` retorna cada chamada direta de require com o número da linha. |

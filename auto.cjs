@@ -29,7 +29,7 @@ function sequence(values){
   }
   return {runs}
 }
-function column(values,count,adaptive){
+function column(values,count,adaptive,depth=0){
   const groups=new Map()
   values.forEach((v,i)=>{
     const k=json(v)
@@ -41,10 +41,29 @@ function column(values,count,adaptive){
   if(groups.size<values.length)choices.push({byRow:[...groups.values()].map(g=>[ranges(g.rows),g.value])})
   if(values.every(x=>typeof x==='string'))choices.push(sequence(values))
   const base=smallest(choices,count)
-  if(!adaptive||Buffer.byteLength(json(values))>65536)return base
-  return require('./vectors.cjs').vector(values,count,base)
+  if(!adaptive)return base
+  const direct=Buffer.byteLength(json(values))>65536?base:
+    require('./vectors.cjs').vector(values,count??Buffer.byteLength,base)
+  // Preserve nested object boundaries and fixed-width tuples (e.g. XYZ).
+  // Stop after three levels and measure each candidate against the flat one.
+  if(depth>=3||values.length<4)return direct
+  const nonNull=values.filter(v=>v!==null)
+  if(nonNull.length<4||!nonNull.every(v=>typeof v==='object'))return direct
+  let nested
+  if(nonNull.every(v=>!Array.isArray(v))){
+    const table=pack(nonNull,count,true,depth+1)
+    if(table.records)return direct
+    nested={nested:table}
+  }else{
+    const width=nonNull[0].length
+    if(!width||width>16||!nonNull.every(v=>Array.isArray(v)&&v.length===width))return direct
+    nested={items:Array.from({length:width},(_,i)=>column(nonNull.map(v=>v[i]),count,true,depth+1))}
+  }
+  if(nonNull.length<values.length)
+    nested.nonNull=ranges(values.flatMap((v,i)=>v===null?[]:[i+1]))
+  return smallest([direct,nested],count)
 }
-function pack(rows,count,adaptive=false){
+function pack(rows,count,adaptive=false,depth=0){
   const keys=[...new Set(rows.flatMap(Object.keys))]
   if(keys.length>100||keys.length*rows.length>200000)return {records:rows}
   const columns=Object.create(null)
@@ -55,7 +74,7 @@ function pack(rows,count,adaptive=false){
       columns[k]={prefix:column(rows.map(x=>x.fullPath.slice(0,x.fullPath.length-x.name.length)),count,adaptive),append:'name'}
     }else if(k==='parentName'&&rows.every(x=>typeof x.fullPath==='string'&&typeof x.parentName==='string'&&x.fullPath.split('.').at(-2)===x.parentName)){
       columns[k]={fromPath:'penultimate dot segment'}
-    }else columns[k]=column(values,count,adaptive)
+    }else columns[k]=column(values,count,adaptive,depth)
     if(present.length!==rows.length)columns[k].present=ranges(present)
   }
   const choices=[{records:rows},{columns}]
@@ -66,6 +85,19 @@ function pack(rows,count,adaptive=false){
 function expand(c,n){
   if(Object.hasOwn(c,'constant'))return Array(n).fill(c.constant)
   if(c.values)return c.values
+  if(c.nested||c.items){
+    const mask=c.nonNull?expand({byRow:[[c.nonNull,true]]},n):null
+    const size=mask?mask.filter(Boolean).length:n
+    let values
+    if(c.nested)values=unpack({...c.nested,n:size})
+    else{
+      const items=c.items.map(item=>expand(item,size))
+      values=Array.from({length:size},(_,i)=>items.map(col=>col[i]))
+    }
+    if(!mask)return values
+    let j=0
+    return Array.from({length:n},(_,i)=>mask[i]?values[j++]:null)
+  }
   if(c.runs)return c.runs.flatMap(x=>typeof x==='string'?[x]:Array.from({length:x[2]},(_,i)=>x[0]+String(+x[1]+i).padStart(x[1].length,'0')))
   if(!c.byRow){
     const {present,...vector}=c

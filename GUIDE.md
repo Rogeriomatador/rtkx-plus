@@ -1,4 +1,25 @@
-# RTKX Plus 0.7.0-beta.2
+# RTKX Plus 0.7.0-beta.3
+
+## Leitura adaptativa
+
+No checkout use Node 24+ e substitua rtkx por node rtkx.cjs. Cada linha abaixo representa uma chamada independente do MCP compacto. Troque ID pelo identificador da primeira captura.
+
+~~~jsonl
+{"op":"capture","file":"example.luau","view":"ranges","query":"1:3,7,18:20"}
+{"op":"capture","file":"example.luau","view":"ranges","query":"1:3,7,18:20","since":"ID"}
+{"op":"recall","id":"ID","format":"ranges","query":"1:3,7"}
+{"op":"capture","file":"jobs.jsonl","view":"records","budgetTokens":400}
+{"op":"project_find","query":"return","view":"auto","budgetTokens":200}
+~~~
+
+- Para uma linha use recall com start. Para vários trechos use ranges. Aceita até 32 intervalos inclusivos a partir de 1, ordena e une intervalos adjacentes ou sobrepostos. Cada item contém início, fim e texto. Acima de 64 KiB divida o pedido.
+- Em capture ou studio, repita a vista com since e o id anterior. Mantenha a resposta anterior disponível. Se viewUnchanged for verdadeiro, reutilize apenas aquela vista. sourceChanged indica alteração na fonte. Guarde o novo id. Sem vista, since continua devolvendo diferenças. Não combine since com prior. Cada captura guarda até 32 assinaturas de vistas.
+- Use rtkx records dados.jsonl 100 0 --budget 400 ou --fields nome,mesh.faces. O orçamento de 64 a 32.768 tokens inclui metadados e exige páginas sem seleção de campos. A página diminui pela metade até caber. Siga next como offset. A posição de um objeto JSON pode diferir da linha física. Para a fonte use recall raw. Números imprecisos e chaves duplicadas interrompem a conversão.
+- Nas páginas, keys nomeia as colunas de cells. Em columns, start e step geram progressões. first conserva a largura inicial de dígitos. cycle se repete, except substitui posições e codes indexa dict a partir de zero. nested agrupa objetos e items separa componentes de vetores até três níveis. nonNull e present marcam posições a partir de 1. O módulo auto.cjs exporta unpack para páginas geradas localmente.
+- Em project-find use --auto para permitir spans. Some dir ao caminho de cada grupo. Cada linha traz início, texto ou índice de texts a partir de zero e fim inclusivo opcional. Não combine com --count. Confira nextOffset e complete.
+- Para resultados MCP de texto use rtkx result-compact entrada.json --auto e rtkx result-expand pacote.json --exact. No MCP use view packed. Guarde os bytes sem recodificação pelo terminal. O formato v2 permite ciclos e colunas. Erros e conteúdo estruturado passam intactos.
+- Com --meter o200k_base, usage.netTokens inclui saldos negativos. Conta fontes capturadas menos pedidos e respostas. Recapturas contam de novo. Os totais searchBudget, searchAdaptive e viewReuse podem se sobrepor. Evite somá-los.
+- Instale a skill opcional com rtkx skill --bench PASTA. Execute rtkx token-bench --brief para um resumo local.
 
 ## Seleção automática
 

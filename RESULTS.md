@@ -1,5 +1,33 @@
 # Medições do RTKX Plus
 
+## 0.7.0-beta.3 · Leitura adaptativa
+
+Execute npm ci --ignore-scripts e node rtkx.cjs token-bench --brief com Node 24+. Omita --brief para reproduzir os [23 registros](docs/data/adaptive07.json). O [teste](scripts/token-bench.cjs) usa dados sintéticos e confere os valores recuperados. Cada linha compara uma tarefa independente em o200k_base.
+
+| Tarefa | Referência | Candidato | Tokens antes → depois |
+|---|---|---|---:|
+| Oito trechos novos | 8 chamadas | ranges | 300 → 166 |
+| Oito trechos em memória | 8 leituras | ranges | 280 → 173 |
+| Uma linha em memória | recall | ranges | 35 → 61 |
+| Edição fora da seleção | releitura | since com vista | 309 → 70 |
+| Edição dentro da seleção | releitura | since com vista | 307 → 318 |
+| 100 linhas iguais | busca com orçamento | auto | 1.248 → 61 |
+| 300 objetos JSONL | fonte | records | 5.400 → 77 |
+| Um objeto curto | fonte | records | 6 → 30 |
+| Árvore simulada | auto | records | 895 → 96 |
+| Relatório Blender simulado | auto | records | 323 → 82 |
+| Log com exceções | pacote v1 | adaptativo | 785 → 106 |
+
+As cinco primeiras linhas contam os argumentos serializados com nome da ferramenta e as respostas textuais de um MCP local. O teste confere os totais reais e normaliza apenas IDs derivados de diretórios temporários. Nas revalidações a captura inicial é comum e fica de fora. As demais linhas comparam textos ou pacotes, sem transporte. Para uma linha prefira recall simples. Para dados curtos, auto pode manter o original.
+
+Os textos em LF de AGENTS.md e da skill principal passaram de 1.337 e 1.111 tokens para 570 e 368. O prompt de conexão passou de 582 para 98 e a lista compacta com raiz de 333 para 321. A referência é a [beta.2](https://github.com/Rogeriomatador/rtkx-plus/tree/a330b30670b2c6a0bbf66bb5d8eda5ba60bda56f). O custo depende do que o cliente carrega. Os testes não medem qualidade de resposta do modelo ou faturamento.
+
+### Contagem e pesquisa
+
+Em Windows x64 com Node 24.19.0, a mediana de cinco rodadas após aquecimento caiu de 2,99 para 0,37 ms no código sintético e de 5,51 para 0,54 ms no JSON. São tempos de contagem isolados. Execute npm run bench:counter e confira as [amostras individuais](docs/data/counter07.json). A comparação adicional com Python tiktoken 0.14.0 encontrou zero divergências em 2.006 entradas e 162.495 tokens. Execute python scripts/check-tiktoken.py com tiktoken instalado. O primeiro uso pode baixar o vocabulário.
+
+A [implementação do tiktoken](https://github.com/openai/tiktoken/blob/main/src/lib.rs) orientou a fila de prioridades. A [seleção de intervalos](https://www.anthropic.com/engineering/writing-tools-for-agents) e as [tabelas do TOON](https://github.com/toon-format/spec/blob/main/SPEC.md) inspiraram os experimentos. O formato local continua em JSON. As verificações de [nomes duplicados](https://www.rfc-editor.org/rfc/rfc8259#section-4) e [precisão numérica](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse) protegem a reconstrução.
+
 ## Busca na 0.7.0-beta.2
 
 Para reproduzir, execute `npm ci --ignore-scripts` no checkout e depois `npm run bench:search`. O [script](scripts/search-bench.cjs) cria dados sintéticos em uma pasta temporária e confere os resultados localmente. Não envia dados. [Dados desta execução](docs/data/search07.json).

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0-beta.3 · Leitura adaptativa
+
+- Intervalos exatos em uma chamada e revalidação de vistas com since.
+- Registros JSON e JSONL paginados, campos aninhados, coordenadas e orçamento por resposta.
+- Busca com intervalos compactos, pacotes MCP reversíveis e contador o200k_base otimizado.
+- Skill opcional rtkx-bench e [23 comparações locais](RESULTS.md).
+
 ## 0.7.0-beta.2 · Busca por escopo e paginação verificada
 
 - Busca de até oito termos em uma passagem, filtros por caminho e continuação com `--offset` sem orçamento obrigatório.

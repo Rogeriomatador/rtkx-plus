@@ -154,3 +154,12 @@ test('real CLI and MCP agree on all records and grouped selections, raw remains 
   assert.deepEqual(projection.rows,[['1-227',227,3]])
   assert.equal(await call({op:'recall',id:full.id,format:'raw'}),source)
 })
+test('nested objects, coordinates and sparse nulls survive packing',async()=>{
+  const rows=Array.from({length:160},(_,i)=>({mesh:{faces:i*6,triangles:i*12},xyz:[i,i*2,0],optional:{value:i}}))
+  rows[0].optional=null
+  delete rows[1].optional
+  const page=JSON.parse(await records(doc(JSON.stringify(rows))))
+  assert.ok(page.columns.mesh.nested)
+  assert.ok(page.columns.xyz.items)
+  assert.deepEqual(unpack(page),rows)
+})

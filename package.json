@@ -31,6 +31,7 @@
     "scripts/token-bench.cjs",
     "scripts/pack-bench.cjs",
     "scripts/pack-mcp-bench.cjs",
+    "scripts/skill-mcp-bench.cjs",
     "scripts/check-tiktoken.py",
     "COMMUNITY.md",
     "docs/cover.svg",

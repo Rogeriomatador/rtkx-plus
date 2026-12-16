@@ -15,7 +15,7 @@ const app=require('./app.cjs')
 const {createHash}=require('node:crypto')
 const info={name:'rtkx-plus',version:require('./package.json').version}
 const str={type:'string'},num={type:'integer'}
-const views=['auto','outline','digest','graph','trace','select','group','tools','schema','result','packed','records','ranges']
+const views=['auto','outline','digest','graph','trace','select','group','skills','tools','schema','result','packed','records','ranges']
 const filter={query:{anyOf:[str,{type:'array',items:str,maxItems:8}]},limit:num,offset:num,take:num,since:str,audit:{type:'boolean'},
   view:{type:'string',enum:views},fields:{type:'array',items:str},prior:str,budgetTokens:num}
 const reply=text=>({content:[{type:'text',text}]})
@@ -122,6 +122,11 @@ async function serve(args) {
     try {
       const definition=tools.find(t=>t.name===name)
       if(!definition)throw Error('Unsupported tool')
+      if(a.view==='skills'){
+        if(name!=='capture'||Object.keys(a).some(k=>!['op','view','query','limit','offset'].includes(k)))
+          throw Error('Use capture view skills with query, limit and offset only')
+        return reply(JSON.stringify(require('./skill-index.cjs').findSkills(root,a)))
+      }
       if(name==='project_find'){
         for(const key of Object.keys(a)){
           if(compact&&key==='op')continue

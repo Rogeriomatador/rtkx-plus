@@ -29,6 +29,7 @@ rtkx result-compact FILE [--auto] | result-expand FILE [--exact]   text-only MCP
 rtkx records FILE [LIMIT] [OFFSET] [--fields a,b | --budget TOKENS]   JSON arrays or JSONL
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
+rtkx skills-find ROOT [QUERY] [LIMIT] [OFFSET]  project skill headers only
 rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench] [DIR]  (default ~/.claude/skills/NAME)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
@@ -175,6 +176,11 @@ function run([cmd,file,arg,opt,...extra]) {
     mem.clear()
     mem.close()
     return 'Preferences cleared.\n'
+  }
+  if(cmd==='skills-find'){
+    check(file&&extra.length<=1)
+    const ws=require('./workspace.cjs').workspace(file)
+    return JSON.stringify(require('./skill-index.cjs').findSkills(ws,{query:arg,limit:opt===undefined?5:Number(opt),offset:Number(extra[0]??0)}))+'\n'
   }
   if(cmd==='skill') {
     const bench=file==='--bench',name=bench?'rtkx-bench':'rtkx',dir=bench?arg:file

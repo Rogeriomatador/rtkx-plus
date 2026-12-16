@@ -128,8 +128,8 @@
       "id": "compact-tools",
       "scope": "beta2-discovery",
       "baselineTokens": 333,
-      "candidateTokens": 321,
-      "savedTokens": 12
+      "candidateTokens": 323,
+      "savedTokens": 10
     },
     {
       "id": "connect-prompt",

@@ -1,5 +1,16 @@
 # Medições do RTKX Plus
 
+## Prévia · Skills sob demanda
+
+Execute `node scripts/skill-mcp-bench.cjs` no checkout. O teste usa um processo MCP local e as duas skills do projeto. Mede os argumentos com nome da ferramenta e o texto de resposta em o200k_base, incluindo a leitura das linhas da skill escolhida. Exemplo de uma execução em Windows, Node 24.
+
+| Consulta | Ler ambas | Buscar e ler uma | Caminho conhecido |
+| --- | ---: | ---: | ---: |
+| Blender | 839 | 580 | 467 |
+| token audits | 839 | 482 | 372 |
+
+O catálogo MCP compacto aumentou de 321 para 323 tokens com a inclusão de skills. As consultas acima excluem a listagem inicial e o transporte. São dois casos de seleção correta, sem avaliação da resposta final de um modelo. Quando o caminho é conhecido, a busca adiciona custo. Os testes de definições abaixo refletem o commit ad8524e, anterior à inclusão de skills.
+
 ## Prévia · Definições MCP sob demanda
 
 Rode `node scripts/pack-mcp-bench.cjs` no checkout após instalar as dependências. O teste exporta tools/list de um processo RTKX local e compara consultas no servidor compacto. Confere nomes, ordem e definições completas. Três execuções locais com Node 24 e orçamento de 2048 tokens por resposta produziram estes intervalos.

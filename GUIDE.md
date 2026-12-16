@@ -261,3 +261,15 @@ Para um catálogo tools/list exportado e autorizado, use no modo compacto
 ```
 
 Com budgetTokens (64 a 16384), a resposta usa o formato adaptativo acima e o id da captura no lugar do fingerprint. Para receber a próxima página, use search com o mesmo id, view, query e budgetTokens, passando nextOffset em offset. Refaça a captura para ler uma alteração no arquivo. O limite cobre o texto de cada resposta bem-sucedida. Uma definição grande demais gera erro, sem truncamento. Sem budgetTokens, tools continua a listar nomes e descrições. A consulta não altera as ferramentas registradas pelo cliente.
+
+### Descobrir skills do projeto
+
+Quando já souber o caminho, leia diretamente a skill necessária. Quando houver dúvida, use `rtkx skills-find . "token audits" 3` ou envie ao MCP compacto com raiz autorizada
+
+```json
+{"op":"capture","view":"skills","query":"token audits","limit":3}
+```
+
+A busca compara palavras sem acentos e prioriza nomes. Aceita limit de 1 a 10, offset e nextOffset. Consulte file do resultado escolhido com capture e confirme as instruções antes de aplicar. A busca não executa nem instala skills. Ela não controla o contexto que o aplicativo já carregou.
+
+São examinados até 4096 bytes iniciais de SKILL.md em subpastas diretas de skills, .agents/skills, .claude/skills e .codex/skills da raiz. Limite de 512 pastas. O leitor aceita cabeçalhos simples com name e description em uma linha cada. skipped sinaliza itens ignorados. A prévia da descrição tem até 180 caracteres.

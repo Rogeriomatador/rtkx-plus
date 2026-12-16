@@ -125,3 +125,21 @@ test('3D camera preserves depth and cursor coordinates through full rotations',(
     camera(q,1)(point).forEach((v,j)=>assert.ok(Math.abs(v-identity(point)[j])<1e-8))
   }
 })
+
+test('energy filaments are bounded, reproducible and stay on the moving cloud',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'dashboard','models.js'),'utf8')
+  const {buildModel,filaments,surge}=require('node:vm').runInNewContext(source+'\n;({buildModel,filaments,surge})')
+  const {cloud}=buildModel('energy')
+  const links=filaments(cloud)
+  assert.ok(links.length>100&&links.length<=240*6)
+  assert.deepEqual(links,filaments(cloud))
+  for(const [i,j] of links){
+    assert.ok(i<j&&j<cloud.length)
+    const p=cloud[i],a=surge(p,0),b=surge(p,1)
+    assert.deepEqual(a,surge(p,0))
+    assert.notDeepEqual(a,b)
+    assert.ok(b.every(Number.isFinite))
+    const ratio=Math.hypot(...b)/Math.hypot(...p.slice(0,3))
+    assert.ok(ratio>.9&&ratio<1.1)
+  }
+})

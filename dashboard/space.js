@@ -39,6 +39,22 @@ function spaceView(pick){
     g.addColorStop(0,color);g.addColorStop(1,'transparent')
     c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
   }
+  function orb(x,y,r,color,time){
+    const g=ctx.createRadialGradient(x-r*.21,y-r*.23,0,x,y,r)
+    g.addColorStop(0,'white');g.addColorStop(.35,'#f6fcff')
+    g.addColorStop(.8,color);g.addColorStop(1,'#ffffff')
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
+    if(r<5)return
+    ctx.save()
+    ctx.strokeStyle=color;ctx.lineWidth=Math.min(2,r*.1)
+    for(let j=0;j<2;j++){
+      const a=(j?-1:1)*time+j*Math.PI
+      ctx.globalAlpha=.75-j*.25
+      ctx.beginPath();ctx.arc(x,y,r*(1.24+.27*j),a,a+2.1);ctx.stroke()
+      glow(ctx,x+Math.cos(a)*r*(1.24+.27*j),y+Math.sin(a)*r*(1.24+.27*j),r*.48,color,.95)
+    }
+    ctx.restore()
+  }
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio,2)
     for(const c of [ctx,sky]){
@@ -57,7 +73,8 @@ function spaceView(pick){
   }
   new ResizeObserver(resize).observe(canvas)
   const dust=Array.from({length:5900},(_,i)=>{
-    const a=rand()*Math.PI*2,r=i<3900?295+(rand()+rand()+rand()-1.5)*30:rand()*465
+    const r=i<3200?295+(rand()+rand()+rand()-1.5)*30:rand()*465
+    const a=i<3200?rand()*Math.PI*2:i%3*Math.PI*2/3+r*.011+(rand()+rand()-1)*1.6
     return [Math.cos(a)*r,Math.sin(a)*r,(rand()+rand()-1)*17,rand()**4]
   })
   function update(entries,edges){
@@ -99,8 +116,9 @@ function spaceView(pick){
   let animation=0
   function frame(now){
     requestAnimationFrame(frame)
-    if(!w||document.hidden||!el('report').hidden||now-prior<(playing||drag?30:120))return
-    if(!playing&&!drag){
+    const moving=playing&&Number(el('speed').value)>0
+    if(!w||document.hidden||!el('report').hidden||now-prior<(moving||drag?30:120))return
+    if(!moving&&!drag){
       const state=[w,h,zoom,dx,dy,...orientation,mode,hover?.id,selected,...['labels','dust','size','tilt','shape','tint','speed'].map(id=>el(id).type==='checkbox'?el(id).checked:el(id).value)].join('/')
       if(state===lastState)return
       lastState=state
@@ -108,11 +126,11 @@ function spaceView(pick){
     const dt=Math.min(now-prior,100)*Number(el('speed').value);prior=now
     const galaxy=mode==='galaxy',s=unit(),cx=w/2+dx,cy=h/2+dy
     const model=galaxy&&el('shape').value!=='galaxy',tint=el('tint').value
-    if(playing&&!hover&&!drag){
-      if(el('autoSpin').checked&&galaxy)spin+=dt*(model?.0002:.000042)
+    if(moving){
+      if(!hover&&!drag&&el('autoSpin').checked&&galaxy)spin+=dt*(model?.0002:.000042)
       animation+=dt*.002
     }
-    if(!galaxy&&playing)physics()
+    if(!galaxy&&moving)physics()
     const t=Number(el('tilt').value)*Math.PI/180,mult=el('size').value/10
     const base=model?compose(turn(0,t-.56),turn(1,spin)):
       galaxy?compose(turn(2,-.115),compose(turn(0,Math.PI/2-t),turn(2,spin))):turn(0,0)
@@ -122,7 +140,7 @@ function spaceView(pick){
     ctx.save();ctx.translate(cx,cy)
     let pixels
     if(model){
-      pixels=renderer.render(ctx,el('shape').value,s,project,dt,playing,tint,el('dust').checked)
+      pixels=renderer.render(ctx,el('shape').value,s,project,dt,moving&&!hover&&!drag,tint,el('dust').checked)
     }else if(galaxy){
       ctx.save()
       if(el('dust').checked){
@@ -174,7 +192,7 @@ function spaceView(pick){
       if(model&&focus?.id==='total'&&!hover)continue
       ctx.globalAlpha=lit?.53:b.star?.08:.25;ctx.strokeStyle=lit?'#d1c2ff':'#c2c4d8'
       ctx.beginPath();ctx.moveTo(a.px,a.py);ctx.lineTo(b.px,b.py);ctx.stroke()
-      if(lit&&playing){
+      if(lit&&moving){
         const f=(animation*.36+Math.abs(b.phase))%1
         glow(ctx,a.px+(b.px-a.px)*f,a.py+(b.py-a.py)*f,6,tint,.85)
       }
@@ -184,16 +202,19 @@ function spaceView(pick){
       const bright=focus===n,age=now-n.birth
       const r=Math.max(1,n.radius*mult*Math.sqrt(s)*n.depth*(model?.73:1)*(1+.13*Math.sin(animation+n.phase))),x=n.px,y=n.py
       if(Math.abs(x+cx-w/2)>w/2+60||Math.abs(y+cy-h/2)>h/2+60)continue
-      const color=bright?'#c9b2ff':n.color||(model?tint:'#f4f6ff')
+      const color=model&&!n.color?tint:bright?'#c9b2ff':n.color||(model?tint:'#f4f6ff')
       if(galaxy||bright){
         glow(ctx,x,y,r*(n.star?5:6),color,n.star?.33:.47)
         if(model)glow(ctx,x,y,r*2.3,color,.8)
       }
       ctx.globalAlpha=hover&&!related.has(n)&&!bright?.35:1
-      ctx.fillStyle=model?'#fff':color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
-      if(bright||(playing&&!reduced&&age<1600)){
+      if(!n.star&&(bright||galaxy))orb(x,y,r,color,animation+n.phase)
+      else{
+        ctx.fillStyle=model?'#fff':color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
+      }
+      if(bright||(moving&&!reduced&&age<1600)){
         ctx.globalAlpha=bright?1:1-age/1600;ctx.strokeStyle=color
-        ctx.beginPath();ctx.arc(x,y,r+5+(bright?0:age*.016),0,Math.PI*2);ctx.stroke()
+        ctx.beginPath();ctx.arc(x,y,r+5+(bright?2+1.5*Math.sin(animation):age*.016),0,Math.PI*2);ctx.stroke()
       }
       if(!n.star&&el('labels').checked&&(!model||bright||zoom>1.65))texts.push(n)
     }

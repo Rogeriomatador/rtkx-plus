@@ -117,33 +117,101 @@ function buildModel(name,custom){
   }
   return {cloud,lines}
 }
+// A sparse mesh over existing particles. Build once per shape, never during a frame.
+function filaments(cloud){
+  const count=Math.min(240,cloud.length),links=[]
+  const ids=Array.from({length:count},(_,i)=>Math.floor(i*cloud.length/count))
+  for(const i of ids){
+    const [x,y,z]=cloud[i]
+    const near=[]
+    for(const j of ids){
+      if(i===j)continue
+      const p=cloud[j],d=(p[0]-x)**2+(p[1]-y)**2+(p[2]-z)**2
+      if(d<115**2)near.push([j,d])
+    }
+    for(const [j] of near.sort((a,b)=>a[1]-b[1]).slice(0,6))if(i<j)links.push([i,j])
+  }
+  return links
+}
+function surge([x,y,z],time){
+  const phase=time*1.65+y*.018
+  const r=1+.055*Math.sin(phase)+.034*Math.cos(x*.023-z*.016-time*2)
+  const a=.18*Math.sin(phase*.7),c=Math.cos(a),s=Math.sin(a)
+  return [r*(x*c-z*s),r*y,r*(z*c+x*s)]
+}
+function flareTexture(color){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=128
+  const c=canvas.getContext('2d'),g=c.createRadialGradient(64,64,0,64,64,64)
+  for(const [t,v] of [[0,'#fff'],[.09,'#ffffffee'],[.18,color+'99'],[.4,color+'38'],[1,color+'00']])g.addColorStop(t,v)
+  c.fillStyle=g;c.fillRect(0,0,128,128)
+  return canvas
+}
 function modelRenderer(){
-  let custom,shape,model,clock=0
+  let custom,shape,model,clock=0,flare,lastTint
   function install(paths){custom=paths;model=buildModel('custom',paths);shape='custom'}
   function render(ctx,name,s,project,dt,playing,tint,detail){
-    if(name!==shape){model=buildModel(name,custom);shape=name}
+    const energy=name==='energy'
+    if(name!==shape){
+      model=buildModel(name,custom);shape=name
+      if(energy||name==='brain')model.mesh=filaments(model.cloud)
+    }
+    if(lastTint!==tint){flare=flareTexture(tint);lastTint=tint}
     if(playing)clock+=dt*.001
+    const map=energy?p=>project(surge(p,clock)):project
+    const pixels=model.cloud.map(map)
+    const pulse=.5+.5*Math.sin(clock*2.5)
     ctx.save()
     ctx.globalCompositeOperation='lighter'
-    ctx.strokeStyle=tint;ctx.lineWidth=.7;ctx.globalAlpha=.32
-    for(const [index,path] of model.lines.entries()){
+    function light(x,y,r,strength){
+      ctx.globalAlpha=strength
+      ctx.drawImage(flare,x-r,y-r,r*2,r*2)
+    }
+    if(energy){
+      light(0,0,Math.min(1200,s*(300+65*pulse)),.42)
+      light(0,0,Math.min(780,s*(110+40*pulse)),.85)
+    }
+    ctx.strokeStyle=tint;ctx.lineWidth=.7
+    if(model.mesh&&detail){
+      ctx.globalAlpha=energy?.25:.19
       ctx.beginPath()
-      for(const point of path){const [x,y]=project(point);ctx.lineTo(x,y)}
+      for(const [i,j] of model.mesh){
+        const a=pixels[i],b=pixels[j]
+        ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])
+      }
       ctx.stroke()
-      if(index%3===0&&path.length>8){
-        const p=project(path[Math.floor((clock*.25+index*.37)%1*path.length)])
-        ctx.fillStyle=tint;ctx.beginPath();ctx.arc(p[0],p[1],2*s,0,Math.PI*2);ctx.fill()
+      for(let i=0;i<model.mesh.length;i+=11){
+        const [a,b]=model.mesh[i],p=pixels[a],q=pixels[b]
+        const t=(clock*.55+i*.618)%1
+        light(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,Math.min(32,11*s*p[2]),.85*Math.sin(t*Math.PI))
       }
     }
-    const pixels=model.cloud.map(project)
+    for(const [index,path] of model.lines.entries()){
+      ctx.globalAlpha=energy?.22:.32
+      ctx.beginPath()
+      const line=path.map(map)
+      for(const [x,y] of line)ctx.lineTo(x,y)
+      ctx.stroke()
+      if((energy||index%3===0)&&path.length>8){
+        const phase=(clock*(.18+.023*(index%5))+index*.37)%1
+        for(let j=7;j>=0;j--){
+          let f=phase-j*.004
+          if(f<0&&!energy)continue
+          f=(f<0?1+f:f)*(line.length-1)
+          const i=Math.floor(f),a=line[i],b=line[i+1],t=f-i
+          light(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.min(50,(17-j)*s*a[2]),j?.32-j*.04:1)
+        }
+      }
+    }
     if(detail){
       ctx.fillStyle=tint
       for(let i=0;i<pixels.length;i++){
         const [x,y,k]=pixels[i],p=model.cloud[i]
-        const pulse=(1+Math.cos(p[1]*.032-clock*3))*.5
+        const wave=(1+Math.cos(p[1]*.032-clock*3))*.5
         const r=Math.min(4,Math.max(.6,k*s*(.55+p[3]*1.15)))
-        ctx.globalAlpha=Math.min(1,(.12+p[3]*.34+pulse*.23)*k*k)
-        ctx.fillRect(x,y,r,r)
+        if(p[3]>.976)light(x,y,r*6,.24+wave*.55)
+        ctx.globalAlpha=Math.min(1,(.12+p[3]*.34+wave*.23)*k*k)
+        ctx.fillRect(x-r/2,y-r/2,r,r)
       }
     }
     ctx.restore()

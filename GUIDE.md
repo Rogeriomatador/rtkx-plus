@@ -245,3 +245,9 @@ Use `rtkx tools-pack tools.json "read document" 512` para obter definições com
 Um nome exato exclui correspondências parciais. Se já conhece o nome, prefira tools-schema para gastar menos. Para vários resultados, tools-pack mantém a ordem de relevância e para antes de cortar uma definição. O teto é 20 resultados, 16384 tokens e 64 KiB por página. Se a primeira definição não couber, use tools-find.
 
 Teste local reproduzível com `node scripts/pack-bench.cjs`. Para 100 consultas distintas por nome em 100 ferramentas sintéticas, o total de saída foi 10700 tokens com tools-pack, 9300 com tools-schema e 350400 reenviando todo o catálogo em cada consulta. Para uma ferramenta em uma consulta, foram 104, 90 e 39 respectivamente. O teste exclui entradas, cache do cliente e faturamento. Não mede economia em sessões reais.
+
+### Formato adaptativo local
+
+Use `rtkx tools-auto tools.json "read document" 512` com os mesmos argumentos de paginação de tools-pack. O retorno inclui fingerprint e aviso. sourceHasNext ausente significa falso. Se nextOffset estiver presente, continue com a mesma consulta e fingerprint. Cada página usa tool para uma definição ou tools para uma lista. Quando sharedInputSchema aparecer no nível superior, atribua esse inputSchema a cada item da lista. Em Node, use unpackTools do módulo tool-catalog.cjs. O formato é interno, sem alteração no protocolo MCP.
+
+No mesmo teste sintético, 100 consultas distintas por nome custaram 9100 tokens de saída com tools-auto. Na busca por collection, a primeira página de 20 resultados com esquemas idênticos custou 349 tokens contra 772 com tools-pack. Para um catálogo de uma ferramenta, foram 88 contra 39 no JSON original. A seleção preserva o aviso e o identificador do catálogo mesmo nesse caso.

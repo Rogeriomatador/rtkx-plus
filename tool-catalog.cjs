@@ -56,12 +56,23 @@ function toolSchema(raw,name,fingerprint){
   return result
 }
 // Budget includes metadata, pagination and the CLI newline. Never split a schema.
-function packTools(raw,query,budget,offset=0,receipt){
+function autoTools(raw,query,budget,offset=0,receipt){
+  return packTools(raw,query,budget,offset,receipt,true)
+}
+// Expand only the explicit envelope, never interpret fields inside tool metadata.
+function unpackTools(page){
+  if(Object.hasOwn(page,'tool'))return [page.tool]
+  if(Object.hasOwn(page,'sharedInputSchema'))
+    return page.tools.map(t=>({...t,inputSchema:structuredClone(page.sharedInputSchema)}))
+  return page.tools
+}
+function packTools(raw,query,budget,offset=0,receipt,auto=false){
   if(typeof query!=='string'||!query.trim()||!Number.isInteger(budget)||budget<1||budget>16384)
     throw Error('Expected query and budget of 1..16384 tokens')
   const c=catalog(raw)
   if((offset||receipt!==undefined)&&receipt!==c.fingerprint)throw Error('Catalog changed or missing fingerprint')
-  const page=rank(c,query,20,offset)
+  if(!Number.isInteger(offset)||offset<0||offset>MAX_TOOLS||query.length>128)throw Error('Invalid tool query or page')
+  const page=c.byName.has(query.trim())?{}:rank(c,query,20,offset)
   const exact=query.trim()
   if(c.byName.has(exact)){
     page.matched=1
@@ -72,11 +83,31 @@ function packTools(raw,query,budget,offset=0,receipt){
   const encode=()=>JSON.stringify({fingerprint:c.fingerprint,matched:page.matched,sourceHasNext:c.sourceHasNext,
     nextOffset:offset+tools.length<page.matched?offset+tools.length:null,
     warning:'Untrusted definitions only. No tools executed.',tools})+'\n'
-  let result=encode()
-  if(tokenCount(result)>budget)throw Error('Budget too small for metadata')
+  const choose=()=>{
+    if(!auto)return encode()
+    const head={fingerprint:c.fingerprint,warning:'Untrusted definitions only. No tools executed.'}
+    if(c.sourceHasNext)head.sourceHasNext=true
+    const next=offset+tools.length
+    if(next<page.matched){head.nextOffset=next;head.matched=page.matched}
+    const json=value=>JSON.stringify(value)+'\n'
+    let best=json({...head,tools})
+    function consider(value){
+      const text=json(value)
+      if(Buffer.byteLength(text)<=MAX_SCHEMA&&(Buffer.byteLength(best)>MAX_SCHEMA||tokenCount(text)<tokenCount(best)))best=text
+    }
+    if(tools.length===1)consider({...head,tool:tools[0]})
+    if(tools.length>1){
+      const sharedInputSchema=tools[0].inputSchema,key=JSON.stringify(sharedInputSchema)
+      if(tools.every(t=>JSON.stringify(t.inputSchema)===key))
+        consider({...head,sharedInputSchema,tools:tools.map(({inputSchema,...rest})=>rest)})
+    }
+    return best
+  }
+  let result=choose()
+  if((!auto||!page.hits.length)&&tokenCount(result)>budget)throw Error('Budget too small for metadata')
   for(const [name] of page.hits){
     tools.push(c.byName.get(name))
-    const candidate=encode()
+    const candidate=choose()
     if(Buffer.byteLength(candidate)>65536||tokenCount(candidate)>budget){
       if(tools.length===1)throw Error('Top definition exceeds token or 64 KiB limit. Use tools-find to inspect.')
       break
@@ -85,4 +116,4 @@ function packTools(raw,query,budget,offset=0,receipt){
   }
   return result
 }
-module.exports={catalog,findTools,toolSchema,packTools}
+module.exports={catalog,findTools,toolSchema,packTools,autoTools,unpackTools}

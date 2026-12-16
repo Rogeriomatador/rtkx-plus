@@ -21,6 +21,7 @@ rtkx mcp-batch-compact ...             one session, ordered NDJSON results
 rtkx routes-find MANIFEST [QUERY] [LIMIT] [OFFSET]
 rtkx routes-schema MANIFEST SERVER NAME [FINGERPRINT]
 rtkx mcp-route MANIFEST PLAN_JSON --execute | mcp-route-compact ...
+rtkx tools-auto FILE QUERY TOKENS [OFFSET FINGERPRINT]  compact definitions with shared schemas
 rtkx tools-pack FILE QUERY TOKENS [OFFSET FINGERPRINT]  ranked whole definitions
 rtkx tools-find FILE [QUERY] [LIMIT] [OFFSET]  discover exported MCP definitions
 rtkx tools-schema FILE NAME [FINGERPRINT]    exact parsed definition
@@ -147,10 +148,11 @@ function run([cmd,file,arg,opt,...extra]) {
     if(!packing&&arg==='--exact')return codec.expand(raw)
     return (packing?codec.encode(raw):codec.expand(raw))+'\n'
   }
-  if(cmd==='tools-pack'){
+  if(cmd==='tools-pack'||cmd==='tools-auto'){
     check(file&&arg&&opt&&(extra.length===0||extra.length===2))
     check(fs.statSync(file).size<=1048576,'Tool catalog: up to 1 MiB')
-    return require('./tool-catalog.cjs').packTools(decode(load(file)),arg,Number(opt),Number(extra[0]??0),extra[1])
+    const catalog=require('./tool-catalog.cjs')
+    return (cmd==='tools-auto'?catalog.autoTools:catalog.packTools)(decode(load(file)),arg,Number(opt),Number(extra[0]??0),extra[1])
   }
   if(cmd==='tools-find'||cmd==='tools-schema'){
     check(file && (cmd==='tools-find'?extra.length<=1:arg&&!extra.length))

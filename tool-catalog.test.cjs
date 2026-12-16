@@ -79,3 +79,43 @@ test('tools-pack respects exact output cost, order and catalog revision',()=>{
   assert.throws(()=>packTools(raw,'document',1),/Budget/)
   assert.deepEqual(JSON.parse(packTools(raw,'missing',300)).tools,[])
 })
+
+test('tools-auto packs repeated schemas exactly, keeps paging and rejects stale receipts',()=>{
+  const {autoTools,packTools,unpackTools}=require('./tool-catalog.cjs')
+  const {tokenCount}=require('./token-counter.cjs')
+  const tools=Array.from({length:24},(_,i)=>({...tool('get_'+i,'Buscar arquivo 🚀'),extra:i}))
+  const data=JSON.stringify({tools,nextCursor:'more'})
+  const full=autoTools(data,'buscar',4096)
+  assert.ok(tokenCount(full)<tokenCount(packTools(data,'buscar',4096)))
+  const budget=tokenCount(full)-1
+  const recovered=[]
+  let offset=0,receipt
+  do{
+    const text=autoTools(data,'buscar',budget,offset,receipt)
+    assert.ok(tokenCount(text)<=budget)
+    const page=JSON.parse(text)
+    assert.equal(page.sourceHasNext,true)
+    assert.ok(page.warning&&page.sharedInputSchema)
+    recovered.push(...unpackTools(page))
+    offset=page.nextOffset;receipt=page.fingerprint
+  }while(offset)
+  assert.deepEqual(recovered,tools.sort((a,b)=>a.name<b.name?-1:1))
+  assert.throws(()=>autoTools(data+' ','buscar',budget,1,receipt),/changed/)
+  assert.throws(()=>autoTools(data,'buscar',1),/limit/)
+  assert.deepEqual(unpackTools(JSON.parse(autoTools(data,'none',200))),[])
+})
+test('tools-auto CLI keeps different schemas and custom metadata distinct',t=>{
+  const {unpackTools}=require('./tool-catalog.cjs')
+  const fs=require('node:fs'),path=require('node:path')
+  const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'auto-tools-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const file=path.join(dir,'tools.json')
+  const a={...read,sharedInputSchema:'metadata'}
+  const b={...write,inputSchema:{...write.inputSchema,required:[]}}
+  fs.writeFileSync(file,JSON.stringify([b,a]))
+  const call=q=>JSON.parse(require('./rtkx.cjs').run(['tools-auto',file,q,'500']))
+  const page=call('document')
+  assert.equal(page.sharedInputSchema,undefined)
+  assert.deepEqual(unpackTools(page),[a,b])
+  assert.deepEqual(unpackTools(call('read_file')),[a])
+})

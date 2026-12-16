@@ -24,6 +24,7 @@ rtkx mcp-route MANIFEST PLAN_JSON --execute | mcp-route-compact ...
 rtkx tools-find FILE [QUERY] [LIMIT] [OFFSET]  discover exported MCP definitions
 rtkx tools-schema FILE NAME [FINGERPRINT]    exact parsed definition
 rtkx result-compact FILE [--auto] | result-expand FILE [--exact]   text-only MCP
+rtkx records FILE [LIMIT] [OFFSET] [--fields a,b]   JSON arrays or JSONL
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [DIR]  (default ~/.claude/skills/rtkx)
@@ -250,11 +251,18 @@ function run([cmd,file,arg,opt,...extra]) {
   throw Error(help)
 }
 module.exports={run,preview,digest}
-async function inspect([cmd,file,arg,opt]){
+async function inspect([cmd,file,arg,opt,...extra]){
   const view=cmd==='measure'?arg:cmd
   const term=cmd==='measure'?opt:arg
   const raw=decode(load(file))
   const d=new (require('./context.cjs').Context)().put(raw,file)
+  if(cmd==='records'){
+    const args=[arg,opt,...extra].filter(s=>s!==undefined)
+    const fields=args.at(-2)==='--fields'?args.splice(-2)[1].split(','):undefined
+    check(args.length<=2)
+    return require('./records.cjs').records(d,{limit:args.length?Number(args[0]):undefined,
+      offset:args.length===2?Number(args[1]):undefined,fields})
+  }
   if(cmd==='auto')return require('./auto.cjs').auto(d,{query:arg})
   if(cmd==='outline'||cmd==='digest'){
     const limit=arg===undefined?(cmd==='outline'?80:60):Number(arg)
@@ -277,7 +285,7 @@ async function inspect([cmd,file,arg,opt]){
   return JSON.stringify({encoding:'o200k_base',source,request,page,total:request+page,
     saved:source-request-page,next:JSON.parse(result).next??null,scope:'First page only. Excludes discovery, tools and model.'},null,2)
 }
-if(require.main===module && ['auto','graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
+if(require.main===module && ['auto','records','graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
   inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && ['mcp-route','mcp-route-compact'].includes(process.argv[2])) {
   require('./mcp-router.cjs').routedBatch(process.argv.slice(3),{compact:process.argv[2]==='mcp-route-compact'}).then(summary=>{

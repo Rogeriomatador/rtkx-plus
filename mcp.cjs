@@ -15,7 +15,7 @@ const app=require('./app.cjs')
 const {createHash}=require('node:crypto')
 const info={name:'rtkx-plus',version:require('./package.json').version}
 const str={type:'string'},num={type:'integer'}
-const views=['auto','outline','digest','graph','trace','select','group','tools','schema','result','packed']
+const views=['auto','outline','digest','graph','trace','select','group','tools','schema','result','packed','records']
 const filter={query:{anyOf:[str,{type:'array',items:str,maxItems:8}]},limit:num,offset:num,take:num,since:str,audit:{type:'boolean'},
   view:{type:'string',enum:views},fields:{type:'array',items:str},prior:str}
 const reply=text=>({content:[{type:'text',text}]})
@@ -142,6 +142,7 @@ async function serve(args) {
           const d=ctx.get(id),{findTools,toolSchema}=require('./tool-catalog.cjs')
           return reply(JSON.stringify({id,...(a.view==='tools'?findTools(d.raw,a.query,a.limit,a.offset):toolSchema(d.raw,a.query))}))
         }
+        if(a.view==='records')return reply(await require('./records.cjs').records(ctx.get(id),a))
         if(a.view==='auto')return reply(await require('./auto.cjs').auto(ctx.get(id),a,memory,meter?count:null))
         if(a.view)return reply(await evidence(ctx.get(id),a))
         if(a.since) return reply(delta(ctx.get(a.since),ctx.get(id)))

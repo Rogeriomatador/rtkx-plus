@@ -27,7 +27,7 @@ function sequence(values){
   }
   return {runs}
 }
-function column(values,count){
+function column(values,count,adaptive){
   const groups=new Map()
   values.forEach((v,i)=>{
     const k=json(v)
@@ -38,9 +38,11 @@ function column(values,count){
   const choices=[{values}]
   if(groups.size<values.length)choices.push({byRow:[...groups.values()].map(g=>[ranges(g.rows),g.value])})
   if(values.every(x=>typeof x==='string'))choices.push(sequence(values))
-  return smallest(choices,count)
+  const base=smallest(choices,count)
+  if(!adaptive||Buffer.byteLength(json(values))>65536)return base
+  return require('./vectors.cjs').vector(values,count,base)
 }
-function pack(rows,count){
+function pack(rows,count,adaptive=false){
   const keys=[...new Set(rows.flatMap(Object.keys))]
   if(keys.length>100||keys.length*rows.length>200000)return {records:rows}
   const columns=Object.create(null)
@@ -48,18 +50,25 @@ function pack(rows,count){
     const present=rows.map((x,i)=>Object.hasOwn(x,k)?i+1:0).filter(Boolean)
     const values=rows.map(x=>Object.hasOwn(x,k)?x[k]:null)
     if(k==='fullPath'&&rows.every(x=>typeof x.name==='string'&&typeof x.fullPath==='string'&&x.fullPath.endsWith('.'+x.name))){
-      columns[k]={prefix:column(rows.map(x=>x.fullPath.slice(0,-x.name.length)),count),append:'name'}
+      columns[k]={prefix:column(rows.map(x=>x.fullPath.slice(0,-x.name.length)),count,adaptive),append:'name'}
     }else if(k==='parentName'&&rows.every(x=>typeof x.fullPath==='string'&&typeof x.parentName==='string'&&x.fullPath.split('.').at(-2)===x.parentName)){
       columns[k]={fromPath:'penultimate dot segment'}
-    }else columns[k]=column(values,count)
+    }else columns[k]=column(values,count,adaptive)
     if(present.length!==rows.length)columns[k].present=ranges(present)
   }
-  return smallest([{records:rows},{columns}],count)
+  const choices=[{records:rows},{columns}]
+  if(adaptive&&keys.length&&rows.every(row=>Object.keys(row).length===keys.length))
+    choices.push({keys,cells:rows.map(row=>keys.map(k=>row[k]))})
+  return smallest(choices,count)
 }
 function expand(c,n){
   if(Object.hasOwn(c,'constant'))return Array(n).fill(c.constant)
   if(c.values)return c.values
   if(c.runs)return c.runs.flatMap(x=>typeof x==='string'?[x]:Array.from({length:x[2]},(_,i)=>x[0]+String(+x[1]+i).padStart(x[1].length,'0')))
+  if(!c.byRow){
+    const {present,...vector}=c
+    return require('./vectors.cjs').expandVector(vector,n,4194304)
+  }
   const out=Array(n)
   for(const [spec,value] of c.byRow)for(const span of spec.split(',')){
     const [a,b=a]=span.split('-').map(Number)
@@ -67,19 +76,20 @@ function expand(c,n){
   }
   return out
 }
-function unpack({columns,records,n}){
+function unpack({columns,records,n,keys,cells}){
   if(records)return records
+  if(cells)return cells.map(row=>Object.fromEntries(keys.map((k,i)=>[k,row[i]])))
   const rows=Array.from({length:n},()=>Object.create(null))
   for(const [k,c] of Object.entries(columns)){
-    if(c.prefix||c.fromPath)continue
+    if(c.append==='name'||c.fromPath)continue
     const values=expand(c,n),mask=c.present?expand({byRow:[[c.present,true]]},n):null
     rows.forEach((r,i)=>{if(!mask||mask[i])r[k]=values[i]})
   }
-  if(columns.fullPath?.prefix)expand(columns.fullPath.prefix,n).forEach((v,i)=>rows[i].fullPath=v+rows[i].name)
+  if(columns.fullPath?.append==='name')expand(columns.fullPath.prefix,n).forEach((v,i)=>rows[i].fullPath=v+rows[i].name)
   if(columns.parentName?.fromPath)for(const row of rows)row.parentName=row.fullPath.split('.').at(-2)
   return rows.map(r=>({...r}))
 }
-function table(d,a,count){
+function table(d,a,count,adaptive=false){
   const {offset=0,limit=1000}=a
   if(!Number.isInteger(offset)||offset<0||offset>d.rows.length||!Number.isInteger(limit)||limit<1||limit>1000)
     throw Error('Invalid auto page')
@@ -93,7 +103,7 @@ function table(d,a,count){
   }
   let rows=d.rows.slice(offset,offset+limit).map(s=>JSON.parse(s))
   for(;;){
-    const page={id:d.id,n:rows.length,offset,total:d.rows.length,...pack(rows,count)}
+    const page={id:d.id,n:rows.length,offset,total:d.rows.length,...pack(rows,count,adaptive)}
     if(d.note)page.warning=d.note
     if(d.type==='blender')page.header=d.header
     if(offset+rows.length<d.rows.length)page.next=offset+rows.length
@@ -142,4 +152,4 @@ async function auto(d,a,memory,count){
   if(d.bytes>65536)return map
   return map.includes(' outline 0 symbols/')||Buffer.byteLength(map)>=d.bytes?d.id+' raw\n'+d.raw:map
 }
-module.exports={auto,pack,unpack}
+module.exports={auto,pack,unpack,table}

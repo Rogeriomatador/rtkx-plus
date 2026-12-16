@@ -135,8 +135,8 @@
       "id": "connect-prompt",
       "scope": "beta2-instructions",
       "baselineTokens": 582,
-      "candidateTokens": 98,
-      "savedTokens": 484
+      "candidateTokens": 94,
+      "savedTokens": 488
     },
     {
       "id": "ranges-fresh",
@@ -234,8 +234,8 @@
       "id": "skill",
       "scope": "beta2-instructions",
       "baselineTokens": 1111,
-      "candidateTokens": 368,
-      "savedTokens": 743
+      "candidateTokens": 390,
+      "savedTokens": 721
     }
   ]
 }

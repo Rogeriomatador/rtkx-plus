@@ -46,6 +46,11 @@ test('real compact metered MCP writes the same tokens shown by usage, without so
     const call=async args=>(await client.callTool({name:'rtkx',arguments:args})).content[0].text
     assert.match(await call({op:'capture',file:'f1',view:'ranges',query:'1'}),/secret content/)
     const {usage}=JSON.parse(await call({op:'connect',usage:true}))
+    const visual=JSON.parse(await call({op:'connect',video:true}))
+    assert.match(visual.dashboard,/^http:[/][/]127[.]0[.]0[.]1:/)
+    assert.equal(JSON.parse(await call({op:'connect',video:true})).dashboard,visual.dashboard)
+    assert.equal(JSON.parse(await call({op:'connect'})).dashboard,undefined)
+    assert.equal((await (await fetch(visual.dashboard+'usage')).json()).profile,'test')
     const result=snapshot('test',path.join(root,'.rtkx'))
     const row=result.rows.find(x=>x.op==='capture')
     assert.equal(row.mode,'ranges')

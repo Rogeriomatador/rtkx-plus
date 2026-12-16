@@ -16,9 +16,10 @@ video{width:100%;max-height:340px;border-radius:10px;background:#000}
 .ok{color:#3ee6c4;font-weight:600}.err{color:#ff8a8a;font-weight:600}
 .pill{padding:2px 8px;border-radius:99px;background:#13213a}
 a{color:#7cc8ff}
-@media (prefers-reduced-motion:reduce){video{display:none}}
+[hidden]{display:none}
 </style></head><body><div class="card">
-<video id="v" muted playsinline autoplay preload="auto"></video>
+<video id="v" muted playsinline controls preload="metadata"></video>
+<a id="panel" hidden target="_blank" rel="noopener noreferrer">Abrir painel 3D do RTKX Plus ↗</a>
 <div class="row"><span id="s" class="ok">RTKX Plus</span><span id="m"></span></div>
 </div><script>
 const post=m=>parent.postMessage(Object.assign({jsonrpc:'2.0'},m),'*')
@@ -36,9 +37,21 @@ function show(r){
   if(x.root)pill('Projeto: '+x.root)
   pill('Arquivos: '+x.files)
   if(x.usage&&x.usage.savedTokens!=null)pill('Economia: '+x.usage.savedTokens+' tokens')
-  if(x.clip&&x.mcp==='ok'){v.src=x.clip;v.play().catch(()=>{v.controls=true})}else v.style.display='none'
+  const link=document.getElementById('panel')
+  link.hidden=true
+  link.removeAttribute('href')
+  if(x.mcp==='ok'&&/^http:[/][/]127[.]0[.]0[.]1:[0-9]+[/][a-f0-9]{36}[/]$/.test(x.dashboard)){
+    link.href=x.dashboard;link.hidden=false
+    link.onclick=e=>{e.preventDefault();post({id:2,method:'ui/open-link',params:{url:link.href}})}
+  }
+  v.hidden=!(x.clip&&x.mcp==='ok')
+  if(!v.hidden){
+    v.src=x.clip
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)v.play().catch(()=>{})
+  }else v.removeAttribute('src')
 }
 addEventListener('message',e=>{
+  if(e.source!==parent)return
   const d=e.data
   if(!d||d.jsonrpc!=='2.0')return
   if(d.id===1&&!initialized){initialized=true;post({method:'ui/notifications/initialized',params:{}});return}

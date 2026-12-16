@@ -20,7 +20,7 @@ Execute npm ci --ignore-scripts e node rtkx.cjs token-bench --brief com Node 24+
 
 As cinco primeiras linhas contam os argumentos serializados com nome da ferramenta e as respostas textuais de um MCP local. O teste confere os totais reais e normaliza apenas IDs derivados de diretórios temporários. Nas revalidações a captura inicial é comum e fica de fora. As demais linhas comparam textos ou pacotes, sem transporte. Para uma linha prefira recall simples. Para dados curtos, auto pode manter o original.
 
-Os textos em LF de AGENTS.md e da skill principal passaram de 1.337 e 1.111 tokens para 570 e 368. O prompt de conexão passou de 582 para 98 e a lista compacta com raiz de 333 para 321. A referência é a [beta.2](https://github.com/Rogeriomatador/rtkx-plus/tree/a330b30670b2c6a0bbf66bb5d8eda5ba60bda56f). O custo depende do que o cliente carrega. Os testes não medem qualidade de resposta do modelo ou faturamento.
+Os textos em LF de AGENTS.md e da skill principal passaram de 1.337 e 1.111 tokens para 570 e 390. O prompt de conexão passou de 582 para 94 e a lista compacta com raiz de 333 para 321. A referência é a [beta.2](https://github.com/Rogeriomatador/rtkx-plus/tree/a330b30670b2c6a0bbf66bb5d8eda5ba60bda56f). Desde a inclusão do link do painel, a skill cresceu 22 tokens e o prompt diminuiu 4 em relação ao registro anterior. A URL dinâmica da resposta não faz parte dessas medições. O custo depende do que o cliente carrega. Os testes não medem qualidade de resposta do modelo ou faturamento.
 
 ### Contagem e pesquisa
 

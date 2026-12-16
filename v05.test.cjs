@@ -164,6 +164,11 @@ test('MCP Apps hosts get an inline connect view, others keep plain text',async t
   const res=await rich.callTool({name:'connect',arguments:{video:true}})
   assert.ok(!res.isError)
   assert.equal(res.structuredContent.clip,app.clip)
+  assert.match(contents[0].text,/ui\/open-link/)
+  const url=res.structuredContent.dashboard
+  assert.equal(JSON.parse(res.content[0].text).dashboard,url)
+  assert.equal((await fetch(url)).status,200)
+  assert.equal((await (await fetch(url+'usage')).json()).temporary,true)
   assert.equal(JSON.parse(res.content[0].text).mcp,'ok')
 })
 test('compact tool definition stays small',async t=>{

@@ -116,7 +116,7 @@ function draw(){
   exportData={profile:data.profile,days,since:live?opened:null,totals:t,rows}
   const {calls=0,requestTokens:req=0,replyTokens:reply=0,sourceTokens:src=0}=t,total=req+reply
   $('profile').textContent='◈  '+data.profile+'  /  Local'
-  $('flags').textContent='--memory '+data.profile+' --meter o200k_base'
+  $('flags').textContent=data.temporary?'Notas e contadores expiram ao desconectar o MCP':'--memory '+data.profile+' --meter o200k_base'
   $('headline').textContent=fmt(total)+' tokens'
   $('sub').textContent=fmt(calls)+' chamadas · '+vault.notes.length+' notas'
   nodes.clear();edges.length=0

@@ -4,6 +4,14 @@
 
 # RTKX Plus
 
+### [Ver o vídeo de conexão](https://github.com/Rogeriomatador/rtkx-plus/releases/latest/download/rtkx-connected.mp4) · [Testes no Windows e Linux](https://github.com/Rogeriomatador/rtkx-plus/actions/workflows/check.yml?query=branch%3Artkx%2Ftoken-adaptation-v07)
+
+Com esta versão instalada, peça **Conecte ao RTKX Plus** no chat do seu computador. Com `video: true`, o MCP devolve o vídeo e um link **Abrir painel 3D** exclusivo da conexão. O player depende do cliente. Se o chat bloquear o botão, abra o endereço retornado em `dashboard` no mesmo computador. Mantenha o MCP ligado e evite compartilhar o endereço. Para abrir pelo terminal, use `rtkx dashboard local` com o nome do seu perfil.
+
+Com `--memory PERFIL`, o painel usa as notas e medições desse perfil. Sem memória, notas e totais duram apenas durante a sessão, sem histórico diário. Use `--meter o200k_base` para medir tokens.
+
+Os testes de [conexão compacta](dashboard.test.cjs) e [cartão MCP Apps](v05.test.cjs) verificam a entrega do endereço. Rode `npm test` para reproduzir. [Verificação da animação e câmera em Windows e Linux](https://github.com/Rogeriomatador/rtkx-plus/actions/runs/49856607946) com testes matemáticos. Os testes interativos no Edge foram locais.
+
 **[Meu consumo](GUIDE.md#painel-pessoal)** · Rode `node rtkx.cjs dashboard local` no checkout para visualizar o grafo do perfil no navegador.
 
 **Em teste · 0.7.0-beta.3** · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)

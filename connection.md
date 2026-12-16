@@ -1,6 +1,6 @@
 # Conecte ao RTKX Plus
 
-Chame connect com {"video":true,"usage":true} ou rtkx com "op":"connect" e os mesmos parâmetros. Informe a versão, o escopo e o uso confirmados. Separe a situação do Studio. Mostre o clipe uma vez após conexão bem-sucedida. Preserve erros e omita dados privados. Sem MCP, consulte o README. Antes de editar, releia as linhas exatas.
+Chame connect {"video":true,"usage":true} ou rtkx com "op":"connect" e os mesmos parâmetros. Informe versão, escopo, uso e Studio separadamente. Após conexão, mostre o vídeo uma vez e [Abrir painel 3D](URL) com a URL retornada em dashboard. Preserve erros e privacidade. Antes de editar, releia as linhas exatas.
 
 ## Prompt de vídeo para um gerador compatível
 

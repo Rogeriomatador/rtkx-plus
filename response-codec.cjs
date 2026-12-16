@@ -2,20 +2,22 @@
 // Reversible encoding for ordinary text-only MCP results. No execution or network.
 const {isDeepStrictEqual}=require('node:util')
 const {tokenCount}=require('./context-governor.cjs')
+const {vector,expandVector}=require('./vectors.cjs')
+const ADAPTIVE='rtkx-result-v2'
 const MAX=128*1024,ROWS=4096,FORMAT='rtkx-result-v1'
 const size=Buffer.byteLength
 function exactKeys(obj,keys){return obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k))}
 function textResult(text){return {content:[{type:'text',text}]}}
-function encode(raw,count=tokenCount){
+function encode(raw,count=tokenCount,adaptive=false){
   if(typeof raw!=='string')throw Error('Expected JSON text')
   if(size(raw)>MAX)return raw
   let result
   try{result=JSON.parse(raw)}catch{return raw}
   // Refuse duplicate keys, noncanonical numbers, and extra outer metadata.
-  if(raw.trim()!==JSON.stringify(result)||!exactKeys(result,['content'])||
+  if(!exactKeys(result,['content'])||
     !Array.isArray(result.content)||result.content.length!==1||
     !exactKeys(result.content[0],['type','text'])||result.content[0].type!=='text'||
-    typeof result.content[0].text!=='string')return raw
+    typeof result.content[0].text!=='string'||raw!==JSON.stringify(textResult(result.content[0].text)))return raw
   const text=result.content[0].text,candidates=[]
   const lines=text.match(/[^\n]*\n|[^\n]+$/g)||[]
   if(lines.length<=ROWS){
@@ -25,7 +27,9 @@ function encode(raw,count=tokenCount){
       if(last&&last[1]===line)last[0]++
       else runs.push([1,line])
     }
-    candidates.push({format:FORMAT,encoding:'line-runs',runs})
+    if(runs.length<lines.length)candidates.push({format:FORMAT,encoding:'line-runs',runs})
+    if(adaptive&&lines.length>1)
+      candidates.push({format:ADAPTIVE,encoding:'lines',n:lines.length,column:vector(lines,count)})
   }
   try{
     const rows=JSON.parse(text)
@@ -34,16 +38,20 @@ function encode(raw,count=tokenCount){
       const keys=Object.keys(rows[0])
       // Uniform ordered keys only. Never equate missing and null.
       if(keys.length>0&&keys.length<=100&&rows.length*keys.length<=20000&&
-        rows.every(r=>isDeepStrictEqual(Object.keys(r),keys)))
+        rows.every(r=>isDeepStrictEqual(Object.keys(r),keys))){
         candidates.push({format:FORMAT,encoding:'table',keys,rows:rows.map(r=>keys.map(k=>r[k]))})
+        if(adaptive)candidates.push({format:ADAPTIVE,encoding:'columns',n:rows.length,keys,
+          columns:keys.map(k=>vector(rows.map(r=>r[k]),count))})
+      }
     }
   }catch{}
+  if(!candidates.length)return raw
   let best=raw,bestTokens=count(raw)
   for(const c of candidates){
     const encoded=JSON.stringify(c)
     if(size(encoded)>MAX)continue
     try{
-      if(!isDeepStrictEqual(JSON.parse(expand(encoded)),result))continue
+      if(expand(encoded)!==raw)continue
       const n=count(encoded)
       if(n<bestTokens){best=encoded;bestTokens=n}
     }catch{}
@@ -53,9 +61,32 @@ function encode(raw,count=tokenCount){
 function expand(raw){
   if(typeof raw!=='string'||size(raw)>MAX)throw Error('Encoded result exceeds 128 KiB')
   const p=JSON.parse(raw)
-  if(p?.format!==FORMAT)return raw
+  if(p?.format!==FORMAT&&p?.format!==ADAPTIVE)return raw
   let text=''
-  if(p.encoding==='line-runs'&&exactKeys(p,['format','encoding','runs'])&&Array.isArray(p.runs)&&p.runs.length<=ROWS){
+  if(p.format===ADAPTIVE){
+    if(p.encoding==='lines'&&exactKeys(p,['format','encoding','n','column'])){
+      const lines=expandVector(p.column,p.n,MAX)
+      if(!lines.every(x=>typeof x==='string'))throw Error('Invalid text lines')
+      text=lines.join('')
+    }else if(p.encoding==='columns'&&exactKeys(p,['format','encoding','n','keys','columns'])&&
+      Number.isSafeInteger(p.n)&&p.n>=1&&p.n<=1000&&Array.isArray(p.keys)&&Array.isArray(p.columns)&&
+      p.keys.length>0&&p.keys.length<=100&&p.keys.length*p.n<=20000&&p.keys.length===p.columns.length&&
+      p.keys.every(k=>typeof k==='string')&&new Set(p.keys).size===p.keys.length){
+      const rows=Array.from({length:p.n},()=>Object.create(null))
+      let left=MAX-2-(p.n-1)-2*p.n
+      for(const [j,k] of p.keys.entries()){
+        left-=(size(JSON.stringify(k))+1+(j?1:0))*p.n
+        if(left<0)throw Error('Expanded table exceeds 128 KiB')
+        const values=expandVector(p.columns[j],p.n,left)
+        for(let i=0;i<p.n;i++){
+          left-=size(JSON.stringify(values[i]))
+          if(left<0)throw Error('Expanded table exceeds 128 KiB')
+          rows[i][k]=values[i]
+        }
+      }
+      text=JSON.stringify(rows)
+    }else throw Error('Invalid adaptive result')
+  }else if(p.encoding==='line-runs'&&exactKeys(p,['format','encoding','runs'])&&Array.isArray(p.runs)&&p.runs.length<=ROWS){
     let n=0,bytes=0
     const parts=[]
     for(const run of p.runs){
@@ -84,4 +115,4 @@ function expand(raw){
   if(size(output)>MAX)throw Error('Expanded result exceeds 128 KiB')
   return output
 }
-module.exports={encode,expand}
+module.exports={encode,expand,encodeAdaptive:(raw,count)=>encode(raw,count,true)}

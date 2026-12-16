@@ -23,7 +23,7 @@ rtkx routes-schema MANIFEST SERVER NAME [FINGERPRINT]
 rtkx mcp-route MANIFEST PLAN_JSON --execute | mcp-route-compact ...
 rtkx tools-find FILE [QUERY] [LIMIT] [OFFSET]  discover exported MCP definitions
 rtkx tools-schema FILE NAME [FINGERPRINT]    exact parsed definition
-rtkx result-compact FILE | result-expand FILE   reversible text-only MCP result
+rtkx result-compact FILE [--auto] | result-expand FILE [--exact]   text-only MCP
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [DIR]  (default ~/.claude/skills/rtkx)
@@ -134,11 +134,14 @@ function run([cmd,file,arg,opt,...extra]) {
     return JSON.stringify(cmd==='routes-find'?findRoutes(routes,arg??'',opt===undefined?8:Number(opt),extra.length?Number(extra[0]):0):routeSchema(routes,arg,opt,extra[0]))+'\n'
   }
   if(cmd==='result-compact'||cmd==='result-expand'){
-    check(file && arg===undefined && opt===undefined && !extra.length)
+    const packing=cmd==='result-compact'
+    check(file && (arg===undefined||arg===(packing?'--auto':'--exact')) && opt===undefined && !extra.length)
     check(fs.statSync(file).size<=131072,'Result: up to 128 KiB')
     const raw=decode(load(file))
     const codec=require('./response-codec.cjs')
-    return (cmd==='result-compact'?codec.encode(raw):codec.expand(raw))+'\n'
+    if(packing&&arg==='--auto')return codec.encodeAdaptive(raw)
+    if(!packing&&arg==='--exact')return codec.expand(raw)
+    return (packing?codec.encode(raw):codec.expand(raw))+'\n'
   }
   if(cmd==='tools-find'||cmd==='tools-schema'){
     check(file && (cmd==='tools-find'?extra.length<=1:arg&&!extra.length))

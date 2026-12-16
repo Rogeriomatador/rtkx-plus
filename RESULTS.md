@@ -11,6 +11,12 @@ Execute `node scripts/skill-mcp-bench.cjs` no checkout. O teste usa um processo 
 
 O catálogo MCP compacto aumentou de 321 para 323 tokens com a inclusão de skills. As consultas acima excluem a listagem inicial e o transporte. São dois casos de seleção correta, sem avaliação da resposta final de um modelo. Quando o caminho é conhecido, a busca adiciona custo. Os testes de definições abaixo refletem o commit ad8524e, anterior à inclusão de skills.
 
+### Custo da paginação de skills
+
+No mesmo script, a consulta sem palavras-chave encontrou as duas skills do checkout. Com limite de 100 tokens por resposta, o primeiro pedido e a resposta somaram 111 tokens e trouxeram uma sugestão. Ler ambas em duas chamadas custou 224 tokens. Sem o teto, uma única chamada custou 157 tokens e trouxe as duas. O script confere que a ordem e os dados recuperados são iguais.
+
+**Como interpretar.** Se a primeira sugestão bastar, a consulta termina 46 tokens antes. Se precisar das duas, a paginação acrescenta 67 tokens. O limite controla o tamanho de cada resposta. O custo total depende de quantas páginas forem necessárias.
+
 ## Prévia · Definições MCP sob demanda
 
 Rode `node scripts/pack-mcp-bench.cjs` no checkout após instalar as dependências. O teste exporta tools/list de um processo RTKX local e compara consultas no servidor compacto. Confere nomes, ordem e definições completas. Três execuções locais com Node 24 e orçamento de 2048 tokens por resposta produziram estes intervalos.

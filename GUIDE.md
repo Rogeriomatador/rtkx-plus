@@ -272,4 +272,16 @@ Quando já souber o caminho, leia diretamente a skill necessária. Quando houver
 
 A busca compara palavras sem acentos e prioriza nomes. Aceita limit de 1 a 10, offset e nextOffset. Consulte file do resultado escolhido com capture e confirme as instruções antes de aplicar. A busca não executa nem instala skills. Ela não controla o contexto que o aplicativo já carregou.
 
-São examinados até 4096 bytes iniciais de SKILL.md em subpastas diretas de skills, .agents/skills, .claude/skills e .codex/skills da raiz. Limite de 512 pastas. O leitor aceita cabeçalhos simples com name e description em uma linha cada. skipped sinaliza itens ignorados. A prévia da descrição tem até 180 caracteres.
+São examinados até 4096 bytes iniciais de SKILL.md em subpastas diretas de skills, .agents/skills, .claude/skills e .codex/skills da raiz. Limite de 512 pastas. O leitor aceita name em uma linha e description em uma linha ou bloco indentado com | ou >, incluindo os sufixos + e -. O texto do bloco é unido com espaços para a busca. skipped sinaliza itens ignorados. A prévia da descrição tem até 180 caracteres.
+
+#### Quando limitar a resposta
+
+Se uma boa sugestão basta, use limit 1. Para controlar o espaço disponível no contexto, envie um teto no MCP, por exemplo
+
+```json
+{"op":"capture","view":"skills","query":"revisão","budgetTokens":100}
+```
+
+O teto aceita de 64 a 16384 tokens o200k_base. Inclui a resposta JSON inteira, com aviso e próxima posição. O pedido é cobrado à parte na medição. O RTKX mantém a ordem e remove resultados do fim até caber. Se o primeiro item ou os metadados não couberem, aumente o teto. Se precisar de mais sugestões, repita a consulta com offset igual ao nextOffset recebido. A lista é atualizada a cada consulta. Reinicie a busca se editar as skills entre páginas.
+
+Se precisa de todas as sugestões, prefira uma página maior. Veja o [custo de percorrer a lista](RESULTS.md#custo-da-paginação-de-skills).

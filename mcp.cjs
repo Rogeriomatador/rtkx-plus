@@ -123,8 +123,8 @@ async function serve(args) {
       const definition=tools.find(t=>t.name===name)
       if(!definition)throw Error('Unsupported tool')
       if(a.view==='skills'){
-        if(name!=='capture'||Object.keys(a).some(k=>!['op','view','query','limit','offset'].includes(k)))
-          throw Error('Use capture view skills with query, limit and offset only')
+        if(name!=='capture'||Object.keys(a).some(k=>!['op','view','query','limit','offset','budgetTokens'].includes(k)))
+          throw Error('Use capture view skills with query, limit, offset and budgetTokens only')
         return reply(JSON.stringify(require('./skill-index.cjs').findSkills(root,a)))
       }
       if(name==='project_find'){

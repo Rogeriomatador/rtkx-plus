@@ -15,6 +15,22 @@ async function main(){
       assert.ok(!res.isError,text)
       return {data:JSON.parse(text),tokens:tokenCount(JSON.stringify(req))+tokenCount(text)}
     }
+    // Count every request, including the offset needed to resume the search.
+    const all=await ask({view:'skills'})
+    const capped=await ask({view:'skills',budgetTokens:100})
+    assert.deepEqual(capped.data.hits,all.data.hits.slice(0,capped.data.hits.length))
+    const recovered=[...capped.data.hits]
+    let total=capped.tokens,next=capped.data.nextOffset
+    while(next!==undefined){
+      assert.equal(next,recovered.length)
+      const more=await ask({view:'skills',budgetTokens:100,offset:next})
+      assert.ok(more.data.hits.length)
+      recovered.push(...more.data.hits)
+      total+=more.tokens
+      next=more.data.nextOffset
+    }
+    assert.deepEqual(recovered,all.data.hits)
+    console.log({all:all.tokens,firstPage:capped.tokens,returned:capped.data.hits.length,matched:all.data.matched,total})
     const names=['rtkx','rtkx-bench']
     for(const [i,query] of ['Blender','token audits'].entries()){
       const found=await ask({view:'skills',query,limit:1})

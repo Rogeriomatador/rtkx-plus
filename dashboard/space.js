@@ -68,24 +68,30 @@ function spaceView(pick){
   }
   const unit=()=>Math.max(.1,Math.min(w/960,h/665))*zoom
   let lastState=''
+  const renderer=modelRenderer()
+  let animation=0
   function frame(now){
     requestAnimationFrame(frame)
     if(!w||document.hidden||!el('report').hidden||now-prior<(playing||drag?30:120))return
     if(!playing&&!drag){
-      const state=[w,h,zoom,dx,dy,tilt,mode,hover?.id,selected,...['labels','dust','size','tilt'].map(id=>el(id).type==='checkbox'?el(id).checked:el(id).value)].join('/')
+      const state=[w,h,zoom,dx,dy,tilt,mode,hover?.id,selected,...['labels','dust','size','tilt','shape','tint','speed'].map(id=>el(id).type==='checkbox'?el(id).checked:el(id).value)].join('/')
       if(state===lastState)return
       lastState=state
     }else lastState=''
-    const dt=Math.min(now-prior,100);prior=now
+    const dt=Math.min(now-prior,100)*Number(el('speed').value);prior=now
     const galaxy=mode==='galaxy',s=unit(),cx=w/2+dx,cy=h/2+dy
-    if(playing&&!hover&&!drag)spin+=dt*.000042
+    const model=galaxy&&el('shape').value!=='galaxy',tint=el('tint').value
+    if(playing&&!hover&&!drag){spin+=dt*(model?.0002:.000042);animation+=dt*.002}
     if(!galaxy&&playing)physics()
     const t=Number(el('tilt').value)*Math.PI/180,c=Math.sin(t),rot=spin+tilt
     const co=Math.cos(rot),si=Math.sin(rot),mult=el('size').value/10
     ctx.globalAlpha=1;ctx.fillStyle=galaxy?'#050609':'#111114';ctx.fillRect(0,0,w,h)
     if(galaxy&&el('dust').checked)ctx.drawImage(bg,0,0,w,h)
     ctx.save();ctx.translate(cx,cy)
-    if(galaxy){
+    let pixels
+    if(model){
+      pixels=renderer.render(ctx,el('shape').value,s,rot,t-.56,dt,playing,tint,el('dust').checked)
+    }else if(galaxy){
       ctx.save();ctx.rotate(-.115)
       if(el('dust').checked){
         ctx.fillStyle='#edefff'
@@ -108,6 +114,13 @@ function spaceView(pick){
     for(const [a,b] of links)if(a===focus||b===focus){related.add(a);related.add(b)}
     for(const n of points){
       let x=n.x,y=n.y
+      if(model){
+        const index=Math.floor((Math.abs(n.phase*.61803)%1)*pixels.length)
+        const p=pixels[index]
+        n.px=p[0];n.py=p[1];n.depth=p[2]
+        if(n.id==='total')n.px=n.py=0
+        continue
+      }
       if(galaxy){
         const a=n.phase+rot
         x=n.orbit*Math.cos(a);y=n.orbit*Math.sin(a)*c
@@ -122,23 +135,31 @@ function spaceView(pick){
     for(const [a,b] of links){
       const lit=a===focus||b===focus
       if(galaxy&&!lit)continue
+      if(model&&focus?.id==='total'&&!hover)continue
       ctx.globalAlpha=lit?.53:b.star?.08:.25;ctx.strokeStyle=lit?'#d1c2ff':'#c2c4d8'
       ctx.beginPath();ctx.moveTo(a.px,a.py);ctx.lineTo(b.px,b.py);ctx.stroke()
+      if(lit&&playing){
+        const f=(animation*.36+Math.abs(b.phase))%1
+        glow(ctx,a.px+(b.px-a.px)*f,a.py+(b.py-a.py)*f,6,tint,.85)
+      }
     }
     const texts=[]
     for(const n of points){
       const bright=focus===n,age=now-n.birth
-      const r=Math.max(1,n.radius*mult*Math.sqrt(s)),x=n.px,y=n.py
+      const r=Math.max(1,n.radius*mult*Math.sqrt(s)*(model?n.depth*.73:1)*(1+.13*Math.sin(animation+n.phase))),x=n.px,y=n.py
       if(Math.abs(x+cx-w/2)>w/2+60||Math.abs(y+cy-h/2)>h/2+60)continue
-      const color=bright?'#c9b2ff':n.color||'#f4f6ff'
-      if(galaxy||bright)glow(ctx,x,y,r*(n.star?5:6),color,n.star?.33:.47)
+      const color=bright?'#c9b2ff':n.color||(model?tint:'#f4f6ff')
+      if(galaxy||bright){
+        glow(ctx,x,y,r*(n.star?5:6),color,n.star?.33:.47)
+        if(model)glow(ctx,x,y,r*2.3,color,.8)
+      }
       ctx.globalAlpha=hover&&!related.has(n)&&!bright?.35:1
-      ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
+      ctx.fillStyle=model?'#fff':color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()
       if(bright||(playing&&!reduced&&age<1600)){
         ctx.globalAlpha=bright?1:1-age/1600;ctx.strokeStyle=color
         ctx.beginPath();ctx.arc(x,y,r+5+(bright?0:age*.016),0,Math.PI*2);ctx.stroke()
       }
-      if(!n.star&&el('labels').checked)texts.push(n)
+      if(!n.star&&el('labels').checked&&(!model||bright||zoom>1.65))texts.push(n)
     }
     ctx.font='12px Segoe UI, sans-serif';ctx.textAlign='center';ctx.globalAlpha=1
     const boxes=[]
@@ -193,5 +214,5 @@ function spaceView(pick){
   function play(){el('play').textContent=playing?'Ⅱ':'▷';el('play').title=playing?'Pausar movimento':'Retomar movimento'}
   play();el('play').onclick=()=>{playing=!playing;play()}
   requestAnimationFrame(frame)
-  return {update,select:id=>{selected=id},mode:m=>{mode=m;el('home').click()}}
+  return {install:paths=>{renderer.install(paths);lastState=''},update,select:id=>{selected=id},mode:m=>{mode=m;el('home').click()}}
 }

@@ -21,7 +21,8 @@ function tab(id){
   $('config').hidden=true
   if(id!=='usage'){mode=id;view.mode(id)}
   for(const name of ['usage','network','galaxy'])$(name).classList.toggle('active',name===id)
-  $('label').textContent=mode==='galaxy'?'GALÁXIA LOCAL':'GRAFO DE RELAÇÕES'
+  $('shapes').hidden=id!=='galaxy'
+  $('label').textContent=mode==='galaxy'?$('shape').selectedOptions[0].textContent.toUpperCase():'GRAFO DE RELAÇÕES'
 }
 for(const id of ['usage','network','galaxy'])$(id).onclick=()=>tab(id)
 $('toggle').onclick=()=>tab(mode==='galaxy'?'network':'galaxy')
@@ -37,7 +38,7 @@ $('close').onclick=()=>$('right').hidden=true
 $('settings').onclick=$('tune').onclick=()=>{if(!$('report').hidden)tab(mode);$('config').hidden=!$('config').hidden}
 $('expand').onclick=()=>document.body.classList.toggle('focus')
 document.onkeydown=e=>{
-  if($('editor').open)return
+  if(document.querySelector('dialog[open]'))return
   if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();$('find').click()}
   if(e.key==='Escape'){if(localGraph){localGraph=false;renderGraph()}$('config').hidden=$('right').hidden=true;document.body.classList.remove('focus');if(mobile())sidebar(false)}
 }
@@ -57,7 +58,11 @@ function select(id,open=true){
   const links=$('links');links.replaceChildren()
   links.append(btn(localGraph?'Mostrar grafo completo':'Ver grafo local',()=>{localGraph=!localGraph;tab('network');renderGraph();select(id,false)}))
   if(n.group==='Pendentes')links.append(btn('Criar esta nota',()=>edit(null,n.label)))
-  if(n.note)links.append(btn('Editar nota',()=>edit(n.note)))
+  if(n.note){
+    const pack=btn('Preparar contexto para IA',()=>openPack(n.note))
+    pack.className='primary'
+    links.append(pack,btn('Editar nota',()=>edit(n.note)))
+  }
   else if(n.group==='Skills')links.append(btn('Criar nota vinculada',()=>edit(null,'','[['+n.label+']]')))
   for(const incoming of [false,true]){
     const group=edges.filter(e=>e[+incoming]===id).map(e=>nodes.get(e[+!incoming])).filter(Boolean)
@@ -257,3 +262,71 @@ async function load(){
   setInterval(()=>{if(!document.hidden)refresh()},3000)
 }
 load()
+$('shape').onchange=()=>{tab('galaxy');$('home').click()}
+$('import').onclick=()=>$('designer').showModal()
+$('quit').onclick=()=>$('designer').close()
+$('file').onchange=async()=>{
+  const file=$('file').files[0]
+  if(!file)return
+  try{
+    if(file.size>131072)throw Error('O arquivo excede 128 KiB.')
+    view.install(readShape(await file.text()))
+    $('shape').lastElementChild.disabled=false
+    $('shape').value='custom';$('shape').onchange()
+    $('designer').close();$('error').textContent=''
+  }catch{$('error').textContent='Arquivo inválido. Confira o formato, as coordenadas e o tamanho.'}
+  finally{$('file').value=''}
+}
+$('sample').onclick=()=>{
+  const paths=[]
+  for(const side of [-1,1])for(const radius of [1,.72,.44]){
+    const path=[]
+    for(let i=0;i<=95;i++){
+      const t=i/95*Math.PI*2
+      path.push([side*radius*(.44+.44*Math.cos(t))*(1+.22*Math.sin(t)),-radius*Math.sin(t)*(.71+.19*Math.sin(t)),.2*Math.cos(2*t)])
+    }
+    paths.push(path)
+  }
+  paths.push([[0,-.6,0],[0,.6,0]])
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,paths})],{type:'application/json'}))
+  a.download='borboleta.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+async function copy(id,b){
+  try{await navigator.clipboard.writeText($(id).value);b.textContent='Copiado'}
+  catch{$(id).select();b.textContent='Use Ctrl+C'}
+}
+$('copyPrompt').onclick=()=>copy('promptText',$('copyPrompt'))
+$('copyText').onclick=()=>copy('preview',$('copyText'))
+let sourceNote,requestNo=0
+function resetPack(){
+  requestNo++
+  $('counts').textContent=$('omitted').textContent=$('preview').value=''
+  $('copyText').disabled=true;$('copyText').textContent='Copiar contexto'
+}
+function openPack(note){
+  sourceNote=note;$('priority').value=''
+  $('origin').textContent=note.title
+  $('pack').showModal()
+  $('build').click()
+}
+$('leave').onclick=()=>$('pack').close()
+for(const id of ['budget','depth','back','priority'])$(id).oninput=resetPack
+$('build').onclick=async()=>{
+  resetPack()
+  if(!$('budget').reportValidity())return
+  const seq=requestNo
+  $('counts').textContent='Medindo…'
+  try{
+    const res=await fetch('context',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      revision:vault.revision,title:sourceNote.title,budget:Number($('budget').value),depth:Number($('depth').value),backlinks:$('back').checked,priority:$('priority').value
+    })})
+    if(!res.ok)throw Error(res.status===409?'As notas mudaram. Recarregue a página.':'Confira o orçamento e o perfil.')
+    const d=await res.json()
+    if(seq!==requestNo)return
+    $('counts').textContent=d.text?fmt(d.baseline)+' → '+fmt(d.tokens)+' tokens · '+d.included.length+' de '+vault.notes.length+' notas':'Nota principal acima do teto. Aumente o orçamento.'
+    $('preview').value=d.text
+    $('omitted').textContent=[d.over.length?'Sem espaço ou sem a nota principal: '+d.over.join(', '):'',d.outside.length?'Fora do alcance: '+d.outside.join(', '):''].filter(Boolean).join('\n')
+    $('copyText').disabled=!d.text
+  }catch(e){if(seq===requestNo)$('counts').textContent=e.message}
+}

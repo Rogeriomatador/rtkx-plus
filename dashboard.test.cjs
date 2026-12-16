@@ -74,3 +74,36 @@ test('notes persist across dashboard restarts and reject foreign origins and sta
   assert.deepEqual(await read('beta'),{revision:0,notes:[]})
   assert.doesNotMatch(await (await fetch(url+'usage')).text(),/Example|Other/)
 })
+test('context follows links without duplicates, handles incoming references and respects token limits',()=>{
+  const {noteContext}=require('./note-context.cjs')
+  const notes=[
+    {title:'Projeto',body:'Confira [[Interface]] e [[Dados]].'},
+    {title:'Interface',body:'Menu azul com teclado. '.repeat(7)},
+    {title:'Dados',body:'Banco local SQLite. Backup semanal nas quintas. [[Projeto]]'},
+    {title:'Métricas',body:'Contagem do [[Projeto]] em UTC.'},
+    ...Array.from({length:8},(_,i)=>({title:'Registro '+i,body:'Tarefa de exemplo '+i+' sem relação direta com a consulta.'}))
+  ]
+  const ref=require('js-tiktoken').getEncoding('o200k_base')
+  const count=text=>ref.encode(text,[],[]).length
+  const query={title:'Projeto',depth:2,budget:60}
+  const chosen=noteContext(notes,{...query,priority:'sqlite'})
+  assert.deepEqual(chosen.included,['Projeto','Dados'])
+  assert.equal(chosen.tokens,count(chosen.text))
+  assert.equal(chosen.baseline,count(notes.map(n=>'## '+n.title+'\n'+n.body).join('\n\n')))
+  assert.deepEqual(chosen.over,['Interface'])
+  assert.ok(chosen.outside.includes('Métricas'))
+  assert.match(chosen.text,/quintas/)
+  const reverse=noteContext(notes,{...query,backlinks:true,budget:500})
+  assert.equal(reverse.included.length,4)
+  assert.equal(noteContext(notes,{...query,depth:0}).included.length,1)
+  assert.equal(noteContext(notes,{title:'Interface',budget:16}).text,'')
+  assert.throws(()=>noteContext(notes,{...query,budget:-1}))
+  assert.throws(()=>noteContext(notes,{...query,depth:4}))
+  const limit=count('## Projeto\n'+notes[0].body+'\n\n## Interface\n'+notes[1].body)
+  const normal=noteContext(notes,{...query,budget:limit})
+  const ranked=noteContext(notes,{...query,budget:limit,priority:'sqlite'})
+  assert.doesNotMatch(normal.text,/quintas/)
+  assert.match(ranked.text,/quintas/)
+  assert.ok(ranked.tokens<=limit)
+  console.log('Synthetic graph', {baseline:chosen.baseline,selected:chosen.tokens,limit,normal:normal.tokens,ranked:ranked.tokens})
+})

@@ -5,3 +5,6 @@
 #explain{white-space:pre-wrap;overflow-wrap:anywhere}#links button{white-space:normal;text-align:left}#detail{overflow-wrap:anywhere}
 
 @media(max-width:470px){#tabs button{padding:0 6px;font-size:11px}#caption{bottom:68px}#left{width:min(260px,85vw)}.controls{bottom:12px}.toolbar{top:10px}}
+#shapes{position:absolute;left:16px;top:15px;display:flex;gap:4px;z-index:2}#shapes button,#designer button,#build{background:#2b2b36}#designer button,#build{margin:6px 6px 0 0}#designer textarea{height:165px}#pack textarea{height:22vh}#pack input{padding:6px;font-size:14px;background:#16161b;width:auto}#pack input[type=checkbox]{width:15px}#budget{max-width:108px}.options{display:flex;gap:16px;flex-wrap:wrap}#counts{color:#beaff9;font-weight:600}#omitted{white-space:pre-wrap;max-height:80px;overflow:auto}#pack button:disabled{opacity:.5}#error{color:#ffad97}#tint{float:right}#designer input{font-size:14px}dialog{max-height:90dvh;overflow:auto}#links .primary{margin:8px 0}#links .primary:hover{background:#8560dc}
+@media(max-width:620px){#shapes{top:56px;left:auto;right:10px}}
+#pack #priority{width:100%;padding:9px 12px;margin:6px 0;font-size:13px}

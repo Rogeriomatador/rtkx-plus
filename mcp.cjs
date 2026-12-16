@@ -335,7 +335,10 @@ async function serve(args) {
       byOp.calls++
       byOp.tokens+=sent+returned
     }
-    try{memory?.record(ledger)}catch{}
+    try{memory?.record(ledger,result.isError?'errors':op,a.view??a.format)}catch(e){
+      if(!stats.storageErrors)console.error('RTKX: local usage unavailable',e.code)
+      stats.storageErrors=(stats.storageErrors??0)+1
+    }
     return result
   })
   server.onclose=()=>{searchCache?.clear();memory?.close();client?.close()}

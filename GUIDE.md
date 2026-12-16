@@ -1,5 +1,19 @@
 # RTKX Plus 0.7.0-beta.3
 
+## Painel pessoal
+
+Na raiz do checkout com Node 24+, execute o comando abaixo e abra o endereço local impresso. Encerre com Ctrl+C.
+
+~~~sh
+node rtkx.cjs dashboard local
+~~~
+
+Use o mesmo perfil no servidor MCP desta versão com `--memory local --meter o200k_base`. Mantenha os parâmetros de acesso já autorizados. Para separar perfis troque local em ambos os comandos. O painel lê somente a base desse perfil. A separação é por arquivo e conta do sistema, sem autenticação entre pessoas que usam a mesma conta. Mantenha o endereço privado.
+
+A página consulta os totais a cada dez segundos enquanto visível. Desde que abri calcula a variação dos contadores desde a primeira leitura da aba, mesmo com servidores antigos. Os períodos por dia usam UTC e dependem das novas chamadas com medição. Dados anteriores aparecem no acumulado sem categoria. O grafo liga o consumo a pedidos, respostas, chamadas e fontes. Selecione uma operação para ver os modos. Exportar JSON salva o recorte selecionado, incluindo nome do perfil.
+
+O serviço escuta apenas em 127.0.0.1. A tabela diária contém contagens por dia, operação e modo, sem nomes de arquivos ou consultas. O comando forget-profile também remove essas contagens. O saldo de fontes menos pedidos e respostas é uma referência local, sujeita a recapturas. A fatura e a conversa inteira ficam fora do cálculo.
+
 ## Leitura adaptativa
 
 No checkout use Node 24+ e substitua rtkx por node rtkx.cjs. Cada linha abaixo representa uma chamada independente do MCP compacto. Troque ID pelo identificador da primeira captura.

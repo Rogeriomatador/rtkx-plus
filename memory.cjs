@@ -23,6 +23,8 @@ function memory(profile, root=path.join(os.homedir(),'.rtkx')) {
   const put=db.prepare('INSERT INTO votes VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET n=max(-4,min(4,n+excluded.n)),at=excluded.at')
   // Lifetime counters: numbers only, never queries, names or content.
   db.exec('CREATE TABLE IF NOT EXISTS usage(k TEXT PRIMARY KEY,n INTEGER)')
+  db.exec('CREATE TABLE IF NOT EXISTS daily(day TEXT,op TEXT,mode TEXT,calls INTEGER,req INTEGER,reply INTEGER,source INTEGER,PRIMARY KEY(day,op,mode))')
+  const daily=db.prepare('INSERT INTO daily VALUES(?,?,?,?,?,?,?) ON CONFLICT(day,op,mode) DO UPDATE SET calls=calls+excluded.calls,req=req+excluded.req,reply=reply+excluded.reply,source=source+excluded.source')
   const bump=db.prepare('INSERT INTO usage VALUES(?,?) ON CONFLICT(k) DO UPDATE SET n=n+excluded.n')
   // Only numeric row bounds. Include the complete source in the keyed digest.
   db.exec('CREATE TABLE IF NOT EXISTS spans(k TEXT PRIMARY KEY,a INTEGER,b INTEGER,at INTEGER)')
@@ -44,11 +46,20 @@ function memory(profile, root=path.join(os.homedir(),'.rtkx')) {
     weight(d,i,q) {
       return votes.size ? (votes.get(remember(d,i,q))||0)*2 : 0
     },
-    record(counts) {
-      for(const [k,n] of Object.entries(counts))if(/^[a-zA-Z_]{1,32}$/.test(k)&&Number.isSafeInteger(n)&&n)bump.run(k,n)
+    record(counts,op,mode) {
+      db.exec('BEGIN IMMEDIATE')
+      try{
+        if(Number.isSafeInteger(counts.requestTokens)&&Number.isSafeInteger(counts.replyTokens)){
+          const action=['capture','recall','search','studio','project_find','connect','guide','forget','feedback','errors'].includes(op)?op:'other'
+          const view=['auto','ranges','records','raw','rows','header','outline','digest','select','group','graph','trace','tools','schema','packed','result'].includes(mode)?mode:'default'
+          daily.run(new Date().toISOString().slice(0,10),action,view,counts.calls||1,counts.requestTokens,counts.replyTokens,counts.sourceTokens||0)
+        }
+        for(const [k,n] of Object.entries(counts))if(/^[a-zA-Z_]{1,32}$/.test(k)&&Number.isSafeInteger(n)&&n)bump.run(k,n)
+        db.exec('COMMIT')
+      }catch(e){db.exec('ROLLBACK');throw e}
     },
     lifetime() {return Object.fromEntries(db.prepare('SELECT k,n FROM usage ORDER BY k').all().map(x=>[x.k,x.n]))},
-    clear(){db.exec('DELETE FROM votes; DELETE FROM usage; DELETE FROM spans');votes.clear()},
+    clear(){db.exec('DELETE FROM votes; DELETE FROM daily; DELETE FROM usage; DELETE FROM spans');votes.clear()},
     get count(){return votes.size},
     close(){db.close()}
   }

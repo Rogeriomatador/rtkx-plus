@@ -134,13 +134,19 @@ async function serve(args) {
           throw Error('Use budgetTokens with project_find or full records pages')
         require('./context-governor.cjs').validateBudget(a.budgetTokens)
       }
-      if(a.view&&(a.since||a.take||a.audit))throw Error('Use view separately from since, take or audit')
+      if(a.view&&(a.take||a.audit))throw Error('Use view separately from take or audit')
+      if(a.view&&a.since!==undefined){
+        if(typeof a.since!=='string'||!a.since||a.prior!==undefined||
+          !((name==='capture'&&a.file)||(name==='studio'&&a.source!=='list_roblox_studios')))
+          throw Error('Use since with a fresh file or Studio view, without prior')
+        ctx.get(a.since)
+      }
       if(a.prior!==undefined&&!a.view&&!(name==='search'&&Array.isArray(a.query)&&!a.since&&!a.audit))
         throw Error('Use prior with a view or cached batch')
       if(a.view==='ranges'||a.format==='ranges'){
         const recall=name==='recall'&&a.format==='ranges'&&a.view===undefined
         const read=['capture','search','studio'].includes(name)&&a.view==='ranges'&&a.format===undefined
-        if((!recall&&!read)||['start','end','prior','fields','limit','offset','since','take','audit'].some(k=>a[k]!==undefined))
+        if((!recall&&!read)||(recall&&a.since!==undefined)||['start','end','prior','fields','limit','offset','take','audit'].some(k=>a[k]!==undefined))
           throw Error('Use ranges with query only')
         if(name==='capture'&&!a.file)throw Error('Use ranges with a file')
         if(name==='studio'&&a.source==='list_roblox_studios')throw Error('List sessions separately')
@@ -171,7 +177,7 @@ async function serve(args) {
         if(a.audit) return reply(audit(ctx.get(id),a.limit))
         return reply(ctx.search(id,a.query,a.limit,a.offset,a.take,a.prior))
       }
-      function capture(raw,label,scope,preferenceScope=scope) {
+      async function capture(raw,label,scope,preferenceScope=scope) {
         const old=a.since?ctx.get(a.since):null
         if(old && old.scope!==scope) throw Error('Different sources')
         const d=ctx.put(raw,label,scope)
@@ -183,7 +189,25 @@ async function serve(args) {
           ledger.sourceTokens=d.tokens??=count(raw)
           stats.sourceTokens+=ledger.sourceTokens
         }
-        return old?reply(delta(old,d)):preview(d.id)
+        if(!a.view)return old?reply(delta(old,d)):preview(d.id)
+        const result=await preview(d.id)
+        if(a.prior!==undefined)return result
+        const text=result.content[0].text
+        const equal=require('./view-reuse.cjs').checkView(d,old,a,text)
+        if(!old)return result
+        const totals=stats.viewReuse??={checks:0,reused:0,savedReplyTokens:0}
+        totals.checks++
+        if(equal){
+          const marker=JSON.stringify({id:d.id,viewUnchanged:true,sourceChanged:old.id!==d.id})
+          const n=count(marker),saved=count(text)-n
+          if(saved>0){
+            totals.reused++
+            totals.savedReplyTokens+=saved
+            ledger[measured]=n
+            return reply(marker)
+          }
+        }
+        return result
       }
       switch(name) {
         case 'connect': {

@@ -48,6 +48,7 @@ function parseSearchArgs(args){
     if(!arg.startsWith('--')){positional.push(arg);continue}
     const key=arg.slice(2)
     if(key==='count'&&!options.countOnly){options.countOnly=true;continue}
+    if(key==='auto'&&!options.view){options.view='auto';continue}
     if(key==='or'&&args[i+1]!==undefined){alternatives.push(args[++i]);continue}
     if(!['include','exclude','stamp','offset'].includes(key)||options[key]!==undefined||
        !args[i+1]||args[i+1].startsWith('--'))throw Error('Unknown, repeated or incomplete project-find option: '+arg)

@@ -42,6 +42,7 @@ async function serve(args) {
   const memory=profile?require('./memory.cjs').memory(profile):null
   const ctx=new Context(memory)
   const searchCache=root?require('./search-cache.cjs').createSearchCache():null
+  const measured=Symbol('replyTokens')
   const stats={calls:0,captures:0,sourceBytes:0,replyBytes:0}
   const {tokenCount:count}=require('./context-governor.cjs')
   if(meter) Object.assign(stats,{encoding:'o200k_base',sourceTokens:0,requestTokens:0,replyTokens:0,operations:{}})
@@ -66,7 +67,7 @@ async function serve(args) {
     tool('feedback','Vote only on user request.',{id:str,row:num,query:str,vote:{type:'integer',enum:[-1,1]}},['id','row','query','vote']),
     tool('forget','Evict snapshot.',{id:str},['id'])
   ]
-  if(root) tools.push(tool('project_find','Literal project search (string or 2..8 alternatives). countOnly returns matching line/file totals without paging or budget. include/exclude globs. stamp=new then reuse with nextOffset. budgetTokens caps reply; by_file groups [path, [line,preview] rows].',{query:filter.query,limit:num,budgetTokens:num,offset:num,include:str,exclude:str,stamp:str,countOnly:{type:'boolean'}},['query']))
+  if(root) tools.push(tool('project_find','Literal project search (string or 2..8 alternatives). countOnly returns matching line/file totals without paging or budget. include/exclude globs. stamp=new then reuse with nextOffset. budgetTokens caps reply. view auto also tries spans: dir + file, [line, text or texts index, last?].',{query:filter.query,view:{enum:['auto']},limit:num,budgetTokens:num,offset:num,include:str,exclude:str,stamp:str,countOnly:{type:'boolean'}},['query']))
   if(files.size||root) tools.push(tool('capture',(root?'file: path in root or f-ID. No file: list (query=glob/substring).':'file: f-ID. No file: list IDs.')+' Keeps 12 snapshots.',{file:str,...filter}))
   if(studio) tools.push(tool('studio','Official Studio MCP. First list_roblox_studios. params: studio_id + search_game_tree {datamodel_type Edit|Client|Server, path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path}.',{source:{type:'string',enum:sources},params:{type:'object'},...filter},['source']))
   function listing() {
@@ -74,7 +75,7 @@ async function serve(args) {
     const linked={...connectTool,_meta:{ui:{resourceUri:app.uri}}}
     if(!compact)return tools.map(t=>t.name==='connect'&&withUi?linked:t)
     const ops=tools.map(t=>t.name).filter(n=>!(withUi&&n==='connect'))
-    const combined=tool('rtkx','Capture file or studio source+params. Auto: Luau query=symbol, records=columns or fields. Search/recall by id.'+(root?' project_find: 1..8 literals, include/exclude globs, stamp=new then reuse. countOnly skips paging.':''),
+    const combined=tool('rtkx','Capture file or Studio. Search/recall by id. Auto: Luau symbol or records.'+(root?' project_find: literals, globs, countOnly or auto spans.':''),
       {op:{type:'string',enum:ops},...Object.assign({},...tools.filter(t=>ops.includes(t.name)).map(t=>t.inputSchema.properties))},['op'])
     return withUi?[combined,linked]:[combined]
   }
@@ -192,8 +193,17 @@ async function serve(args) {
             ledger.searchCacheMisses=after.misses-before.misses
             ledger.searchCacheEvictions=after.evictions-before.evictions
           }
+          if(a.view==='auto'){
+            const totals=stats.searchAdaptive??={calls:0,spans:0,baselineTokens:0,replyTokens:0,savedFormatTokens:0}
+            totals.calls++
+            if(fitted.format==='spans')totals.spans++
+            totals.baselineTokens+=fitted.baselineTokens
+            totals.replyTokens+=fitted.tokens
+            totals.savedFormatTokens+=fitted.savedFormatTokens
+            ledger[measured]=fitted.tokens
+          }
           if(a.budgetTokens===undefined)return reply(fitted.text)
-          ledger[fitted.format==='by_file'?'searchGrouped':'searchHits']=1
+          ledger[{by_file:'searchGrouped',hits:'searchHits',spans:'searchSpans'}[fitted.format]]=1
           ledger.searchBudgetOmitted=fitted.omitted
           ledger.searchBudgetReplyTokens=fitted.tokens
           ledger.searchFormatBaselineTokens=fitted.baselineTokens
@@ -201,6 +211,7 @@ async function serve(args) {
           const totals=stats.searchBudget??={calls:0,byFile:0,omitted:0,replyTokens:0,baselineTokens:0,savedFormatTokens:0}
           totals.calls++
           if(fitted.format==='by_file')totals.byFile++
+          if(fitted.format==='spans')totals.spans=(totals.spans??0)+1
           for(const key of ['omitted','baselineTokens','savedFormatTokens'])totals[key]+=fitted[key]
           totals.replyTokens+=fitted.tokens
           return reply(fitted.text)
@@ -268,7 +279,7 @@ async function serve(args) {
     stats.replyBytes+=replyBytes
     ledger.replyBytes=replyBytes
     if(meter){
-      const sent=count(JSON.stringify({name,arguments:a})),returned=ledger.searchBudgetReplyTokens??count(text)
+      const sent=count(JSON.stringify({name,arguments:a})),returned=ledger[measured]??ledger.searchBudgetReplyTokens??count(text)
       stats.requestTokens+=sent
       stats.replyTokens+=returned
       Object.assign(ledger,{requestTokens:sent,replyTokens:returned})

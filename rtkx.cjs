@@ -11,7 +11,7 @@ rtkx show FILE N:M[,N:M] [HASH]  exact ranges, inclusive
 rtkx full FILE [HASH]          original bytes
 rtkx ls [DIR] [BYTES] | rtkx wc FILE...
 rtkx project-find DIR TEXT [LIMIT] [TOKENS] [OFFSET]
-  [--or TEXT]... [--include GLOB] [--exclude GLOB] [--stamp new|VALUE] [--offset N]
+  [--or TEXT]... [--include GLOB] [--exclude GLOB] [--stamp new|VALUE] [--offset N] [--auto]
   --count for matching line/file totals only (omit LIMIT, TOKENS and OFFSET)
 rtkx mcp-discover -- ABSOLUTE_EXECUTABLE [ARG ...]  export trusted local MCP tools/list
 rtkx mcp-call CATALOG NAME ARGS_JSON --execute -- ABSOLUTE_EXECUTABLE [ARG ...]

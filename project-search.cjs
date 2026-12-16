@@ -156,11 +156,14 @@ function projectFind(ws,query,limit=20,offset=0,cache=null,options={}){
 // CLI and both MCP modes must validate before reading, then serialize identically.
 function searchPage(ws,args,cache=null){
   const {query,limit,offset,budgetTokens}=args
-  const {fitSearch,validateBudget}=require('./context-governor.cjs')
+  const {fitSearch,fitAdaptive,validateBudget}=require('./context-governor.cjs')
+  if(args.view!==undefined&&(args.view!=='auto'||args.countOnly))
+    throw Error('Use only view auto for search pages, separately from countOnly')
   if(args.countOnly&&(limit!==undefined||offset!==undefined||budgetTokens!==undefined))
     throw Error('Use countOnly without limit, offset or budgetTokens')
   if(budgetTokens!==undefined)validateBudget(budgetTokens)
   const result=projectFind(ws,query,limit,offset,cache,args)
+  if(args.view==='auto')return fitAdaptive(result,budgetTokens)
   return budgetTokens===undefined?{text:JSON.stringify(result)}:fitSearch(result,budgetTokens)
 }
 module.exports={projectFind,searchPage}

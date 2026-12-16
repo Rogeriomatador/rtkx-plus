@@ -10,7 +10,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test.cjs context.test.cjs next.test.cjs evidence.test.cjs v05.test.cjs v06.test.cjs project-search.test.cjs search-v07.test.cjs context-governor.test.cjs community-bench.test.cjs tool-catalog.test.cjs mcp-discovery.test.cjs response-codec.test.cjs adaptive-codec.test.cjs records.test.cjs mcp-gateway.test.cjs mcp-batch.test.cjs mcp-router.test.cjs",
+    "test": "node --test test.cjs context.test.cjs next.test.cjs evidence.test.cjs v05.test.cjs v06.test.cjs project-search.test.cjs search-v07.test.cjs search-spans.test.cjs context-governor.test.cjs community-bench.test.cjs tool-catalog.test.cjs mcp-discovery.test.cjs response-codec.test.cjs adaptive-codec.test.cjs records.test.cjs mcp-gateway.test.cjs mcp-batch.test.cjs mcp-router.test.cjs",
     "bench": "node bench.cjs",
     "bench:search": "node scripts/search-bench.cjs"
   },

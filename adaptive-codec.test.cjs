@@ -43,6 +43,36 @@ test('vectors round trip cycles with partial tails, missing-like values, progres
     assert.ok(tokenCount(JSON.stringify(c))<=tokenCount(JSON.stringify({values})))
   }
 })
+test('padded IDs and digit slots preserve width, step, suffix and exact line endings',()=>{
+  for(const [start,step,width] of [[997,1,3],[998,-2,4],[100,100,6],[0,1,1]]){
+    const values=Array.from({length:140},(_,i)=>'task-02/🚚 #'+String(start+i*step).padStart(width,'0')+' OK\r\n')
+    const c=vector(values,tokenCount)
+    assert.equal(c.first,String(start).padStart(width,'0'))
+    assert.equal(c.step,step)
+    assert.deepEqual(expandVector(c,values.length),values)
+    const raw=wrap(values.join(''))
+    assert.equal(expand(encodeAdaptive(raw)),raw)
+  }
+  for(const c of [
+    {prefix:'x',first:'-1',step:1,suffix:''},
+    {prefix:'',first:'01',step:-3,suffix:''},
+    {prefix:'',first:'09',step:Number.MAX_SAFE_INTEGER,suffix:''}
+  ])assert.throws(()=>expandVector(c,4))
+})
+test('sparse cycle exceptions retain the first and last errors and all unusual values',()=>{
+  const source=Array.from({length:246},(_,i)=>['build ok\n','process ok\n','done\n'][i%3])
+  const positions=[0,31,120,201,245]
+  for(const i of positions)source[i]='Error '+i+' at file.js:2\r\n'
+  const raw=wrap(source.join('')),packed=encodeAdaptive(raw)
+  const {column}=JSON.parse(packed)
+  assert.deepEqual(column.except,positions.map(i=>[i,source[i]]))
+  assert.equal(expand(packed),raw)
+  assert.ok(tokenCount(packed)<tokenCount(encode(raw)))
+  for(const except of [[],[[1]],[[1.2,true]],[[0,'x'],[0,'y']],[[2,0],[1,0]],[[-1,'x']],[[5,null]]])
+    assert.throws(()=>expandVector({cycle:['x'],except},5))
+  assert.deepEqual(expandVector({cycle:[true],except:[[1,null],[2,false],[3,0]]},5),[true,null,false,0,true])
+  assert.throws(()=>expandVector({cycle:['x'],except:[[1,'z'.repeat(120)]]},5,30),/large/)
+})
 test('malformed and oversized adaptive results fail closed',()=>{
   const fmt='rtkx-result-v2'
   for(const column of [{cycle:[]},{codes:[0,4],dict:['x']},{dict:['x'],codes:[0,0.1]},

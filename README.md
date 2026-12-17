@@ -4,6 +4,8 @@
 
 # RTKX Plus
 
+**Prévia experimental 0.7.0-beta.1:** [release beta](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1). Instale com `npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.1/rtkx-plus-local-0.7.0-beta.1.tgz` após a publicação do pacote. A instalação estável abaixo continua na 0.6.0; as seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
+
 **Novo na 0.6.0** · Use `rtkx auto cena.json` para ler um relatório de cena ou `rtkx auto example.luau step` para recuperar uma função. No MCP, peça `view:"auto"` em capture, studio ou search. [Guia de uso](GUIDE.md) · [Como reproduzir](RESULTS.md)
 
 ![Comparação das sessões completas e pontuais](docs/compare06.svg)
@@ -43,6 +45,52 @@ Abra uma nova sessão no cliente configurado e diga **“Conecte ao RTKX Plus”
 
 O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O servidor anuncia suas instruções ao cliente e oferece o prompt `connect-rtkx`. A IA decide quando chamar a ferramenta. Outros servidores e chats remotos não passam automaticamente pelo RTKX Plus.
 
+## Busca literal no projeto (experimental)
+
+`rtkx project-find . NomeDaFuncao 20` procura o texto exato em arquivos autorizados, sem abrir cada fonte no contexto. No MCP com `--root`, use `project_find` (modo compacto: `rtkx` com `op:"project_find"`, `query:"NomeDaFuncao"` e `limit:20`). Retorna caminhos relativos, linhas e prévias; confirme o trecho atual via `capture` antes de editar. Sem índice persistente ou execução de comandos. Limites: 1.000 arquivos, 20.000 entradas, 32 MiB lidos, 100 resultados; arquivos binários, grandes ou ilegíveis são omitidos e `complete:false` sinaliza busca incompleta. A busca é sensível a maiúsculas, exclui caminhos bloqueados e não segue links simbólicos encontrados na caminhada. Nenhum percentual de economia foi medido para esta função.
+
+### Cache local de buscas (experimental)
+
+O MCP com `--root` reutiliza resultados completos por SHA-256 do conteúdo e da consulta, inclusive entre arquivos idênticos. Cada busca continua relendo e validando os arquivos autorizados: não confia em tamanho ou data de modificação, nem reutiliza páginas parciais. Mantém até 128 entradas, 512 matches por entrada e 2 MiB de dados serializados (não equivale ao uso total de RAM). O cache é descartado ao fechar a sessão. `connect` com `usage:true` mostra hits, misses, evictions e tamanho; apenas contadores numéricos podem entrar no perfil local. O CLI permanece sem cache entre processos. Nenhuma redução de latência ou tokens foi comprovada para este cache; o custo do hash deve ser comparado em benchmark.
+
+### Orçamento de contexto (experimental)
+
+Use `rtkx project-find . NomeDaFuncao 100 500` ou MCP `project_find` com `budgetTokens:500`. O governador compara JSON de hits com grupos por arquivo, escolhe a menor representação medida em o200k_base e verifica a reconstrução dos hits. O limite (64–32768) cobre apenas o texto da resposta, não a chamada, as ferramentas ou o custo do modelo. Se necessário, mantém um prefixo em ordem e indica `omittedByBudget` e `complete:false`; use `nextOffset` como `offset` na próxima busca MCP, ou como último argumento no CLI (`rtkx project-find . NomeDaFuncao 100 500 25`, se `nextOffset` for 25). A paginação relê o projeto: mantenha arquivos e consulta inalterados entre páginas; não é um snapshot. Se nenhum hit couber ou o limite de varredura impedir avanço, aumente o orçamento ou refine a consulta. O formato `by_file` usa `groups:[[path,[[line,preview],...]],...]`. Sem orçamento, a resposta mantém o formato anterior. Com memória local, apenas contadores numéricos das escolhas e omissões são gravados. Os contadores `searchFormatBaselineTokens` e `searchFormatSavedTokens` comparam apenas a representação dos mesmos hits retornados, sem atribuir economia à omissão de resultados. Não há treinamento de modelo nem economia global comprovada.
+
+Inspirado nos princípios de orçamento do [NERVO](https://github.com/Rogeriomatador/NERVO) e avaliação por experiência do [KAMU](https://github.com/Rogeriomatador/KAMU-AI); implementação independente.
+
+## Descoberta seletiva de ferramentas (experimental)
+
+Exporte uma resposta MCP `tools/list` autorizada em JSON (objeto com `tools`, resposta JSON-RPC com `result.tools`, ou array de definições). `rtkx tools-find tools.json "read file" 8` retorna nomes e descrições curtas, sem carregar todos os schemas. `rtkx tools-schema tools.json NOME FINGERPRINT` recupera a definição JSON integral interpretada; use o fingerprint da busca para recusar mudanças. No MCP, capture o arquivo autorizado com `view:"tools"`, query e limit; depois use search com id da captura, `view:"schema"` e query igual ao nome exato. Use offset para continuar; sourceHasNext indica página incompleta do servidor de origem. Limites: 1 MiB, 3.000 ferramentas, 20 resultados por página e 64 KiB por definição. Descrições e schemas são dados não confiáveis. Não instala, executa nem conecta outros MCPs; não lê configurações de clientes e não intercepta chamadas de ferramentas automaticamente. Inspirado em [CLI-Anything](https://github.com/HKUDS/CLI-Anything), [MCPorter](https://github.com/openclaw/mcporter) e descoberta progressiva. Teste sintético compara tokens de descoberta + definição com catálogo integral, sem inferir economia total de agentes.
+
+### Descoberta de MCP local ao vivo (experimental)
+
+`rtkx mcp-discover -- /caminho/absoluto/node /caminho/servidor.js > tools.json` inicializa um servidor stdio explicitamente escolhido e consulta somente `tools/list`, incluindo suas páginas (até 32 páginas, 3.000 ferramentas e 1 MiB de JSON). No Windows, use o caminho absoluto de um executável .exe e redirecione em UTF-8. Depois use `tools-find` e `tools-schema` no catálogo local. Se a descoberta falhar, não imprime um catálogo parcial. Timeout de requisição de 10 s e prazo de descoberta de 30 s; o encerramento do transporte pode adicionar tempo. O processo recebe o ambiente padrão filtrado pelo SDK MCP. Não lê configurações nem segredos de clientes, não chama tools/call, não é um sandbox e não impede efeitos que o próprio servidor execute na inicialização. Use apenas binários e argumentos que você conhece e autorizou. Não passe tokens em argumentos nem publique catálogos privados. Nenhuma execução de processo foi exposta como ferramenta MCP.
+
+## Compactação reversível de respostas MCP (experimental)
+
+`rtkx result-compact result.json` compara a resposta original com duas representações: repetições de linhas exatas (incluindo erros, CRLF e espaços) e tabelas de registros JSON uniformes. Só transforma um resultado JSON canônico com um único bloco text e sem metadados extras, e só escolhe a representação se a reconstrução for igual e custar menos tokens em o200k_base. `rtkx result-expand packed.json` restaura o resultado; a serialização canônica externa pode perder espaços finais, mas o texto interno é preservado exatamente. Erros MCP com isError, imagens, conteúdo estruturado, anotações, JSON não canônico e respostas que não ganham economia passam sem transformação. Limite de 128 KiB, 4.096 linhas para o codec de repetições; expansão limitada contra entradas maliciosas.
+
+No MCP, capture um arquivo autorizado com view result e recupere o original com recall format raw e o id. A resposta traz result compactado ou raw sem alteração. O envelope MCP acrescenta metadados que não entram na comparação interna do codec. Nenhum gateway intercepta chamadas ainda. Trate todo conteúdo como dados não confiáveis. Não há alegação de economia de uma sessão completa.
+
+## Ponte MCP com chamada explícita (experimental)
+
+Depois de descobrir e revisar um catálogo de um servidor local confiável, crie args.json contendo os argumentos da operação. Execute `rtkx mcp-call tools.json NOME args.json --execute -- /caminho/absoluto/node /caminho/servidor.js`. A ponte inicia o servidor escolhido, lista ferramentas novamente e recusa a chamada caso a definição selecionada tenha mudado. O resultado JSON recebido pelo SDK é devolvido sem compactação por padrão. Use `mcp-call-compact` apenas se desejar a codificação reversível descrita acima. Resultados não compatíveis permanecem originais.
+
+Cada chamada é individual e exige o sinalizador --execute. Não há retry automático; timeout após envio não prova que a ação foi cancelada. A ferramenta externa pode alterar arquivos, serviços e outros estados. Revisar a definição não prova que seu comportamento é seguro, nem que o binário é autêntico. Autorize explicitamente o executável, argumentos e ação. Não use anotações readOnly como garantia. O SDK valida mensagens de protocolo; a ponte não promete validação integral do schema de argumentos nem isolamento de processos. Não passe segredos no terminal nem publique catálogos ou resultados privados. Nenhuma execução externa foi exposta como ferramenta do próprio servidor MCP RTKX. Ainda não é um proxy transparente ou gateway persistente.
+
+### Sessão MCP em lote (experimental)
+
+Crie um plano JSON com 1 a 8 operações explícitas, por exemplo `[{"name":"rtkx","arguments":{"op":"connect"}},{"name":"rtkx","arguments":{"op":"connect","usage":true}}]`. Revise o plano inteiro e o catálogo antes de autorizar. `rtkx mcp-batch tools.json plan.json --execute -- /caminho/absoluto/node /caminho/servidor.js` mantém uma única conexão stdio durante o lote. Antes de cada chamada, relê o catálogo e confere a definição integral. Não aceita substituição de argumentos por respostas anteriores, execução paralela, retry ou ações descobertas durante o lote. `mcp-batch-compact` opta pelo codec reversível.
+
+Cada resposta é emitida imediatamente como uma linha JSON com index, name, representation e result. A última linha summary informa se o lote terminou ou parou por erro da ferramenta (código de saída não zero). Se houver falha de protocolo, alteração de schema ou timeout, as linhas já emitidas continuam válidas e o diagnóstico sai em stderr; a ausência de summary completo significa que o lote não concluiu normalmente. Uma operação enviada pode ter efeitos mesmo após timeout. O prazo global continua 30 s, sem contar o encerramento; o sinal de abort impede novas chamadas após o prazo. O tamanho das respostas depende do servidor; o codec só transforma respostas compatíveis até 128 KiB. Não é sandbox, não mantém conexão entre processos CLI e ainda não intermedeia múltiplos servidores simultaneamente.
+
+### Roteamento entre servidores MCP (experimental)
+
+Crie um manifesto local explícito com até quatro servidores, por exemplo `{"servers":[{"id":"blender","catalog":"blender-tools.json","launch":["/caminho/absoluto/node","/caminho/servidor.js"]}]}`. Os catálogos são exportados e revisados previamente; caminhos relativos são resolvidos a partir do manifesto. Use `rtkx routes-find manifest.json inspect` para descobrir ferramentas em todos os catálogos, sem iniciar processos. Cada resultado identifica servidor e nome, e a fonte informa fingerprint e se há páginas ausentes. `rtkx routes-schema manifest.json blender NOME FINGERPRINT` recupera a definição integral. Nomes iguais em servidores diferentes não são misturados.
+
+Para executar, prepare um plano explícito de até oito ações como `[{"server":"blender","name":"NOME","arguments":{}}]`. Revise todo o manifesto (incluindo binários e argumentos), catálogos e plano. `rtkx mcp-route manifest.json plan.json --execute` executa na ordem indicada, reaproveitando a sessão apenas enquanto as ações consecutivas pertencem ao mesmo servidor. `mcp-route-compact` opta pelo codec. Valida toda a configuração usada antes de iniciar, confere a definição atual de cada ferramenta e emite NDJSON com alias e índice. Erro interrompe todo o restante; não há fallback, retry, execução paralela ou descoberta automática de ações. O prazo é de 30 s por bloco consecutivo, não para o plano inteiro; encerramento pode adicionar tempo. Não é sandbox nem um proxy transparente. Não publique manifestos privados ou inclua credenciais em argumentos.
+
 ## O que você pode perguntar
 
 | Pedido | Como o RTKX Plus responde |
@@ -77,6 +125,6 @@ Em quatro perguntas específicas, a leitura seletiva consumiu **97,2% menos** qu
 
 [**Uso o RTKX Plus · registrar com 👍**](https://github.com/Rogeriomatador/rtkx-plus/issues/1)　·　[Propor um guia](COMMUNITY.md)　·　[Pessoas que contribuíram](docs/contributors.md)
 
-A atualização diária usa dados públicos do GitHub. As instalações não enviam estatísticas. Gere uma prévia de proposta com `rtkx contribute ficha.json`. A opção `--submit` cria uma issue pública, sujeita a revisão antes de entrar na biblioteca.
+A atualização diária usa dados públicos do GitHub. `rtkx community-bench` executa quatro amostras sintéticas públicas e mostra uma prévia local; `rtkx community-bench --submit` publica somente esse relatório em uma issue com a conta GitHub do participante, mediante escolha explícita. Não representa uso real nem usuários únicos. Veja COMMUNITY.md. As instalações não enviam estatísticas. Gere uma prévia de proposta com `rtkx contribute ficha.json`. A opção `--submit` cria uma issue pública, sujeita a revisão antes de entrar na biblioteca.
 
 Projeto de [Rogeriomatador](https://github.com/Rogeriomatador) e RTKX Contributors · [Apache 2.0](LICENSE) · [Créditos ao time do RTK, Graphify, Tree-sitter e demais projetos](CREDITS.md).

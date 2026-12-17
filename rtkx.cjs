@@ -10,10 +10,23 @@ rtkx map FILE...               compact outline, 600 bytes per file plus path
 rtkx show FILE N:M[,N:M] [HASH]  exact ranges, inclusive
 rtkx full FILE [HASH]          original bytes
 rtkx ls [DIR] [BYTES] | rtkx wc FILE...
+rtkx project-find DIR TEXT [LIMIT] [TOKENS] [OFFSET]  bounded literal search
+rtkx mcp-discover -- ABSOLUTE_EXECUTABLE [ARG ...]  export trusted local MCP tools/list
+rtkx mcp-call CATALOG NAME ARGS_JSON --execute -- ABSOLUTE_EXECUTABLE [ARG ...]
+rtkx mcp-call-compact ...              explicit call with reversible result encoding
+rtkx mcp-batch CATALOG PLAN_JSON --execute -- ABSOLUTE_EXECUTABLE [ARG ...]
+rtkx mcp-batch-compact ...             one session, ordered NDJSON results
+rtkx routes-find MANIFEST [QUERY] [LIMIT] [OFFSET]
+rtkx routes-schema MANIFEST SERVER NAME [FINGERPRINT]
+rtkx mcp-route MANIFEST PLAN_JSON --execute | mcp-route-compact ...
+rtkx tools-find FILE [QUERY] [LIMIT] [OFFSET]  discover exported MCP definitions
+rtkx tools-schema FILE NAME [FINGERPRINT]    exact parsed definition
+rtkx result-compact FILE | result-expand FILE   reversible text-only MCP result
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [DIR]  (default ~/.claude/skills/rtkx)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
+rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
 rtkx outline FILE [LIMIT]       symbols with row ranges, any language
 rtkx auto FILE [SYMBOL]        compact records, code outline, log digest or Luau definition
 rtkx digest FILE [LIMIT]        logs and test output: repeats collapsed, errors kept
@@ -112,6 +125,31 @@ function preview(data,query,budget) {
 function run([cmd,file,arg,opt,...extra]) {
   if(cmd==='--version') return require('./package.json').version+'\n'
   if(!cmd || cmd==='--help') return help+'\n'
+  if(cmd==='routes-find'||cmd==='routes-schema'){
+    check(file && extra.length<=1 && (cmd==='routes-find'||(arg&&opt)))
+    const {loadRoutes,findRoutes,routeSchema}=require('./mcp-router.cjs')
+    const routes=loadRoutes(file)
+    return JSON.stringify(cmd==='routes-find'?findRoutes(routes,arg??'',opt===undefined?8:Number(opt),extra.length?Number(extra[0]):0):routeSchema(routes,arg,opt,extra[0]))+'\n'
+  }
+  if(cmd==='result-compact'||cmd==='result-expand'){
+    check(file && arg===undefined && opt===undefined && !extra.length)
+    check(fs.statSync(file).size<=131072,'Result: up to 128 KiB')
+    const raw=decode(load(file))
+    const codec=require('./response-codec.cjs')
+    return (cmd==='result-compact'?codec.encode(raw):codec.expand(raw))+'\n'
+  }
+  if(cmd==='tools-find'||cmd==='tools-schema'){
+    check(file && (cmd==='tools-find'?extra.length<=1:arg&&!extra.length))
+    check(fs.statSync(file).size<=1048576,'Tool catalog: up to 1 MiB')
+    const raw=decode(load(file))
+    const {findTools,toolSchema}=require('./tool-catalog.cjs')
+    return JSON.stringify(cmd==='tools-find'?findTools(raw,arg??'',opt===undefined?8:Number(opt),extra.length?Number(extra[0]):0):toolSchema(raw,arg,opt))+'\n'
+  }
+  if(cmd==='project-find') {
+    check(file && arg!==undefined && extra.length<=2)
+    const result=require('./project-search.cjs').projectFind(require('./workspace.cjs').workspace(file),arg,opt===undefined?20:Number(opt),extra.length===2?Number(extra[1]):0)
+    return (extra.length?require('./context-governor.cjs').fitSearch(result,Number(extra[0])).text:JSON.stringify(result))+'\n'
+  }
   if(cmd==='guide') return require('./guide.cjs').guide([file,arg,opt,...extra].filter(Boolean).join(' '))+'\n'
   if(cmd==='forget-profile' && file && !arg) {
     const mem=require('./memory.cjs').memory(file)
@@ -233,6 +271,21 @@ async function inspect([cmd,file,arg,opt]){
 }
 if(require.main===module && ['auto','graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
   inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && ['mcp-route','mcp-route-compact'].includes(process.argv[2])) {
+  require('./mcp-router.cjs').routedBatch(process.argv.slice(3),{compact:process.argv[2]==='mcp-route-compact'}).then(summary=>{
+    if(summary.status!=='complete')process.exitCode=1
+  }).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && ['mcp-batch','mcp-batch-compact'].includes(process.argv[2])) {
+  require('./mcp-batch.cjs').batch(process.argv.slice(3),{compact:process.argv[2]==='mcp-batch-compact'}).then(summary=>{
+    if(summary.status!=='complete')process.exitCode=1
+  }).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && ['mcp-call','mcp-call-compact'].includes(process.argv[2])) {
+  require('./mcp-gateway.cjs').gateway(process.argv.slice(3),{compact:process.argv[2]==='mcp-call-compact'}).then(raw=>console.log(raw)).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='mcp-discover') {
+  require('./mcp-discovery.cjs').discover(process.argv.slice(3)).then(result=>console.log(JSON.stringify(result))).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='community-bench') {
+  try {require('./community-bench.cjs').command(process.argv.slice(3))}
+  catch(e){console.error(e.message);process.exitCode=1}
 } else if(require.main===module && process.argv[2]==='contribute') {
   try {require('./contribute.cjs').contribute(process.argv.slice(3))}
   catch(e){console.error(e.message);process.exitCode=1}

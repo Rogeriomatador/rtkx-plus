@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0-beta.1 · Busca, orçamento e ferramentas externas
+
+- Busca literal no projeto, paginação por offset e cache em memória por SHA-256.
+- Orçamento de tokens com reconstrução dos hits e métricas comparáveis.
+- Benchmark comunitário sintético com submissão voluntária.
+- Catálogos MCP seletivos, descoberta stdio, codec reversível e chamadas explícitas, incluindo lotes e roteamento sequencial entre servidores.
+- Prévia pública experimental: mantém a 0.6.0 como estável. Não é proxy transparente nem sandbox. Sem telemetria automática e sem alegação de economia global de agentes.
+
 ## 0.6.0 · Consultas automáticas e registros reversíveis
 
 - O modo auto escolhe entre leitura direta, símbolos, Digest, função Luau e registros compactados. Valores comuns, sequências de nomes, propriedades, malhas, materiais e caminhos são verificados por reconstrução local.

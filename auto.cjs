@@ -4,9 +4,12 @@ const {relations}=require('./relations.cjs')
 const json=JSON.stringify
 function smallest(choices,count){
   let best,score=Infinity
-  for(const c of choices){
-    const s=json(c),n=count&&Buffer.byteLength(s)<=65536?count(s):Buffer.byteLength(s)
-    if(n<score){score=n;best=c}
+  const texts=choices.map(json)
+  // Compare all candidates in the same unit. Avoid mixing token counts and bytes.
+  const meter=count&&texts.every(s=>Buffer.byteLength(s)<=65536)
+  for(let i=0;i<choices.length;i++){
+    const n=meter?count(texts[i]):Buffer.byteLength(texts[i])
+    if(n<score){score=n;best=choices[i]}
   }
   return best
 }

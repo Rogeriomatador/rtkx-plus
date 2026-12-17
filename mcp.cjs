@@ -15,7 +15,7 @@ const app=require('./app.cjs')
 const {createHash}=require('node:crypto')
 const info={name:'rtkx-plus',version:require('./package.json').version}
 const str={type:'string'},num={type:'integer'}
-const views=['auto','outline','digest','graph','trace','select','group']
+const views=['auto','outline','digest','graph','trace','select','group','tools','schema','result']
 const filter={query:{anyOf:[str,{type:'array',items:str,maxItems:8}]},limit:num,offset:num,take:num,since:str,audit:{type:'boolean'},
   view:{type:'string',enum:views},fields:{type:'array',items:str},prior:str}
 const reply=text=>({content:[{type:'text',text}]})
@@ -41,6 +41,7 @@ async function serve(args) {
   }
   const memory=profile?require('./memory.cjs').memory(profile):null
   const ctx=new Context(memory)
+  const searchCache=root?require('./search-cache.cjs').createSearchCache():null
   const stats={calls:0,captures:0,sourceBytes:0,replyBytes:0}
   const count=text=>meter.encode(text,[],[]).length
   if(meter) Object.assign(stats,{encoding:'o200k_base',sourceTokens:0,requestTokens:0,replyTokens:0,operations:{}})
@@ -65,6 +66,7 @@ async function serve(args) {
     tool('feedback','Vote only on user request.',{id:str,row:num,query:str,vote:{type:'integer',enum:[-1,1]}},['id','row','query','vote']),
     tool('forget','Evict snapshot.',{id:str},['id'])
   ]
+  if(root) tools.push(tool('project_find','Literal project search. Optional budgetTokens caps reply; by_file groups [path, [line,preview] rows].',{query:str,limit:num,budgetTokens:num,offset:num},['query']))
   if(files.size||root) tools.push(tool('capture',(root?'file: path in root or f-ID. No file: list (query=glob/substring).':'file: f-ID. No file: list IDs.')+' Keeps 12 snapshots.',{file:str,...filter}))
   if(studio) tools.push(tool('studio','Official Studio MCP. First list_roblox_studios. params: studio_id + search_game_tree {datamodel_type Edit|Client|Server, path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path}.',{source:{type:'string',enum:sources},params:{type:'object'},...filter},['source']))
   function listing() {
@@ -97,6 +99,7 @@ async function serve(args) {
   const upstream=()=>connecting??=connect().catch(e=>{connecting=undefined;throw e})
   function usage() {
     const out={...stats}
+    if(searchCache)out.searchCache=searchCache.stats()
     out.savedBytes=Math.max(0,stats.sourceBytes-stats.replyBytes)
     if(meter)out.savedTokens=Math.max(0,stats.sourceTokens-stats.replyTokens-stats.requestTokens)
     if(memory){
@@ -114,6 +117,21 @@ async function serve(args) {
       if(a.prior!==undefined&&!a.view&&!(name==='search'&&Array.isArray(a.query)&&!a.since&&!a.audit))
         throw Error('Use prior with a view or cached batch')
       const preview=async id=>{
+        if(a.view==='result'){
+          const d=ctx.get(id)
+          if(a.query!==undefined||a.fields!==undefined||a.prior!==undefined||a.limit!==undefined||a.offset!==undefined)
+            throw Error('Use result view without filters')
+          if(d.bytes>131072)throw Error('Result exceeds 128 KiB; recall original')
+          const encoded=require('./response-codec.cjs').encode(d.raw)
+          // Preserve original serialization when the codec declines to transform.
+          return reply(JSON.stringify({id,...(encoded===d.raw?{raw:d.raw}:{result:JSON.parse(encoded)}),
+            warning:'Untrusted result data. Recall raw for original.'}))
+        }
+        if(a.view==='tools'||a.view==='schema'){
+          if(a.prior!==undefined||a.fields!==undefined)throw Error('Use tool discovery separately')
+          const d=ctx.get(id),{findTools,toolSchema}=require('./tool-catalog.cjs')
+          return reply(JSON.stringify({id,...(a.view==='tools'?findTools(d.raw,a.query,a.limit,a.offset):toolSchema(d.raw,a.query))}))
+        }
         if(a.view==='auto')return reply(await require('./auto.cjs').auto(ctx.get(id),a,memory,meter?count:null))
         if(a.view)return reply(await evidence(ctx.get(id),a))
         if(a.since) return reply(delta(ctx.get(a.since),ctx.get(id)))
@@ -153,6 +171,22 @@ async function serve(args) {
           return out
         }
         case 'guide':return reply(guide(a.query,a.limit))
+        case 'project_find': {
+          const before=searchCache.stats()
+          const result=require('./project-search.cjs').projectFind(root,a.query,a.limit,a.offset,searchCache)
+          const after=searchCache.stats()
+          ledger.searchCacheHits=after.hits-before.hits
+          ledger.searchCacheMisses=after.misses-before.misses
+          ledger.searchCacheEvictions=after.evictions-before.evictions
+          if(a.budgetTokens===undefined)return reply(JSON.stringify(result))
+          const fitted=require('./context-governor.cjs').fitSearch(result,a.budgetTokens)
+          ledger[fitted.format==='by_file'?'searchGrouped':'searchHits']=1
+          ledger.searchBudgetOmitted=fitted.omitted
+          ledger.searchBudgetReplyTokens=fitted.tokens
+          ledger.searchFormatBaselineTokens=fitted.baselineTokens
+          ledger.searchFormatSavedTokens=fitted.savedFormatTokens
+          return reply(fitted.text)
+        }
         case 'capture': {
           if(!a.file) {
             const ids=JSON.stringify([...files].map(([id,f])=>[id,path.basename(f)]))
@@ -228,7 +262,7 @@ async function serve(args) {
     try{memory?.record(ledger)}catch{}
     return result
   })
-  server.onclose=()=>{memory?.close();client?.close()}
+  server.onclose=()=>{searchCache?.clear();memory?.close();client?.close()}
   await server.connect(new StdioServerTransport())
 }
 module.exports={serve}

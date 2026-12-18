@@ -14,8 +14,15 @@ try{
   const batch=JSON.stringify(plan)+JSON.stringify(first)
   const leanPlan={...plan,includeDigests:false},lean=run(ws,leanPlan);assert.deepEqual(lean.matches,expected)
   const leanCost=tokenCount(JSON.stringify(leanPlan)+JSON.stringify(lean))
+  const groupedPlan={...leanPlan,format:'grouped'},grouped=run(ws,groupedPlan)
+  assert.deepEqual(grouped.groups.flatMap(([file,items])=>items.map(([line,text])=>({file,line,text}))),expected)
+  const groupedCost=tokenCount(JSON.stringify(groupedPlan)+JSON.stringify(grouped))
+  const autoPlan={...leanPlan,format:'auto'},automatic=run(ws,autoPlan)
+  const decoded=automatic.groups?automatic.groups.flatMap(([file,items])=>items.map(([line,text])=>({file,line,text}))):automatic.matches
+  assert.deepEqual(decoded,expected)
+  const autoCost=tokenCount(JSON.stringify(autoPlan)+JSON.stringify(automatic))
   const samples=[];for(let i=0;i<21;i++){let t=performance.now();assert.deepEqual(run(ws,plan).matches,expected);if(i)samples.push(performance.now()-t)}
-  samples.sort((a,b)=>a-b);out.push({scenario,matches:expected.length,direct:tokenCount(direct),simple:tokenCount(simple),batch:tokenCount(batch),lean:leanCost,medianMs:samples[10],rssMiB:process.memoryUsage().rss/1048576})
+  samples.sort((a,b)=>a-b);out.push({scenario,matches:expected.length,direct:tokenCount(direct),simple:tokenCount(simple),batch:tokenCount(batch),lean:leanCost,grouped:groupedCost,auto:autoCost,medianMs:samples[10],rssMiB:process.memoryUsage().rss/1048576})
  }
  console.log(JSON.stringify({encoding:'o200k_base',scope:'Synthetic request and response text only; excludes model, schemas, tool transport, retries and total session.',out},null,2))
 }finally{fs.rmSync(root,{recursive:true,force:true})}

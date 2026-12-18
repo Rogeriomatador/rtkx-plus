@@ -56,7 +56,7 @@ function spaceView(pick){
     ctx.restore()
   }
   function resize(){
-    w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio,2)
+    w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio,el('eco').checked?1:2)
     for(const c of [ctx,sky]){
       c.canvas.width=w*dpr;c.canvas.height=h*dpr;c.scale(dpr,dpr)
     }
@@ -71,6 +71,7 @@ function spaceView(pick){
     }
     sky.globalAlpha=1
   }
+  el('eco').onchange=()=>{lastState='';resize()}
   new ResizeObserver(resize).observe(canvas)
   const dust=Array.from({length:5900},(_,i)=>{
     const r=i<3200?295+(rand()+rand()+rand()-1.5)*30:rand()*465
@@ -123,10 +124,14 @@ function spaceView(pick){
   }
   function frame(now){
     requestAnimationFrame(frame)
+    if(!w||document.hidden||!el('report').hidden)return
     const moving=playing&&Number(el('speed').value)>0
     const next=mode==='galaxy'?el('shape').value:'network'
     if(next!==lastShape)transition(now,next)
     const progress=moving?Math.min(1,(now-changeAt)/duration):1
+    // Keep direct manipulation and morphs responsive even in economy mode.
+    const interval=drag||progress<1?30:!moving?120:el('eco').checked?64:30
+    if(now-prior<interval)return
     if(progress===1&&changeAt!==-Infinity){changeAt=-Infinity;from=[];origins.clear()}
     const ease=progress*progress*(3-2*progress),bendScale=Math.sin(Math.PI*ease)*Math.min(w,h)*.16
     function blend(p,i,count){
@@ -135,7 +140,6 @@ function spaceView(pick){
       const bend=bendScale*((i%17)/16-.5)
       return [a[0]+(p[0]-a[0])*ease+bend,a[1]+(p[1]-a[1])*ease-bend*.6,a[2]+(p[2]-a[2])*ease]
     }
-    if(!w||document.hidden||!el('report').hidden||now-prior<(moving||drag?30:120))return
     if(!moving&&!drag){
       const state=[w,h,zoom,dx,dy,...orientation,mode,hover?.id,selected,...['labels','dust','size','tilt','shape','tint','speed'].map(id=>el(id).type==='checkbox'?el(id).checked:el(id).value)].join('/')
       if(state===lastState)return

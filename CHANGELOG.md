@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0-beta.4
+
+- Painel 3D com carro esportivo, transições entre modelos, passeio automático e controles responsivos.
+- Modo econômico opcional em Configurações. Limita a resolução do canvas e reduz a frequência de desenho entre interações.
+
 ## Não publicado · seleção de skills experimental
 
 - `skills-find ... auto` e `capture view skills-auto`, opt-in, com limite manual preservado.

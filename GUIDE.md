@@ -1,4 +1,4 @@
-# RTKX Plus 0.7.0-beta.3
+# RTKX Plus 0.7.0-beta.4
 
 ## Painel pessoal
 

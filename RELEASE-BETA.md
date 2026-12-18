@@ -1,6 +1,11 @@
-# RTKX Plus 0.7.0-beta.3
+# RTKX Plus 0.7.0-beta.4
 
 Prévia experimental para testes locais. A versão estável continua na 0.6.0.
+
+### Painel 3D
+
+- Painel 3D com carro esportivo, transições entre modelos, passeio automático e controles responsivos.
+- Modo econômico opcional em Configurações. Limita a resolução do canvas e reduz a frequência de desenho entre interações.
 
 ### O que testar
 
@@ -25,7 +30,7 @@ npm pack --ignore-scripts
 Para testar o arquivo de distribuição em uma pasta vazia, copie o pacote para ela e execute
 
 ~~~sh
-npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.3.tgz
+npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.4.tgz
 node node_modules/rtkx-plus-local/rtkx.cjs --version
 ~~~
 

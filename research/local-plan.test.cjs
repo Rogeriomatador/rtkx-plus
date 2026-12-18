@@ -9,3 +9,7 @@ test('bounded literal plan preserves exact matching rows and rejects unsafe path
  assert.throws(()=>run(ws,{files:['../secret'],terms:['x']}));assert.throws(()=>run(ws,{files:['a.lua'],terms:['']}))
  fs.writeFileSync(path.join(root,'.env'),'secret');assert.throws(()=>run(ws,{files:['.env'],terms:['secret']}))
 })
+test('digest omission requires an explicit boolean',t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-plan-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));fs.writeFileSync(path.join(root,'a'),'x')
+ const ws=workspace(root);assert.deepEqual(run(ws,{files:['a'],terms:['x'],includeDigests:false}).files,[{file:'a'}]);assert.throws(()=>run(ws,{files:['a'],terms:['x'],includeDigests:0}))
+})

@@ -17,11 +17,13 @@ function say(text){
   toast=setTimeout(()=>$('notice').hidden=true,4000)
 }
 function tab(id){
+  if(id!=='galaxy')tour(false)
   $('report').hidden=id!=='usage'
   $('config').hidden=true
   if(id!=='usage'){mode=id;view.mode(id)}
   for(const name of ['usage','network','galaxy'])$(name).classList.toggle('active',name===id)
   $('shapes').hidden=id!=='galaxy'
+  $('palette').hidden=id!=='galaxy'||$('shape').value==='galaxy'
   $('label').textContent=mode==='galaxy'?$('shape').selectedOptions[0].textContent.toUpperCase():'GRAFO DE RELAÇÕES'
 }
 for(const id of ['usage','network','galaxy'])$(id).onclick=()=>tab(id)
@@ -292,7 +294,40 @@ async function load(){
   setInterval(()=>{if(!document.hidden)refresh()},3000)
 }
 load()
-$('shape').onchange=()=>{tab('galaxy');$('home').click()}
+$('shape').onchange=()=>{tab('galaxy');$('caption').animate?.([{opacity:.4,transform:'translateY(5px)'},{opacity:1,transform:'none'}],matchMedia('(prefers-reduced-motion: reduce)').matches?0:350)}
+function stepShape(delta){
+  const s=$('shape'),list=[...s.options].filter(o=>!o.disabled)
+  s.value=list[(list.indexOf(s.selectedOptions[0])+delta+list.length)%list.length].value
+  s.onchange()
+}
+let tourTimer
+function tour(active){
+  clearInterval(tourTimer)
+  if(active&&$('play').getAttribute('aria-pressed')!=='true')$('play').click()
+  if(active&&Number($('speed').value)===0)$('speed').value=1
+  $('tour').setAttribute('aria-pressed',String(active))
+  $('tour').textContent=active?'Ⅱ':'▷'
+  $('tour').title=active?'Parar passeio':'Alternar modelos a cada 9 segundos'
+  if(active)tourTimer=setInterval(()=>{
+    if(!document.hidden&&!$('shapes').hidden&&$('config').hidden&&!document.querySelector('dialog[open]')&&$('play').getAttribute('aria-pressed')==='true'&&Number($('speed').value)>0)stepShape(1)
+  },9000)
+}
+$('tour').onclick=()=>tour($('tour').getAttribute('aria-pressed')!=='true')
+$('space').addEventListener('pointerdown',()=>tour(false))
+$('play').addEventListener('click',()=>tour(false))
+$('prevShape').onclick=()=>stepShape(-1)
+$('nextShape').onclick=()=>stepShape(1)
+const colors=[...document.querySelectorAll('[data-tint]')]
+function paint(){
+  for(const b of colors)b.setAttribute('aria-pressed',String(b.dataset.tint===$('tint').value))
+}
+for(const b of colors){
+  b.setAttribute('aria-label',b.title)
+  b.onclick=()=>{$('tint').value=b.dataset.tint;paint()}
+}
+$('tint').oninput=paint
+$('palette').hidden=true
+paint()
 $('import').onclick=()=>$('designer').showModal()
 $('quit').onclick=()=>$('designer').close()
 $('file').onchange=async()=>{

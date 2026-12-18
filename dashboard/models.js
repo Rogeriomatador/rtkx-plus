@@ -40,7 +40,64 @@ function buildModel(name,custom){
         a[2]+(b[2]-a[2])*v+Math.sin(u)*r]
     })
   }
-  if(name==='custom'){
+  if(name==='car'){
+    // CoupÃ©. Longitudinal stations [x, deck height, half width, belt height].
+    const sections=[[-318,24,63,34],[-303,5,89,18],[-265,-14,108,-2],[-202,-29,115,-17],[-143,-29,110,-14],[-106,-38,105,-9],[-28,-100,97,-12],[13,-110,96,-13],[82,-106,98,-18],[169,-52,107,-23],[216,-35,116,-25],[283,-27,109,-16],[307,-17,95,-6]]
+    function skin([x,y,w,b],side){
+      const roof=x>-144&&x<216
+      return [[x,y,0],[x,y+3,side*w*.56],[x,y+8,side*w*(roof?.69:.84)],[x,b,side*w*.91],[x,b+12,side*w],[x,35,side*w]]
+    }
+    const wheelY=50,axles=[-203,200]
+    for(const sign of [-1,1]){
+      const slices=sections.map(r=>skin(r,sign))
+      for(let k=1;k<6;k++)line(slices.map(p=>p[k]),.36)
+      for(const [i,p] of slices.entries())if(i<5||i>8||i===6)line(p,.22)
+      for(let i=1;i<slices.length;i++){
+        const start=slices[i-1],end=slices[i]
+        for(let j=0;j<4;j++)for(let k=0;k<3;k++){
+          const t=k/3
+          line([start,end].map(p=>p[j].map((v,d)=>v+(p[j+1][d]-v)*t)),.075)
+        }
+      }
+      const edge=points=>line(points.map(([x,y,z])=>[x,y,z*sign]),.55)
+      edge([[-318,24,63],[-309,72,90],[-262,76,105]])
+      edge([[-147,75,107],[147,75,107]])
+      edge([[254,74,110],[305,64,101],[307,-17,95]])
+      edge([[-145,53,110],[93,43,108],[143,7,110],[83,24,110],[-139,42,109]])
+      edge([[-116,-10,99],[-20,-87,69],[60,-87,70],[137,-22,98],[-116,-10,99],[-124,57,110],[78,57,110],[96,-18,101]])
+      edge([[56,-88,70],[62,-17,99]])
+      edge([[37,1,108],[65,-1,108]])
+      edge([[-83,-25,98],[-93,-39,126],[-68,-45,129],[-62,-34,113],[-83,-25,98]])
+      for(const x of axles){
+        for(const [r,z] of [[51,91],[51,113],[43,115],[37,116],[11,117]]){
+          curve(a=>[x+r*Math.cos(a*tau),wheelY+r*Math.sin(a*tau),sign*z],56,.34)
+        }
+        curve(a=>[x+56*Math.cos(a*pi),wheelY-56*Math.sin(a*pi),sign*114],42,.55)
+        for(let j=0;j<10;j++){
+          const a=j*tau/10
+          edge([[x+11*Math.cos(a),wheelY+11*Math.sin(a),117],[x+37*Math.cos(a+.21),wheelY+37*Math.sin(a+.21),116]])
+        }
+      }
+      for(let k=0;k<3;k++){
+        edge([[-309,15+k*3,36],[-302,12+k*3,82],[-273,-2+k*3,105]])
+        edge([[306,2+k*4,20],[307,2+k*4,89],[281,-3+k*4,106]])
+        edge([[-317,44+k*7,0],[-314,44+k*7,69]])
+      }
+      edge([[301,46,0],[306,46,92]])
+      edge([[177,-37,92],[248,-59,95],[277,-59,106],[277,-59,0]])
+    }
+    // A three-quarter view leaves both the grille and the side profile visible.
+    const pose=p=>{const [x,y,z]=p,u=x*.86+z*.51,v=z*.86-x*.51
+      p[0]=u;p[1]=y*.96+v*.27;p[2]=v*.96-y*.27}
+    // Keep the contour lines intact while capping particle work on the car.
+    const stride=cloud.length/7200
+    if(stride>1){
+      for(let i=0;i<7200;i++)cloud[i]=cloud[Math.floor(i*stride)]
+      cloud.length=7200
+    }
+    cloud.forEach(pose)
+    new Set(lines.flat()).forEach(pose)
+  }else if(name==='custom'){
     const length=custom.reduce((s,p)=>s+p.slice(1).reduce((t,b,i)=>t+Math.hypot(...b.map((x,k)=>x-p[i][k])),0),0)
     if(!length)throw Error('É preciso ter ao menos dois pontos distintos.')
     for(const path of custom)line(path,6600/length)
@@ -150,7 +207,7 @@ function flareTexture(color){
 function modelRenderer(){
   let custom,shape,model,clock=0,flare,lastTint
   function install(paths){custom=paths;model=buildModel('custom',paths);shape='custom'}
-  function render(ctx,name,s,project,dt,playing,tint,detail){
+  function render(ctx,name,s,project,dt,playing,tint,detail,blend,progress){
     const energy=name==='energy'
     if(name!==shape){
       model=buildModel(name,custom);shape=name
@@ -159,12 +216,12 @@ function modelRenderer(){
     if(lastTint!==tint){flare=flareTexture(tint);lastTint=tint}
     if(playing)clock+=dt*.001
     const map=energy?p=>project(surge(p,clock)):project
-    const pixels=model.cloud.map(map)
+    const pixels=model.cloud.map((p,i)=>blend(map(p),i,model.cloud.length))
     const pulse=.5+.5*Math.sin(clock*2.5)
     ctx.save()
     ctx.globalCompositeOperation='lighter'
     function light(x,y,r,strength){
-      ctx.globalAlpha=strength
+      ctx.globalAlpha=strength*progress
       ctx.drawImage(flare,x-r,y-r,r*2,r*2)
     }
     if(energy){
@@ -173,7 +230,7 @@ function modelRenderer(){
     }
     ctx.strokeStyle=tint;ctx.lineWidth=.7
     if(model.mesh&&detail){
-      ctx.globalAlpha=energy?.25:.19
+      ctx.globalAlpha=(energy?.25:.19)*progress
       ctx.beginPath()
       for(const [i,j] of model.mesh){
         const a=pixels[i],b=pixels[j]
@@ -187,12 +244,13 @@ function modelRenderer(){
       }
     }
     for(const [index,path] of model.lines.entries()){
-      ctx.globalAlpha=energy?.22:.32
+      ctx.globalAlpha=(energy?.22:name==='car'?.56:.32)*progress
+      if(!progress)continue
       ctx.beginPath()
       const line=path.map(map)
       for(const [x,y] of line)ctx.lineTo(x,y)
       ctx.stroke()
-      if((energy||index%3===0)&&path.length>8){
+      if((energy||index%3===0)&&path.length>8&&progress>.9){
         const phase=(clock*(.18+.023*(index%5))+index*.37)%1
         for(let j=7;j>=0;j--){
           let f=phase-j*.004
@@ -203,7 +261,7 @@ function modelRenderer(){
         }
       }
     }
-    if(detail){
+    if(detail||progress<1){
       ctx.fillStyle=tint
       for(let i=0;i<pixels.length;i++){
         const [x,y,k]=pixels[i],p=model.cloud[i]

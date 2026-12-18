@@ -148,3 +148,19 @@ test('energy filaments are bounded, reproducible and stay on the moving cloud',(
     assert.ok(ratio>.9&&ratio<1.1)
   }
 })
+
+test('coupe geometry is finite, reproducible and bounded for the particle renderer',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'dashboard','models.js'),'utf8')
+  const build=require('node:vm').runInNewContext(source+'\n;buildModel')
+  const car=build('car')
+  assert.ok(car.cloud.length>=1000&&car.cloud.length<=7200)
+  assert.deepEqual(car,build('car'))
+  for(const p of [...car.lines.flat(),...car.cloud]){
+    assert.ok(p.every(Number.isFinite))
+    assert.ok(Math.hypot(...p.slice(0,3))<400)
+  }
+  for(const axis of [0,1,2]){
+    const values=car.cloud.map(p=>p[axis])
+    assert.ok(Math.max(...values)-Math.min(...values)>140)
+  }
+})

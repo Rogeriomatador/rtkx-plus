@@ -82,7 +82,7 @@ function spaceView(pick){
     const old=new Map(points.map(n=>[n.id,n]))
     points=entries.map((entry,i)=>{
       const a=i*2.39996,r=entry.orbit,prev=old.get(entry.id)
-      return {...entry,phase:entry.phase??a,x:prev?.x??Math.cos(a)*r,y:prev?.y??Math.sin(a)*r,
+      return {...entry,px:prev?.px,py:prev?.py,depth:prev?.depth,phase:entry.phase??a,x:prev?.x??Math.cos(a)*r,y:prev?.y??Math.sin(a)*r,
         z:prev?.z??Math.sin(a*5)*r*.32,vx:0,vy:0,birth:prev?.birth??performance.now()}
     })
     const lookup=new Map(points.map(n=>[n.id,n]))
@@ -110,13 +110,31 @@ function spaceView(pick){
       n.x+=(n.vx*=.82);n.y+=(n.vy*=.82)
     }
   }
-  const unit=()=>Math.max(.1,Math.min(w/960,h/665))*zoom
+  const unit=()=>Math.max(.1,Math.min(w/(mode==='galaxy'&&el('shape').value!=='galaxy'?820:1030),h/740))*zoom
   let lastState=''
   const renderer=modelRenderer()
-  let animation=0
+  let animation=0,lastShape='',cloud=[],from=[],origins=new Map(),changeAt=-Infinity
+  const duration=960
+  function transition(now,next){
+    from=lastShape==='network'?[]:cloud
+    origins=new Map(points.map(n=>[n.id,[n.px,n.py,n.depth]]))
+    changeAt=lastShape&&next&&playing&&!reduced&&Number(el('speed').value)>0?now:-Infinity
+    lastShape=next
+  }
   function frame(now){
     requestAnimationFrame(frame)
     const moving=playing&&Number(el('speed').value)>0
+    const next=mode==='galaxy'?el('shape').value:'network'
+    if(next!==lastShape)transition(now,next)
+    const progress=moving?Math.min(1,(now-changeAt)/duration):1
+    if(progress===1&&changeAt!==-Infinity){changeAt=-Infinity;from=[];origins.clear()}
+    const ease=progress*progress*(3-2*progress),bendScale=Math.sin(Math.PI*ease)*Math.min(w,h)*.16
+    function blend(p,i,count){
+      if(!from.length)return p
+      const a=from[Math.floor(i*from.length/count)]
+      const bend=bendScale*((i%17)/16-.5)
+      return [a[0]+(p[0]-a[0])*ease+bend,a[1]+(p[1]-a[1])*ease-bend*.6,a[2]+(p[2]-a[2])*ease]
+    }
     if(!w||document.hidden||!el('report').hidden||now-prior<(moving||drag?30:120))return
     if(!moving&&!drag){
       const state=[w,h,zoom,dx,dy,...orientation,mode,hover?.id,selected,...['labels','dust','size','tilt','shape','tint','speed'].map(id=>el(id).type==='checkbox'?el(id).checked:el(id).value)].join('/')
@@ -140,19 +158,22 @@ function spaceView(pick){
     ctx.save();ctx.translate(cx,cy)
     let pixels
     if(model){
-      pixels=renderer.render(ctx,el('shape').value,s,project,dt,moving&&!hover&&!drag,tint,el('dust').checked)
+      pixels=renderer.render(ctx,el('shape').value,s,project,dt,moving&&!hover&&!drag,tint,el('dust').checked,blend,ease)
+      cloud=pixels
     }else if(galaxy){
       ctx.save()
-      if(el('dust').checked){
+      cloud=dust.map((p,i)=>blend(project(p),i,dust.length))
+      if(el('dust').checked||progress<1){
         ctx.fillStyle='#edefff'
-        for(const [x,y,z,r] of dust){
+        for(let i=0;i<dust.length;i++){
+          const r=dust[i][3]
           ctx.globalAlpha=.1+r*.57
-          const p=project([x,y,z])
+          const p=cloud[i]
           const size=Math.min(3,(.6+r)*s*p[2])
           ctx.fillRect(p[0],p[1],size,size)
         }
       }
-      ctx.globalAlpha=1;ctx.strokeStyle='#c5c9de32'
+      ctx.globalAlpha=ease;ctx.strokeStyle='#c5c9de32'
       for(const r of new Set(points.map(n=>n.orbit))){
         if(!r)continue
         ctx.beginPath()
@@ -174,7 +195,10 @@ function spaceView(pick){
         const index=Math.floor((Math.abs(n.phase*.61803)%1)*pixels.length)
         const p=pixels[index]
         n.px=p[0];n.py=p[1];n.depth=p[2]
-        if(n.id==='total'){n.px=n.py=0;n.depth=1}
+        if(n.id==='total'){
+          const anchor=next==='car'?[-128,-45,105]:next==='brain'?[0,-42,75]:[0,0,0]
+          ;[n.px,n.py,n.depth]=project(anchor)
+        }
         continue
       }
       if(galaxy){
@@ -185,6 +209,15 @@ function spaceView(pick){
         x=(hub?.x||0)+Math.cos(n.phase)*r;y=(hub?.y||0)+Math.sin(n.phase)*r
       }
       const p=project([x,y,z]);n.px=p[0];n.py=p[1];n.depth=p[2]
+    }
+    if(progress<1)for(const n of points){
+      const a=origins.get(n.id)
+      if(!a||!Number.isFinite(a[0]))continue
+      n.px=a[0]+(n.px-a[0])*ease;n.py=a[1]+(n.py-a[1])*ease;n.depth=a[2]+(n.depth-a[2])*ease
+      if(n.id==='total'){
+        n.py-=bendScale*.65
+        n.px+=bendScale*Math.cos(Math.PI*ease)*.7
+      }
     }
     for(const [a,b] of links){
       const lit=a===focus||b===focus
@@ -361,8 +394,8 @@ function spaceView(pick){
     else return
     e.preventDefault()
   }
-  function play(){el('play').textContent=playing?'Ⅱ':'▷';el('play').title=playing?'Pausar movimento':'Retomar movimento'}
+  function play(){el('play').setAttribute('aria-pressed',String(playing));el('play').textContent=playing?'Ⅱ':'▷';el('play').title=playing?'Pausar movimento':'Retomar movimento';el('play').setAttribute('aria-label',el('play').title)}
   play();el('play').onclick=()=>{playing=!playing;play()}
   requestAnimationFrame(frame)
-  return {install:paths=>{renderer.install(paths);lastState=''},update,select:id=>{selected=id},mode:m=>{mode=m;el('home').click()}}
+  return {install:paths=>{renderer.install(paths);lastState='';lastShape='import'},update,select:id=>{selected=id},mode:m=>{if(mode!==m){mode=m;el('home').click()}}}
 }

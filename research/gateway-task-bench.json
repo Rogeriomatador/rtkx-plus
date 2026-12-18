@@ -1,0 +1,246 @@
+{
+  "unit": "utf8-bytes",
+  "scope": "Synthetic logical requests and replies; excludes instructions, transport, initial common source reads, reasoning and final answer; retained cache requires prior exact content actually present. Baselines reload full or known-required files; directVerified uses a synthetic per-file hash check when prior content is retained; its pre-existing digest is assumed available.",
+  "rows": [
+    {
+      "case": "small",
+      "cache": "lost",
+      "required": 1,
+      "files": 1,
+      "changed": 0,
+      "fullReload": 431,
+      "targetedReload": 431,
+      "directVerified": 431,
+      "hybridRecovery": 696,
+      "checkpointSetup": 241,
+      "hybridIncludingSetup": 937,
+      "readCalls": {
+        "full": 1,
+        "targeted": 1,
+        "hybrid": 1
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "small",
+      "cache": "retained",
+      "required": 1,
+      "files": 1,
+      "changed": 0,
+      "fullReload": 431,
+      "targetedReload": 431,
+      "directVerified": 336,
+      "hybridRecovery": 454,
+      "checkpointSetup": 241,
+      "hybridIncludingSetup": 695,
+      "readCalls": {
+        "full": 1,
+        "targeted": 1,
+        "hybrid": 0
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "large-all",
+      "cache": "lost",
+      "required": 8,
+      "files": 8,
+      "changed": 0,
+      "fullReload": 48699,
+      "targetedReload": 48699,
+      "directVerified": 48699,
+      "hybridRecovery": 49167,
+      "checkpointSetup": 325,
+      "hybridIncludingSetup": 49492,
+      "readCalls": {
+        "full": 8,
+        "targeted": 8,
+        "hybrid": 8
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "large-all",
+      "cache": "retained",
+      "required": 8,
+      "files": 8,
+      "changed": 0,
+      "fullReload": 48699,
+      "targetedReload": 48699,
+      "directVerified": 1449,
+      "hybridRecovery": 741,
+      "checkpointSetup": 325,
+      "hybridIncludingSetup": 1066,
+      "readCalls": {
+        "full": 8,
+        "targeted": 8,
+        "hybrid": 0
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "large-subset",
+      "cache": "lost",
+      "required": 2,
+      "files": 8,
+      "changed": 0,
+      "fullReload": 48699,
+      "targetedReload": 12207,
+      "directVerified": 12207,
+      "hybridRecovery": 12675,
+      "checkpointSetup": 325,
+      "hybridIncludingSetup": 13000,
+      "readCalls": {
+        "full": 8,
+        "targeted": 2,
+        "hybrid": 2
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "large-subset",
+      "cache": "retained",
+      "required": 2,
+      "files": 8,
+      "changed": 0,
+      "fullReload": 48699,
+      "targetedReload": 12207,
+      "directVerified": 567,
+      "hybridRecovery": 741,
+      "checkpointSetup": 325,
+      "hybridIncludingSetup": 1066,
+      "readCalls": {
+        "full": 8,
+        "targeted": 2,
+        "hybrid": 0
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "one-edited",
+      "cache": "lost",
+      "required": 4,
+      "files": 8,
+      "changed": 1,
+      "fullReload": 48728,
+      "targetedReload": 24400,
+      "directVerified": 24400,
+      "hybridRecovery": 24866,
+      "checkpointSetup": 325,
+      "hybridIncludingSetup": 25191,
+      "readCalls": {
+        "full": 8,
+        "targeted": 4,
+        "hybrid": 4
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "one-edited",
+      "cache": "retained",
+      "required": 4,
+      "files": 8,
+      "changed": 1,
+      "fullReload": 48728,
+      "targetedReload": 24400,
+      "directVerified": 6743,
+      "hybridRecovery": 6620,
+      "checkpointSetup": 325,
+      "hybridIncludingSetup": 6945,
+      "readCalls": {
+        "full": 8,
+        "targeted": 4,
+        "hybrid": 1
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "all-edited",
+      "cache": "lost",
+      "required": 8,
+      "files": 8,
+      "changed": 8,
+      "fullReload": 48931,
+      "targetedReload": 48931,
+      "directVerified": 48931,
+      "hybridRecovery": 49383,
+      "checkpointSetup": 325,
+      "hybridIncludingSetup": 49708,
+      "readCalls": {
+        "full": 8,
+        "targeted": 8,
+        "hybrid": 8
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "all-edited",
+      "cache": "retained",
+      "required": 8,
+      "files": 8,
+      "changed": 8,
+      "fullReload": 48931,
+      "targetedReload": 48931,
+      "directVerified": 50115,
+      "hybridRecovery": 49383,
+      "checkpointSetup": 325,
+      "hybridIncludingSetup": 49708,
+      "readCalls": {
+        "full": 8,
+        "targeted": 8,
+        "hybrid": 8
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "many-small",
+      "cache": "lost",
+      "required": 4,
+      "files": 16,
+      "changed": 2,
+      "fullReload": 5352,
+      "targetedReload": 1626,
+      "directVerified": 1626,
+      "hybridRecovery": 2322,
+      "checkpointSetup": 427,
+      "hybridIncludingSetup": 2749,
+      "readCalls": {
+        "full": 16,
+        "targeted": 4,
+        "hybrid": 4
+      },
+      "verified": true,
+      "dbBytes": 28672
+    },
+    {
+      "case": "many-small",
+      "cache": "retained",
+      "required": 4,
+      "files": 16,
+      "changed": 2,
+      "fullReload": 5352,
+      "targetedReload": 1626,
+      "directVerified": 1612,
+      "hybridRecovery": 1718,
+      "checkpointSetup": 427,
+      "hybridIncludingSetup": 2145,
+      "readCalls": {
+        "full": 16,
+        "targeted": 4,
+        "hybrid": 2
+      },
+      "verified": true,
+      "dbBytes": 28672
+    }
+  ]
+}

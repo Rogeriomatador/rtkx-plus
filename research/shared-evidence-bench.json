@@ -1,0 +1,94 @@
+{
+  "unit": "UTF-8 bytes",
+  "scope": "local machine packet traffic, one query; base transfer counted separately; no model instructions, filesystem IO, transport framing, model context or prior producer acquisition charged",
+  "results": [
+    {
+      "scenario": "small",
+      "rangeBatchFresh": 321,
+      "fresh": 301,
+      "retained": 329,
+      "transferBase": 595,
+      "baseSize": 266,
+      "usedDelta": false,
+      "lost": 301,
+      "verified": true
+    },
+    {
+      "scenario": "same-large",
+      "rangeBatchFresh": 13814,
+      "fresh": 13794,
+      "retained": 417,
+      "transferBase": 14172,
+      "baseSize": 13755,
+      "usedDelta": true,
+      "lost": 13794,
+      "verified": true
+    },
+    {
+      "scenario": "subset",
+      "rangeBatchFresh": 5859,
+      "fresh": 5839,
+      "retained": 417,
+      "transferBase": 14172,
+      "baseSize": 13755,
+      "usedDelta": true,
+      "lost": 5839,
+      "verified": true
+    },
+    {
+      "scenario": "mixed",
+      "rangeBatchFresh": 11509,
+      "fresh": 11489,
+      "retained": 6067,
+      "transferBase": 19822,
+      "baseSize": 13755,
+      "usedDelta": true,
+      "lost": 11489,
+      "verified": true
+    },
+    {
+      "scenario": "uncovered",
+      "rangeBatchFresh": 3834,
+      "fresh": 3814,
+      "retained": 3842,
+      "transferBase": 6796,
+      "baseSize": 2954,
+      "usedDelta": false,
+      "lost": 3814,
+      "verified": true
+    },
+    {
+      "scenario": "disjoint",
+      "rangeBatchFresh": 5872,
+      "fresh": 5852,
+      "retained": 5880,
+      "transferBase": 8834,
+      "baseSize": 2954,
+      "usedDelta": false,
+      "lost": 5852,
+      "verified": true
+    },
+    {
+      "scenario": "changed",
+      "rangeBatchFresh": 5859,
+      "fresh": 5839,
+      "retained": 5867,
+      "transferBase": 19622,
+      "baseSize": 13755,
+      "usedDelta": false,
+      "lost": 5839,
+      "verified": true
+    },
+    {
+      "scenario": "reordered",
+      "rangeBatchFresh": 6033,
+      "fresh": 6013,
+      "retained": 528,
+      "transferBase": 28262,
+      "baseSize": 27734,
+      "usedDelta": true,
+      "lost": 6013,
+      "verified": true
+    }
+  ]
+}

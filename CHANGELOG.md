@@ -1,5 +1,14 @@
 # Changelog
 
+## Não publicado · seleção de skills experimental
+
+- `skills-find ... auto` e `capture view skills-auto`, opt-in, com limite manual preservado.
+- Benchmark de seleção, custo de erros, cache frio/quente e casos de desafio, sem alegação de economia global.
+- Histórico de uso diferencia os modos `skills` e `skills-auto`.
+- Protótipo local skill-only de plugin Codex; não registra MCP automaticamente.
+- Versão do pacote mantida até validação de release.
+- Gateway separado experimental com menu de capacidades, aprovação local e transporte STDIO; candidato HTTP loopback. Nenhuma alteração no catálogo do Core.
+
 ## 0.7.0-beta.3 · Leitura adaptativa
 
 - Intervalos exatos em uma chamada e revalidação de vistas com since.
@@ -53,3 +62,11 @@
 ### Compatibilidade
 - `connect usage:true` agora devolve o campo `usage` (antes `priorUsage`), com `savedBytes`, `savedTokens` e `lifetime`.
 - Os comandos, vistas e parâmetros da 0.4 continuam iguais.
+
+### Próxima prévia — etapa 2 experimental (não publicada)
+
+- Catálogos heterogêneos `tools-auto-v2` / `tools-v2`, expansão local e seleção de formato por custo medido.
+- Reuso de metadados `skills-verified` por recibo de sessão, com revalidação e fallback integral.
+- `strategy-audit`: auditoria pareada de custo total e qualidade, somente shadow mode.
+- Métricas agregadas no painel temporário; flag MCP `--experimental next-context` mantém a listagem padrão.
+- Testes e benchmark reproduzível, resultados de bytes e regressões documentados; integração MCP real pendente.

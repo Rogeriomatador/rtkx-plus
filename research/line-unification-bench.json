@@ -1,0 +1,481 @@
+{
+  "node": "v22.16.0",
+  "platform": "linux",
+  "unit": "bytes",
+  "rounds": 5,
+  "calls": 40,
+  "measuredCalls": 1600,
+  "scope": "Local handler/decoder + assertions and serialization, 5 excluded warmups. Peak RSS includes fixtures. No model/network. Handoff base already local; batch-restore measures decoding only. Canonical output equality asserted. Not a task token benchmark.",
+  "summary": [
+    {
+      "scenario": "catalog-small",
+      "baseline": {
+        "elapsedMs": 5.780815000000004,
+        "cpuMs": 10.007000000000003,
+        "peakRssKiB": 32884,
+        "requestUnits": 320,
+        "responseUnits": 5960
+      },
+      "current": {
+        "elapsedMs": 4.641192000000004,
+        "cpuMs": 8.194999999999997,
+        "peakRssKiB": 32500,
+        "requestUnits": 320,
+        "responseUnits": 5960
+      }
+    },
+    {
+      "scenario": "catalog-large",
+      "baseline": {
+        "elapsedMs": 410.4013320000001,
+        "cpuMs": 413.97200000000004,
+        "peakRssKiB": 119380,
+        "requestUnits": 320,
+        "responseUnits": 6080
+      },
+      "current": {
+        "elapsedMs": 224.8252530000001,
+        "cpuMs": 232.07199999999997,
+        "peakRssKiB": 58816,
+        "requestUnits": 320,
+        "responseUnits": 6080
+      }
+    },
+    {
+      "scenario": "handoff-subrange",
+      "baseline": {
+        "elapsedMs": 112.26959,
+        "cpuMs": 116.66199999999999,
+        "peakRssKiB": 40704,
+        "requestUnits": 720,
+        "responseUnits": 14160
+      },
+      "current": {
+        "elapsedMs": 96.31846999999998,
+        "cpuMs": 97.72200000000001,
+        "peakRssKiB": 37296,
+        "requestUnits": 720,
+        "responseUnits": 14160
+      }
+    },
+    {
+      "scenario": "batch-restore",
+      "baseline": {
+        "elapsedMs": 27.16524400000001,
+        "cpuMs": 27.912000000000003,
+        "peakRssKiB": 38516,
+        "requestUnits": 0,
+        "responseUnits": 1926200
+      },
+      "current": {
+        "elapsedMs": 22.297004000000022,
+        "cpuMs": 23.025,
+        "peakRssKiB": 35572,
+        "requestUnits": 0,
+        "responseUnits": 1926200
+      }
+    }
+  ],
+  "observations": [
+    {
+      "scenario": "catalog-small",
+      "round": 0,
+      "baseline": {
+        "elapsedMs": 5.828235999999961,
+        "cpuMs": 10.643000000000006,
+        "requestUnits": 320,
+        "responseUnits": 5960,
+        "peakRssKiB": 32884,
+        "canonical": "7412efc4764c500db7380dba900bde35f0f7d633ea99b2f0c85cc26e2754b60f"
+      },
+      "current": {
+        "elapsedMs": 4.940470999999988,
+        "cpuMs": 9.360000000000003,
+        "requestUnits": 320,
+        "responseUnits": 5960,
+        "peakRssKiB": 32500,
+        "canonical": "7412efc4764c500db7380dba900bde35f0f7d633ea99b2f0c85cc26e2754b60f"
+      }
+    },
+    {
+      "scenario": "catalog-small",
+      "round": 1,
+      "current": {
+        "elapsedMs": 4.454389999999968,
+        "cpuMs": 8.328999999999999,
+        "requestUnits": 320,
+        "responseUnits": 5960,
+        "peakRssKiB": 32500,
+        "canonical": "7412efc4764c500db7380dba900bde35f0f7d633ea99b2f0c85cc26e2754b60f"
+      },
+      "baseline": {
+        "elapsedMs": 5.180544000000026,
+        "cpuMs": 8.709000000000003,
+        "requestUnits": 320,
+        "responseUnits": 5960,
+        "peakRssKiB": 32884,
+        "canonical": "7412efc4764c500db7380dba900bde35f0f7d633ea99b2f0c85cc26e2754b60f"
+      }
+    },
+    {
+      "scenario": "catalog-small",
+      "round": 2,
+      "baseline": {
+        "elapsedMs": 5.781613000000036,
+        "cpuMs": 10.213000000000001,
+        "requestUnits": 320,
+        "responseUnits": 5960,
+        "peakRssKiB": 32628,
+        "canonical": "7412efc4764c500db7380dba900bde35f0f7d633ea99b2f0c85cc26e2754b60f"
+      },
+      "current": {
+        "elapsedMs": 4.641192000000004,
+        "cpuMs": 6.4990000000000006,
+        "requestUnits": 320,
+        "responseUnits": 5960,
+        "peakRssKiB": 32500,
+        "canonical": "7412efc4764c500db7380dba900bde35f0f7d633ea99b2f0c85cc26e2754b60f"
+      }
+    },
+    {
+      "scenario": "catalog-small",
+      "round": 3,
+      "current": {
+        "elapsedMs": 4.779059000000032,
+        "cpuMs": 8.194999999999997,
+        "requestUnits": 320,
+        "responseUnits": 5960,
+        "peakRssKiB": 32504,
+        "canonical": "7412efc4764c500db7380dba900bde35f0f7d633ea99b2f0c85cc26e2754b60f"
+      },
+      "baseline": {
+        "elapsedMs": 5.780815000000004,
+        "cpuMs": 10.007000000000003,
+        "requestUnits": 320,
+        "responseUnits": 5960,
+        "peakRssKiB": 32756,
+        "canonical": "7412efc4764c500db7380dba900bde35f0f7d633ea99b2f0c85cc26e2754b60f"
+      }
+    },
+    {
+      "scenario": "catalog-small",
+      "round": 4,
+      "baseline": {
+        "elapsedMs": 4.714181000000025,
+        "cpuMs": 8.349000000000002,
+        "requestUnits": 320,
+        "responseUnits": 5960,
+        "peakRssKiB": 32888,
+        "canonical": "7412efc4764c500db7380dba900bde35f0f7d633ea99b2f0c85cc26e2754b60f"
+      },
+      "current": {
+        "elapsedMs": 4.471963000000002,
+        "cpuMs": 7.250000000000002,
+        "requestUnits": 320,
+        "responseUnits": 5960,
+        "peakRssKiB": 32632,
+        "canonical": "7412efc4764c500db7380dba900bde35f0f7d633ea99b2f0c85cc26e2754b60f"
+      }
+    },
+    {
+      "scenario": "catalog-large",
+      "round": 0,
+      "baseline": {
+        "elapsedMs": 416.5596480000003,
+        "cpuMs": 420.186,
+        "requestUnits": 320,
+        "responseUnits": 6080,
+        "peakRssKiB": 119380,
+        "canonical": "dd03e57b41f766bb20a62d4aaad6c45ae1eaf4daf7479d54ae97838fd3804a78"
+      },
+      "current": {
+        "elapsedMs": 239.74193999999997,
+        "cpuMs": 246.32799999999997,
+        "requestUnits": 320,
+        "responseUnits": 6080,
+        "peakRssKiB": 60040,
+        "canonical": "dd03e57b41f766bb20a62d4aaad6c45ae1eaf4daf7479d54ae97838fd3804a78"
+      }
+    },
+    {
+      "scenario": "catalog-large",
+      "round": 1,
+      "current": {
+        "elapsedMs": 224.8252530000001,
+        "cpuMs": 232.07199999999997,
+        "requestUnits": 320,
+        "responseUnits": 6080,
+        "peakRssKiB": 59696,
+        "canonical": "dd03e57b41f766bb20a62d4aaad6c45ae1eaf4daf7479d54ae97838fd3804a78"
+      },
+      "baseline": {
+        "elapsedMs": 404.87192099999993,
+        "cpuMs": 408.58899999999994,
+        "requestUnits": 320,
+        "responseUnits": 6080,
+        "peakRssKiB": 119900,
+        "canonical": "dd03e57b41f766bb20a62d4aaad6c45ae1eaf4daf7479d54ae97838fd3804a78"
+      }
+    },
+    {
+      "scenario": "catalog-large",
+      "round": 2,
+      "baseline": {
+        "elapsedMs": 415.3242979999998,
+        "cpuMs": 417.8979999999999,
+        "requestUnits": 320,
+        "responseUnits": 6080,
+        "peakRssKiB": 118148,
+        "canonical": "dd03e57b41f766bb20a62d4aaad6c45ae1eaf4daf7479d54ae97838fd3804a78"
+      },
+      "current": {
+        "elapsedMs": 214.54002300000002,
+        "cpuMs": 218.565,
+        "requestUnits": 320,
+        "responseUnits": 6080,
+        "peakRssKiB": 58496,
+        "canonical": "dd03e57b41f766bb20a62d4aaad6c45ae1eaf4daf7479d54ae97838fd3804a78"
+      }
+    },
+    {
+      "scenario": "catalog-large",
+      "round": 3,
+      "current": {
+        "elapsedMs": 221.74187500000005,
+        "cpuMs": 222.83400000000003,
+        "requestUnits": 320,
+        "responseUnits": 6080,
+        "peakRssKiB": 58524,
+        "canonical": "dd03e57b41f766bb20a62d4aaad6c45ae1eaf4daf7479d54ae97838fd3804a78"
+      },
+      "baseline": {
+        "elapsedMs": 410.4013320000001,
+        "cpuMs": 413.97200000000004,
+        "requestUnits": 320,
+        "responseUnits": 6080,
+        "peakRssKiB": 119024,
+        "canonical": "dd03e57b41f766bb20a62d4aaad6c45ae1eaf4daf7479d54ae97838fd3804a78"
+      }
+    },
+    {
+      "scenario": "catalog-large",
+      "round": 4,
+      "baseline": {
+        "elapsedMs": 377.3518400000001,
+        "cpuMs": 385.0640000000001,
+        "requestUnits": 320,
+        "responseUnits": 6080,
+        "peakRssKiB": 119460,
+        "canonical": "dd03e57b41f766bb20a62d4aaad6c45ae1eaf4daf7479d54ae97838fd3804a78"
+      },
+      "current": {
+        "elapsedMs": 233.58817000000013,
+        "cpuMs": 238.07299999999992,
+        "requestUnits": 320,
+        "responseUnits": 6080,
+        "peakRssKiB": 58816,
+        "canonical": "dd03e57b41f766bb20a62d4aaad6c45ae1eaf4daf7479d54ae97838fd3804a78"
+      }
+    },
+    {
+      "scenario": "handoff-subrange",
+      "round": 0,
+      "baseline": {
+        "elapsedMs": 116.91272099999998,
+        "cpuMs": 121.244,
+        "requestUnits": 720,
+        "responseUnits": 14160,
+        "peakRssKiB": 40704,
+        "canonical": "a0cdae1ca9d1b906b25c470d6ec05e212e49e29bf53455f64ea4bcfe11b7d07b"
+      },
+      "current": {
+        "elapsedMs": 99.49520299999998,
+        "cpuMs": 101.47899999999998,
+        "requestUnits": 720,
+        "responseUnits": 14160,
+        "peakRssKiB": 37244,
+        "canonical": "a0cdae1ca9d1b906b25c470d6ec05e212e49e29bf53455f64ea4bcfe11b7d07b"
+      }
+    },
+    {
+      "scenario": "handoff-subrange",
+      "round": 1,
+      "current": {
+        "elapsedMs": 96.31846999999998,
+        "cpuMs": 97.72200000000001,
+        "requestUnits": 720,
+        "responseUnits": 14160,
+        "peakRssKiB": 37120,
+        "canonical": "a0cdae1ca9d1b906b25c470d6ec05e212e49e29bf53455f64ea4bcfe11b7d07b"
+      },
+      "baseline": {
+        "elapsedMs": 111.63450299999998,
+        "cpuMs": 116.37900000000005,
+        "requestUnits": 720,
+        "responseUnits": 14160,
+        "peakRssKiB": 40448,
+        "canonical": "a0cdae1ca9d1b906b25c470d6ec05e212e49e29bf53455f64ea4bcfe11b7d07b"
+      }
+    },
+    {
+      "scenario": "handoff-subrange",
+      "round": 2,
+      "baseline": {
+        "elapsedMs": 127.25512799999998,
+        "cpuMs": 131.303,
+        "requestUnits": 720,
+        "responseUnits": 14160,
+        "peakRssKiB": 40828,
+        "canonical": "a0cdae1ca9d1b906b25c470d6ec05e212e49e29bf53455f64ea4bcfe11b7d07b"
+      },
+      "current": {
+        "elapsedMs": 98.20519100000001,
+        "cpuMs": 100.41499999999998,
+        "requestUnits": 720,
+        "responseUnits": 14160,
+        "peakRssKiB": 37372,
+        "canonical": "a0cdae1ca9d1b906b25c470d6ec05e212e49e29bf53455f64ea4bcfe11b7d07b"
+      }
+    },
+    {
+      "scenario": "handoff-subrange",
+      "round": 3,
+      "current": {
+        "elapsedMs": 94.28104300000001,
+        "cpuMs": 95.88300000000004,
+        "requestUnits": 720,
+        "responseUnits": 14160,
+        "peakRssKiB": 37296,
+        "canonical": "a0cdae1ca9d1b906b25c470d6ec05e212e49e29bf53455f64ea4bcfe11b7d07b"
+      },
+      "baseline": {
+        "elapsedMs": 112.26959,
+        "cpuMs": 116.66199999999999,
+        "requestUnits": 720,
+        "responseUnits": 14160,
+        "peakRssKiB": 41084,
+        "canonical": "a0cdae1ca9d1b906b25c470d6ec05e212e49e29bf53455f64ea4bcfe11b7d07b"
+      }
+    },
+    {
+      "scenario": "handoff-subrange",
+      "round": 4,
+      "baseline": {
+        "elapsedMs": 110.57264600000002,
+        "cpuMs": 114.65999999999995,
+        "requestUnits": 720,
+        "responseUnits": 14160,
+        "peakRssKiB": 40700,
+        "canonical": "a0cdae1ca9d1b906b25c470d6ec05e212e49e29bf53455f64ea4bcfe11b7d07b"
+      },
+      "current": {
+        "elapsedMs": 95.43046999999996,
+        "cpuMs": 96.78999999999999,
+        "requestUnits": 720,
+        "responseUnits": 14160,
+        "peakRssKiB": 37448,
+        "canonical": "a0cdae1ca9d1b906b25c470d6ec05e212e49e29bf53455f64ea4bcfe11b7d07b"
+      }
+    },
+    {
+      "scenario": "batch-restore",
+      "round": 0,
+      "baseline": {
+        "elapsedMs": 26.746456999999985,
+        "cpuMs": 27.470999999999997,
+        "requestUnits": 0,
+        "responseUnits": 1926200,
+        "peakRssKiB": 38392,
+        "canonical": "12ff81078162d9e622132df2ec99541a7a93bf9a507a9931e59bb66d042c50c9"
+      },
+      "current": {
+        "elapsedMs": 22.297004000000022,
+        "cpuMs": 23.025,
+        "requestUnits": 0,
+        "responseUnits": 1926200,
+        "peakRssKiB": 35444,
+        "canonical": "12ff81078162d9e622132df2ec99541a7a93bf9a507a9931e59bb66d042c50c9"
+      }
+    },
+    {
+      "scenario": "batch-restore",
+      "round": 1,
+      "current": {
+        "elapsedMs": 21.241552999999996,
+        "cpuMs": 21.744000000000007,
+        "requestUnits": 0,
+        "responseUnits": 1926200,
+        "peakRssKiB": 35700,
+        "canonical": "12ff81078162d9e622132df2ec99541a7a93bf9a507a9931e59bb66d042c50c9"
+      },
+      "baseline": {
+        "elapsedMs": 27.16524400000001,
+        "cpuMs": 27.707000000000004,
+        "requestUnits": 0,
+        "responseUnits": 1926200,
+        "peakRssKiB": 38520,
+        "canonical": "12ff81078162d9e622132df2ec99541a7a93bf9a507a9931e59bb66d042c50c9"
+      }
+    },
+    {
+      "scenario": "batch-restore",
+      "round": 2,
+      "baseline": {
+        "elapsedMs": 27.288455000000063,
+        "cpuMs": 28.157,
+        "requestUnits": 0,
+        "responseUnits": 1926200,
+        "peakRssKiB": 38516,
+        "canonical": "12ff81078162d9e622132df2ec99541a7a93bf9a507a9931e59bb66d042c50c9"
+      },
+      "current": {
+        "elapsedMs": 24.605635999999954,
+        "cpuMs": 25.128000000000004,
+        "requestUnits": 0,
+        "responseUnits": 1926200,
+        "peakRssKiB": 35572,
+        "canonical": "12ff81078162d9e622132df2ec99541a7a93bf9a507a9931e59bb66d042c50c9"
+      }
+    },
+    {
+      "scenario": "batch-restore",
+      "round": 3,
+      "current": {
+        "elapsedMs": 23.562502000000023,
+        "cpuMs": 24.156,
+        "requestUnits": 0,
+        "responseUnits": 1926200,
+        "peakRssKiB": 35572,
+        "canonical": "12ff81078162d9e622132df2ec99541a7a93bf9a507a9931e59bb66d042c50c9"
+      },
+      "baseline": {
+        "elapsedMs": 27.19857000000004,
+        "cpuMs": 27.912000000000003,
+        "requestUnits": 0,
+        "responseUnits": 1926200,
+        "peakRssKiB": 38388,
+        "canonical": "12ff81078162d9e622132df2ec99541a7a93bf9a507a9931e59bb66d042c50c9"
+      }
+    },
+    {
+      "scenario": "batch-restore",
+      "round": 4,
+      "baseline": {
+        "elapsedMs": 27.056747999999928,
+        "cpuMs": 28.177000000000003,
+        "requestUnits": 0,
+        "responseUnits": 1926200,
+        "peakRssKiB": 38648,
+        "canonical": "12ff81078162d9e622132df2ec99541a7a93bf9a507a9931e59bb66d042c50c9"
+      },
+      "current": {
+        "elapsedMs": 21.941933000000027,
+        "cpuMs": 22.531000000000006,
+        "requestUnits": 0,
+        "responseUnits": 1926200,
+        "peakRssKiB": 32512,
+        "canonical": "12ff81078162d9e622132df2ec99541a7a93bf9a507a9931e59bb66d042c50c9"
+      }
+    }
+  ]
+}

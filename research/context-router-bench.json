@@ -1,0 +1,1412 @@
+{
+  "unit": "UTF-8 bytes, not tokens",
+  "node": "v22.16.0",
+  "parser": "5.8.3",
+  "scope": "Local handlers, actual serialized named requests and responses, fixed strategy instructions on cold/lost; includes recovery calls. Excludes schema/catalog, protocol, model reasoning/output and oracle verification. Direct uses existing range cache, symbol/map direct without own receipts; routed stateless except range cache; retained opts into page receipts. Exact whole-page assertion; no model quality claims.",
+  "observations": [
+    {
+      "scenario": "small-symbol",
+      "mode": "direct",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 96,
+          "response": 615,
+          "instructions": 144,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 7.8118370000000255,
+          "total": 855
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 96,
+          "response": 615,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.6274209999999698,
+          "total": 711
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 96,
+          "response": 615,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.9066859999999792,
+          "total": 711
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 96,
+          "response": 615,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.6237559999999576,
+          "total": 711
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 96,
+          "response": 615,
+          "instructions": 144,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 1.2882319999999936,
+          "total": 855
+        },
+        {
+          "phase": "corrupt",
+          "calls": 1,
+          "request": 96,
+          "response": 615,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.18953099999998813,
+          "total": 711
+        }
+      ]
+    },
+    {
+      "scenario": "small-symbol",
+      "mode": "routed",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 94,
+          "response": 615,
+          "instructions": 558,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.5463710000000219,
+          "total": 1267
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 94,
+          "response": 615,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.20303100000000995,
+          "total": 709
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 94,
+          "response": 615,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.29860300000001416,
+          "total": 709
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 94,
+          "response": 615,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.25094199999995226,
+          "total": 709
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 94,
+          "response": 615,
+          "instructions": 558,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.1891109999999685,
+          "total": 1267
+        },
+        {
+          "phase": "corrupt",
+          "calls": 1,
+          "request": 94,
+          "response": 615,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.30531400000000986,
+          "total": 709
+        }
+      ]
+    },
+    {
+      "scenario": "small-symbol",
+      "mode": "retained",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 108,
+          "response": 738,
+          "instructions": 558,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.9107209999999668,
+          "total": 1404
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 137,
+          "response": 141,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.4093379999999911,
+          "total": 278
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 137,
+          "response": 141,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.46854600000000346,
+          "total": 278
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 137,
+          "response": 738,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.44176600000002963,
+          "total": 875
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 108,
+          "response": 738,
+          "instructions": 558,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.35300399999999854,
+          "total": 1404
+        },
+        {
+          "phase": "corrupt",
+          "calls": 2,
+          "request": 231,
+          "response": 756,
+          "instructions": 0,
+          "sourceBytes": 36,
+          "retries": 1,
+          "reused": false,
+          "elapsedMs": 0.7983949999999709,
+          "total": 987
+        }
+      ]
+    },
+    {
+      "scenario": "large-symbol",
+      "mode": "direct",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 101,
+          "response": 9011,
+          "instructions": 144,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 2.705505999999957,
+          "total": 9256
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 101,
+          "response": 9011,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 1.1198020000000497,
+          "total": 9112
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 101,
+          "response": 9011,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 1.2044179999999756,
+          "total": 9112
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 101,
+          "response": 9011,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 1.5605170000000044,
+          "total": 9112
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 101,
+          "response": 9011,
+          "instructions": 144,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.9656140000000164,
+          "total": 9256
+        },
+        {
+          "phase": "corrupt",
+          "calls": 1,
+          "request": 101,
+          "response": 9011,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.5367359999999621,
+          "total": 9112
+        }
+      ]
+    },
+    {
+      "scenario": "large-symbol",
+      "mode": "routed",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 99,
+          "response": 9011,
+          "instructions": 558,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.5993090000000052,
+          "total": 9668
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 99,
+          "response": 9011,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.5552139999999781,
+          "total": 9110
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 99,
+          "response": 9011,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.5334520000000111,
+          "total": 9110
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 99,
+          "response": 9011,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.4146959999999922,
+          "total": 9110
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 99,
+          "response": 9011,
+          "instructions": 558,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.8243439999999964,
+          "total": 9668
+        },
+        {
+          "phase": "corrupt",
+          "calls": 1,
+          "request": 99,
+          "response": 9011,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.9100010000000225,
+          "total": 9110
+        }
+      ]
+    },
+    {
+      "scenario": "large-symbol",
+      "mode": "retained",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 113,
+          "response": 9134,
+          "instructions": 558,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 1.1546749999999975,
+          "total": 9805
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 142,
+          "response": 141,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 1.0199839999999654,
+          "total": 283
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 142,
+          "response": 141,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.9781419999999912,
+          "total": 283
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 142,
+          "response": 9134,
+          "instructions": 0,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 1.2578070000000139,
+          "total": 9276
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 113,
+          "response": 9134,
+          "instructions": 558,
+          "sourceBytes": 8918,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 1.663720000000012,
+          "total": 9805
+        },
+        {
+          "phase": "corrupt",
+          "calls": 2,
+          "request": 241,
+          "response": 9152,
+          "instructions": 0,
+          "sourceBytes": 17836,
+          "retries": 1,
+          "reused": false,
+          "elapsedMs": 0.9072969999999714,
+          "total": 9393
+        }
+      ]
+    },
+    {
+      "scenario": "ambiguous-symbol",
+      "mode": "direct",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 96,
+          "response": 587,
+          "instructions": 144,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 1.282453999999973,
+          "total": 827
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 96,
+          "response": 587,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.5604419999999664,
+          "total": 683
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 96,
+          "response": 587,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.46145500000000084,
+          "total": 683
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 96,
+          "response": 587,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.25218399999999974,
+          "total": 683
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 96,
+          "response": 587,
+          "instructions": 144,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.3952770000000214,
+          "total": 827
+        },
+        {
+          "phase": "corrupt",
+          "calls": 1,
+          "request": 96,
+          "response": 587,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.2958590000000072,
+          "total": 683
+        }
+      ]
+    },
+    {
+      "scenario": "ambiguous-symbol",
+      "mode": "routed",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 94,
+          "response": 587,
+          "instructions": 558,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.28479300000003605,
+          "total": 1239
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 94,
+          "response": 587,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.38574299999999084,
+          "total": 681
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 94,
+          "response": 587,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.3503499999999917,
+          "total": 681
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 94,
+          "response": 587,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.2998450000000048,
+          "total": 681
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 94,
+          "response": 587,
+          "instructions": 558,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.30066599999997834,
+          "total": 1239
+        },
+        {
+          "phase": "corrupt",
+          "calls": 1,
+          "request": 94,
+          "response": 587,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.2414690000000519,
+          "total": 681
+        }
+      ]
+    },
+    {
+      "scenario": "ambiguous-symbol",
+      "mode": "retained",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 108,
+          "response": 710,
+          "instructions": 558,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.40971799999999803,
+          "total": 1376
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 137,
+          "response": 141,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.2981919999999718,
+          "total": 278
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 137,
+          "response": 141,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.2710529999999949,
+          "total": 278
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 137,
+          "response": 710,
+          "instructions": 0,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.3294089999999983,
+          "total": 847
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 108,
+          "response": 710,
+          "instructions": 558,
+          "sourceBytes": 988,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.3142169999999851,
+          "total": 1376
+        },
+        {
+          "phase": "corrupt",
+          "calls": 2,
+          "request": 231,
+          "response": 728,
+          "instructions": 0,
+          "sourceBytes": 1976,
+          "retries": 1,
+          "reused": false,
+          "elapsedMs": 0.535383999999965,
+          "total": 959
+        }
+      ]
+    },
+    {
+      "scenario": "small-map",
+      "mode": "direct",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 86,
+          "response": 327,
+          "instructions": 120,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.8901319999999942,
+          "total": 533
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 86,
+          "response": 327,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.21989699999994627,
+          "total": 413
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 86,
+          "response": 327,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.2751880000000142,
+          "total": 413
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 86,
+          "response": 327,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.16512599999998656,
+          "total": 413
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 86,
+          "response": 327,
+          "instructions": 120,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.2582940000000349,
+          "total": 533
+        },
+        {
+          "phase": "corrupt",
+          "calls": 1,
+          "request": 86,
+          "response": 327,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.1968930000000455,
+          "total": 413
+        }
+      ]
+    },
+    {
+      "scenario": "small-map",
+      "mode": "routed",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 83,
+          "response": 327,
+          "instructions": 558,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.18221999999997252,
+          "total": 968
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 83,
+          "response": 327,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.15059399999995549,
+          "total": 410
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 83,
+          "response": 327,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.18118900000001759,
+          "total": 410
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 83,
+          "response": 327,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.2570220000000063,
+          "total": 410
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 83,
+          "response": 327,
+          "instructions": 558,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.22586599999999635,
+          "total": 968
+        },
+        {
+          "phase": "corrupt",
+          "calls": 1,
+          "request": 83,
+          "response": 327,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.2115440000000035,
+          "total": 410
+        }
+      ]
+    },
+    {
+      "scenario": "small-map",
+      "mode": "retained",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 97,
+          "response": 450,
+          "instructions": 558,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.44482099999999036,
+          "total": 1105
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 126,
+          "response": 141,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.3864639999999895,
+          "total": 267
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 126,
+          "response": 141,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.26057700000001205,
+          "total": 267
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 126,
+          "response": 450,
+          "instructions": 0,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.25357700000000705,
+          "total": 576
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 97,
+          "response": 450,
+          "instructions": 558,
+          "sourceBytes": 18,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.2620290000000409,
+          "total": 1105
+        },
+        {
+          "phase": "corrupt",
+          "calls": 2,
+          "request": 209,
+          "response": 468,
+          "instructions": 0,
+          "sourceBytes": 36,
+          "retries": 1,
+          "reused": false,
+          "elapsedMs": 0.5839359999999942,
+          "total": 677
+        }
+      ]
+    },
+    {
+      "scenario": "wide-map",
+      "mode": "direct",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 86,
+          "response": 1526,
+          "instructions": 120,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 6.4428740000000175,
+          "total": 1732
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 86,
+          "response": 1526,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 4.217531000000008,
+          "total": 1612
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 86,
+          "response": 1526,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 4.420190999999988,
+          "total": 1612
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 86,
+          "response": 1526,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 3.8594790000000216,
+          "total": 1612
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 86,
+          "response": 1526,
+          "instructions": 120,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 4.702230000000043,
+          "total": 1732
+        },
+        {
+          "phase": "corrupt",
+          "calls": 1,
+          "request": 86,
+          "response": 1526,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 3.5220979999999713,
+          "total": 1612
+        }
+      ]
+    },
+    {
+      "scenario": "wide-map",
+      "mode": "routed",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 83,
+          "response": 1526,
+          "instructions": 558,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 3.699231999999995,
+          "total": 2167
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 83,
+          "response": 1526,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 5.27795500000002,
+          "total": 1609
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 83,
+          "response": 1526,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 3.9503240000000233,
+          "total": 1609
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 83,
+          "response": 1526,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 3.542459000000008,
+          "total": 1609
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 83,
+          "response": 1526,
+          "instructions": 558,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 3.365015000000028,
+          "total": 2167
+        },
+        {
+          "phase": "corrupt",
+          "calls": 1,
+          "request": 83,
+          "response": 1526,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 3.3401779999999803,
+          "total": 1609
+        }
+      ]
+    },
+    {
+      "scenario": "wide-map",
+      "mode": "retained",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 97,
+          "response": 1649,
+          "instructions": 558,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 4.912773000000016,
+          "total": 2304
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 126,
+          "response": 141,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 3.7381189999999833,
+          "total": 267
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 126,
+          "response": 141,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 3.3844139999999925,
+          "total": 267
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 126,
+          "response": 1649,
+          "instructions": 0,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 7.415527999999995,
+          "total": 1775
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 97,
+          "response": 1649,
+          "instructions": 558,
+          "sourceBytes": 370,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 3.401149000000032,
+          "total": 2304
+        },
+        {
+          "phase": "corrupt",
+          "calls": 2,
+          "request": 209,
+          "response": 1667,
+          "instructions": 0,
+          "sourceBytes": 740,
+          "retries": 1,
+          "reused": false,
+          "elapsedMs": 6.370337000000063,
+          "total": 1876
+        }
+      ]
+    },
+    {
+      "scenario": "known-ranges",
+      "mode": "direct",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 102,
+          "response": 5882,
+          "instructions": 534,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 1.5385539999999764,
+          "total": 6518
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 131,
+          "response": 353,
+          "instructions": 0,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.7266980000000558,
+          "total": 484
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 131,
+          "response": 353,
+          "instructions": 0,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.4962960000000294,
+          "total": 484
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 131,
+          "response": 416,
+          "instructions": 0,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.8897809999999708,
+          "total": 547
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 102,
+          "response": 5882,
+          "instructions": 534,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.7746200000000272,
+          "total": 6518
+        },
+        {
+          "phase": "corrupt",
+          "calls": 2,
+          "request": 219,
+          "response": 6190,
+          "instructions": 0,
+          "sourceBytes": 10900,
+          "retries": 1,
+          "reused": false,
+          "elapsedMs": 0.6116780000000972,
+          "total": 6409
+        }
+      ]
+    },
+    {
+      "scenario": "known-ranges",
+      "mode": "routed",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 103,
+          "response": 5882,
+          "instructions": 1093,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.49913100000003396,
+          "total": 7078
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 132,
+          "response": 353,
+          "instructions": 0,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.4510490000000118,
+          "total": 485
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 132,
+          "response": 353,
+          "instructions": 0,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.3630190000000084,
+          "total": 485
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 132,
+          "response": 416,
+          "instructions": 0,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.59035700000004,
+          "total": 548
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 103,
+          "response": 5882,
+          "instructions": 1093,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.37197200000002795,
+          "total": 7078
+        },
+        {
+          "phase": "corrupt",
+          "calls": 2,
+          "request": 221,
+          "response": 6190,
+          "instructions": 0,
+          "sourceBytes": 10900,
+          "retries": 1,
+          "reused": false,
+          "elapsedMs": 0.555994999999939,
+          "total": 6411
+        }
+      ]
+    },
+    {
+      "scenario": "known-ranges",
+      "mode": "retained",
+      "results": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 103,
+          "response": 5882,
+          "instructions": 1093,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 0.35623899999995956,
+          "total": 7078
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 132,
+          "response": 353,
+          "instructions": 0,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.39968400000009296,
+          "total": 485
+        },
+        {
+          "phase": "warm-again",
+          "calls": 1,
+          "request": 132,
+          "response": 353,
+          "instructions": 0,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.41292299999997795,
+          "total": 485
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 132,
+          "response": 416,
+          "instructions": 0,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": true,
+          "elapsedMs": 0.5608630000000403,
+          "total": 548
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 103,
+          "response": 5882,
+          "instructions": 1093,
+          "sourceBytes": 5450,
+          "retries": 0,
+          "reused": false,
+          "elapsedMs": 1.0859520000000202,
+          "total": 7078
+        },
+        {
+          "phase": "corrupt",
+          "calls": 2,
+          "request": 221,
+          "response": 6190,
+          "instructions": 0,
+          "sourceBytes": 10900,
+          "retries": 1,
+          "reused": false,
+          "elapsedMs": 0.9715119999999615,
+          "total": 6411
+        }
+      ]
+    }
+  ]
+}

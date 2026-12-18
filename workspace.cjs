@@ -6,17 +6,29 @@ const path=require('node:path')
 const skipDir=new Set(['.git','node_modules','.ssh','.aws','.gnupg','.venv','venv','__pycache__','dist','build','target','.next','.cache'])
 const secret=/(^|[\\/])(\.env(\.[^\\/]*)?|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|credentials(\.json)?|\.npmrc|\.netrc|\.pypirc|\.git|\.git-credentials)$|\.(pem|key|p12|pfx|keystore|jks|kdbx|sqlite|db)$/i
 const blocked=rel=>secret.test(rel)||rel.split(/[\\/]/).slice(0,-1).some(p=>skipDir.has(p.toLowerCase()))
+// Fast path is scoped to unmodified workspace objects, never custom resolvers.
+const readers=new WeakMap()
+function canonicalReader(ws){
+  const rec=readers.get(ws)
+  return rec&&ws.resolve===rec.resolve&&ws.root===rec.root?rec.read:null
+}
 function workspace(dir) {
   const root=fs.realpathSync(dir)
   if(!fs.statSync(root).isDirectory())throw Error('--root expects a directory')
-  function resolve(rel) {
+  function validateName(rel) {
     if(typeof rel!=='string'||!rel.trim()||rel.length>512||path.isAbsolute(rel)||rel.includes('\0'))
       throw Error('Use a path relative to the root')
     if(blocked(rel))throw Error('Blocked: possible secret or vendored path')
-    const file=fs.realpathSync(path.join(root,rel))
+  }
+  function validateTarget(file){
     const inside=path.relative(root,file)
     if(!inside||inside.startsWith('..')||path.isAbsolute(inside))throw Error('Outside the root')
     if(blocked(inside))throw Error('Blocked: possible secret or vendored path')
+  }
+  function resolve(rel){
+    validateName(rel)
+    const file=fs.realpathSync(path.join(root,rel))
+    validateTarget(file)
     const st=fs.statSync(file)
     if(!st.isFile()||st.size>4194304)throw Error('Expected a file up to 4 MiB')
     return file
@@ -48,6 +60,13 @@ function workspace(dir) {
     const out=[...byDir].map(([d,names])=>(d?d+'/':'./')+' '+names.join(' '))
     return found+' files'+(more?'+ (narrow the pattern)':'')+'\n'+out.join('\n')
   }
-  return {root,resolve,list}
+  const ws={root,resolve,list}
+  readers.set(ws,{root,resolve,read(rel,max,options){
+    validateName(rel)
+    return require('./bounded-file.cjs').readBoundedBytes(path.join(root,rel),max,{
+      ...options,canonical:true,validateTarget
+    })
+  }})
+  return ws
 }
-module.exports={workspace,blocked}
+module.exports={workspace,blocked,canonicalReader}

@@ -133,6 +133,36 @@ function draw(){
   add('source','Fontes',tokens(src),'Cada captura conta, inclusive releituras.',370,9,'total')
   add('net','Saldo',tokens(src-total),'Fontes menos consumo. Não equivale a uma economia na fatura.',251,7,'source')
   add('calls','Chamadas',fmt(calls),'Cada ponto representa uma chamada ou um lote quando há mais de 480 chamadas. A posição é ilustrativa.',153,9,'total')
+  // Experimental counters describe the complete temporary MCP session, not the selected period.
+  if(data.temporary&&data.experimental){
+    const x=data.experimental,root='experimental'
+    add(root,'Experimentos de contexto','Sessão MCP completa','Métricas agregadas e temporárias; não são economia comprovada da tarefa nem da fatura.',280,8,'total')
+    if(x.skills){
+      const s=x.skills
+      add('exp:skills','Reuso de skills',fmt(s.reused||0)+' / '+fmt(s.checks||0),'Páginas de metadados reutilizadas / verificações com recibo. O corpo da skill ainda precisa ser lido.',350,6,root,'Operações')
+      add('exp:miss','Recibos divergentes',fmt(s.misses||0),'Mudança de página, parâmetros ou sessão; resposta integral fornecida.',400,4,'exp:skills','Modos')
+      add('exp:margin','Ganho marginal',tokens(s.savedPayloadUnits||0),'Diferença de pedidos e respostas nas verificações reutilizadas. Exclui custo inicial, instruções, definições, falhas e faturamento.',415,4,'exp:skills','Modos')
+    }
+    if(x.bundles){
+      const b=x.bundles
+      add('exp:bundle','Contexto por dependências',fmt(b.calls||0)+' consultas','Manifestos explícitos; não é análise semântica automática.',290,6,root,'Operações')
+      add('exp:delta','Reuso de evidências',fmt(b.reusedNodes||0)+' nós','Nós de contexto revalidados e omitidos da resposta delta; '+fmt(b.delta||0)+' respostas delta. Não é economia em tokens.',330,5,'exp:bundle','Modos')
+      add('exp:pages','Páginas de contexto',fmt(b.partial||0),'Páginas parciais; concluir a leitura antes de usar. '+fmt(b.misses||0)+' consultas sem reuso.',400,4,'exp:bundle','Modos')
+    }
+    if(x.ranges){
+      const r=x.ranges
+      add('exp:ranges','Leituras em lote',fmt(r.calls||0)+' consultas','Intervalos físicos exatos; sem manifesto. '+fmt(r.delta||0)+' respostas delta.',310,7,root,'Operações')
+      add('exp:patches','Reuso por linhas',fmt(r.patchedRanges||0)+' alterações','Intervalos com alterações parciais e '+fmt(r.reusedRanges||0)+' intervalos reutilizados integralmente. Não é economia comprovada.',385,5,'exp:ranges','Modos')
+    }
+    if(x.prediction){
+      const p=x.prediction
+      add('exp:prediction','Índice preditivo',fmt(p.indexHits||0)+' reusos','Índices locais revalidados; '+fmt(p.stale||0)+' invalidados. Não reduz tokens por si só.',70,8,root,'Operações')
+    }
+    if(x.catalogs){
+      const c=x.catalogs
+      add('exp:catalogs','Grupos de esquemas',fmt(c.dictionaryPages||0)+' / '+fmt(c.pages||0),'Páginas com dicionário / páginas experimentais. '+fmt(c.definitions||0)+' definições retornadas (inclui repetições).',350,6,root,'Operações')
+    }
+  }
   const ops=new Map(),daily=new Map()
   for(const r of rows){
     const n=r.req+r.reply

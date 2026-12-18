@@ -61,12 +61,16 @@ function autoTools(raw,query,budget,offset=0,receipt){
 }
 // Expand only the explicit envelope, never interpret fields inside tool metadata.
 function unpackTools(page){
+  if(Object.hasOwn(page,'schemaTable')||Object.hasOwn(page,'schemaRows')){
+    if(['tool','tools','sharedInputSchema'].some(k=>Object.hasOwn(page,k)))throw Error('Ambiguous tool encoding')
+    return require('./schema-groups.cjs').expandGroups(page)
+  }
   if(Object.hasOwn(page,'tool'))return [page.tool]
   if(Object.hasOwn(page,'sharedInputSchema'))
     return page.tools.map(t=>({...t,inputSchema:structuredClone(page.sharedInputSchema)}))
   return page.tools
 }
-function packTools(raw,query,budget,offset=0,receipt,auto=false,snapshotId){
+function packTools(raw,query,budget,offset=0,receipt,auto=false,snapshotId,options={}){
   if(typeof query!=='string'||!query.trim()||!Number.isInteger(budget)||budget<1||budget>16384)
     throw Error('Expected query and budget of 1..16384 tokens')
   const c=catalog(raw)
@@ -78,7 +82,7 @@ function packTools(raw,query,budget,offset=0,receipt,auto=false,snapshotId){
     page.matched=1
     page.hits=offset?[]:[[exact]]
   }
-  const {tokenCount}=require('./token-counter.cjs')
+  const tokenCount=options.count??require('./token-counter.cjs').tokenCount
   const tools=[]
   const encode=()=>JSON.stringify({fingerprint:c.fingerprint,matched:page.matched,sourceHasNext:c.sourceHasNext,
     nextOffset:offset+tools.length<page.matched?offset+tools.length:null,
@@ -101,10 +105,15 @@ function packTools(raw,query,budget,offset=0,receipt,auto=false,snapshotId){
       if(tools.every(t=>JSON.stringify(t.inputSchema)===key))
         consider({...head,sharedInputSchema,tools:tools.map(({inputSchema,...rest})=>rest)})
     }
+    if(options.groups){
+      const grouped=require('./schema-groups.cjs').groupedSchemas(tools)
+      if(grouped)consider({...head,...grouped})
+    }
     return best
   }
   let result=choose()
   if((!auto||!page.hits.length)&&tokenCount(result)>budget)throw Error('Budget too small for metadata')
+  let accepted=0
   for(const [name] of page.hits){
     tools.push(c.byName.get(name))
     if(Buffer.byteLength(JSON.stringify(tools.at(-1)))>MAX_SCHEMA){
@@ -113,15 +122,22 @@ function packTools(raw,query,budget,offset=0,receipt,auto=false,snapshotId){
     }
     const candidate=choose()
     if(Buffer.byteLength(candidate)>65536||tokenCount(candidate)>budget){
+      // With mixed dictionaries, a later prefix can fit even if an earlier
+      // one did not. Check every bounded prefix in v2, never skip a tool.
+      if(options.groups)continue
       if(tools.length===1)throw Error('Top definition exceeds token or 64 KiB limit. Use tools-find to inspect.')
       break
     }
-    result=candidate
+    result=candidate;accepted=tools.length
   }
+  if(options.groups&&page.hits.length&&!accepted)throw Error('Top definition exceeds token or 64 KiB limit. Use tools-find to inspect.')
   return result
 }
-function snapshotTools(id,raw,query,budget,offset=0){
-  if(!id)throw Error('Snapshot id required')
-  return packTools(raw,query,budget,offset,undefined,true,id)
+function autoToolsV2(raw,query,budget,offset=0,receipt){
+  return packTools(raw,query,budget,offset,receipt,true,undefined,{groups:true})
 }
-module.exports={snapshotTools,catalog,findTools,toolSchema,packTools,autoTools,unpackTools}
+function snapshotTools(id,raw,query,budget,offset=0,groups=false){
+  if(!id)throw Error('Snapshot id required')
+  return packTools(raw,query,budget,offset,undefined,true,id,{groups})
+}
+module.exports={snapshotTools,catalog,findTools,toolSchema,packTools,autoTools,autoToolsV2,unpackTools}

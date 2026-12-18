@@ -1,17 +1,13 @@
-name: Publicar beta 0.7.0-beta.1
+name: Preparar beta local para revisão
 on:
-  push:
-    branches: [rtkx/project-search-v07]
-    paths: [package.json, .github/workflows/publish-beta.yml]
+  workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: publish-rtkx-beta-070-b1
-  cancel-in-progress: false
 jobs:
   verify:
     if: github.repository == 'Rogeriomatador/rtkx-plus'
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -23,43 +19,26 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: npm test
-      - run: python -m unittest discover -s blender
-      - run: node scripts/charts.cjs
-      - run: git diff --exit-code -- docs
-      - run: node rtkx.cjs connect --tools compact --root .
-      - run: npm pack --ignore-scripts
-  publish:
-    needs: verify
-    if: github.repository == 'Rogeriomatador/rtkx-plus'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Publish immutable prerelease package
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - run: npm install --no-save --package-lock=false --ignore-scripts typescript@5.8.3
+      - name: Validar e conferir o pacote
+        shell: bash
         run: |
           set -euo pipefail
+          export RTKX_CONTEXT_PARSER="$(node -p 'require.resolve("typescript")')"
+          npm run validation:matrix -- --out release-evidence --consumer-install
+          python -m unittest discover -s blender
           version="$(node -p "require('./package.json').version")"
-          test "$version" = "0.7.0-beta.1"
-          tag="v$version"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Prerelease already exists; refusing to replace assets."
-            exit 0
-          fi
-          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
-            echo "Tag exists without release; manual review required."
-            exit 1
-          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
           npm pack --ignore-scripts
           package="rtkx-plus-local-$version.tgz"
-          test -f "$package"
-          sha256sum "$package" > "$package.sha256"
-          gh release create "$tag" "$package" "$package.sha256" --target "$GITHUB_SHA" --prerelease --latest=false --title "RTKX Plus $version" --notes-file RELEASE-BETA.md
+          hash="$(node -p "require('./release-evidence/summary.json').results.find(r=>r.id==='package').sha256")"
+          printf '%s  %s\n' "$hash" "$package" > "$package.sha256"
+          sha256sum -c "$package.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-review-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            *.tgz
+            *.tgz.sha256
+            release-evidence/summary.json

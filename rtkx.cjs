@@ -22,6 +22,19 @@ rtkx routes-find MANIFEST [QUERY] [LIMIT] [OFFSET]
 rtkx routes-schema MANIFEST SERVER NAME [FINGERPRINT]
 rtkx mcp-route MANIFEST PLAN_JSON --execute | mcp-route-compact ...
 rtkx tools-auto FILE QUERY TOKENS [OFFSET FINGERPRINT]  compact definitions with shared schemas
+rtkx tools-auto-v2 FILE QUERY TOKENS [OFFSET FINGERPRINT]  experimental mixed schema groups
+rtkx tools-unpack FILE  decode a packed page (local)
+rtkx context-auto ROOT ranges|symbols|deps ARG [ARG ...]  route explicit context (optional parser)
+rtkx symbol-plan ROOT FILE NAME [NAME ...]  exact top-level JS/TS symbol map
+rtkx symbol-context ROOT FILE NAME [NAME ...]  exact selected physical lines or plan
+rtkx dependency-plan ROOT ENTRY [ENTRY ...]  optional JS/TS parser, graph only
+rtkx context-compile ROOT ENTRY [ENTRY ...]  exact static candidate files or plan
+rtkx range-batch ROOT PATH:RANGES [PATH:RANGES ...]  exact physical lines, no manifest
+rtkx context-bundle ROOT MANIFEST TARGET [TOKENS] [OFFSET REVISION]  exact declared dependencies
+rtkx strategy-audit FILE [BASELINE]  paired verified token observations (shadow only)
+rtkx strategy-validate FILE [BASELINE]  independent holdout gate
+rtkx learning DB ROOT ACTION [FILE|ID] [FILE]  optional local experimental policy registry
+rtkx trace-audit FILE  local read redundancy diagnostic (never skips calls)
 rtkx tools-pack FILE QUERY TOKENS [OFFSET FINGERPRINT]  ranked whole definitions
 rtkx tools-find FILE [QUERY] [LIMIT] [OFFSET]  discover exported MCP definitions
 rtkx tools-schema FILE NAME [FINGERPRINT]    exact parsed definition
@@ -29,7 +42,7 @@ rtkx result-compact FILE [--auto] | result-expand FILE [--exact]   text-only MCP
 rtkx records FILE [LIMIT] [OFFSET] [--fields a,b | --budget TOKENS]   JSON arrays or JSONL
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
-rtkx skills-find ROOT [QUERY] [LIMIT] [OFFSET]  project skill headers only
+rtkx skills-find ROOT [QUERY] [LIMIT|auto] [OFFSET]  project skill headers only
 rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench] [DIR]  (default ~/.claude/skills/NAME)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
@@ -42,7 +55,7 @@ rtkx graph FILE [TEXT] | rtkx trace FILE NAME | rtkx imports FILE
 rtkx measure FILE graph|trace [TEXT] | rtkx measure FILE group|select FIELD,...
 rtkx setup claude|codex [--root DIR] [--file FILE] [--studio EXE|auto] [--memory PROFILE]
 rtkx mcp | config | connect [--root DIR] [--file FILE] [--studio EXE|auto] [--tools compact]
-  [--memory PROFILE] [--meter o200k_base]  stdio, client JSON, or real smoke test
+  [--memory PROFILE] [--meter o200k_base] [--experimental next-context]  stdio, client JSON, or real smoke test
 Use native commands for diagnostics and tests.`
 function check(ok, message=help) { if (!ok) throw Error(message) }
 function limit(n='1400') {
@@ -149,11 +162,73 @@ function run([cmd,file,arg,opt,...extra]) {
     if(!packing&&arg==='--exact')return codec.expand(raw)
     return (packing?codec.encode(raw):codec.expand(raw))+'\n'
   }
-  if(cmd==='tools-pack'||cmd==='tools-auto'){
+  if(cmd==='context-auto'){
+    check(file&&['ranges','symbols','deps'].includes(arg)&&opt)
+    const ws=require('./workspace.cjs').workspace(file)
+    const args=arg==='symbols'?{file:opt,query:extra}:{query:[opt,...extra]}
+    const router=require('./context-router.cjs')
+    const expected={ranges:'range-batch',symbols:'symbol-context',deps:'dependency-plan'}[arg]
+    check(router.route(args).view===expected,'Context-auto mode does not match arguments')
+    return router.createContextRouter({parserEnabled:!!process.env.RTKX_CONTEXT_PARSER}).render(ws,args)+'\n'
+  }
+  if(cmd==='symbol-plan'||cmd==='symbol-context'){
+    check(file&&arg&&opt)
+    return require('./symbol-context.cjs').render(require('./workspace.cjs').workspace(file),{view:cmd,file:arg,query:[opt,...extra]})+'\n'
+  }
+  if(cmd==='dependency-plan'||cmd==='context-compile'){
+    check(file&&arg)
+    return require('./dependency-context.cjs').render(require('./workspace.cjs').workspace(file),{view:cmd,query:[arg,opt,...extra].filter(x=>x!==undefined)})+'\n'
+  }
+  if(cmd==='range-batch'){
+    check(file&&arg)
+    return require('./range-batch.cjs').createRangeBatch().render(require('./workspace.cjs').workspace(file),{query:[arg,opt,...extra].filter(x=>x!==undefined)})+'\n'
+  }
+  if(cmd==='context-bundle'){
+    check(file&&arg&&opt&&[0,1,3].includes(extra.length))
+    const ws=require('./workspace.cjs').workspace(file)
+    return require('./context-bundle.cjs').createContextBundle().render(ws,{file:arg,query:opt,
+      budgetTokens:extra.length?Number(extra[0]):undefined,offset:extra.length===3?Number(extra[1]):0,prior:extra[2]},undefined,{cache:false})+'\n'
+  }
+  if(cmd==='trace-audit'){
+    check(file&&arg===undefined&&opt===undefined&&!extra.length)
+    check(fs.statSync(file).size<=4194304,'Trace observations: up to 4 MiB')
+    return JSON.stringify(require('./trace-audit.cjs').auditTrace(JSON.parse(decode(load(file)))))+'\n'
+  }
+  if(cmd==='learning'){
+    const [target,data,...rest]=extra
+    check(file&&arg&&opt&&!rest.length)
+    const input=f=>{check(f&&fs.statSync(f).size<=4194304,'Learning input: up to 4 MiB');return JSON.parse(decode(load(f)))}
+    const l=require('./learning.cjs').openLearning(file,arg)
+    try{
+      let result
+      if(['freeze','recommend'].includes(opt)){check(target&&!data);result=l[opt](input(target))}
+      else if(['holdout','trial','monitor'].includes(opt)){check(target&&data);result=l[opt](target,input(data))}
+      else if(['start','promote','rollback','status'].includes(opt)){check(target&&!data);result=l[opt](target)}
+      else throw Error('Unknown learning action')
+      return JSON.stringify(result)+'\n'
+    }finally{l.close()}
+  }
+  if(cmd==='strategy-audit'||cmd==='strategy-validate'){
+    check(file&&opt===undefined&&!extra.length)
+    check(fs.statSync(file).size<=4194304,'Strategy observations: up to 4 MiB')
+    return JSON.stringify(require('./strategy-audit.cjs')[cmd==='strategy-validate'?'validateStrategies':'auditStrategies'](JSON.parse(decode(load(file))),arg))+'\n'
+  }
+  if(cmd==='tools-unpack'){
+    check(file&&arg===undefined&&opt===undefined&&!extra.length)
+    check(fs.statSync(file).size<=65536,'Packed page: up to 64 KiB')
+    const page=JSON.parse(decode(load(file)))
+    check(page&&typeof page==='object'&&(!page.tools||Array.isArray(page.tools)&&page.tools.length<=20),'Invalid packed page')
+    const {unpackTools,catalog}=require('./tool-catalog.cjs'),tools=unpackTools(page)
+    check(Array.isArray(tools),'Invalid packed page')
+    const text=JSON.stringify(tools)
+    catalog(text) // validate the expanded definitions and total size
+    return text+'\n'
+  }
+  if(['tools-pack','tools-auto','tools-auto-v2'].includes(cmd)){
     check(file&&arg&&opt&&(extra.length===0||extra.length===2))
     check(fs.statSync(file).size<=1048576,'Tool catalog: up to 1 MiB')
     const catalog=require('./tool-catalog.cjs')
-    return (cmd==='tools-auto'?catalog.autoTools:catalog.packTools)(decode(load(file)),arg,Number(opt),Number(extra[0]??0),extra[1])
+    return (cmd==='tools-auto-v2'?catalog.autoToolsV2:cmd==='tools-auto'?catalog.autoTools:catalog.packTools)(decode(load(file)),arg,Number(opt),Number(extra[0]??0),extra[1])
   }
   if(cmd==='tools-find'||cmd==='tools-schema'){
     check(file && (cmd==='tools-find'?extra.length<=1:arg&&!extra.length))
@@ -180,7 +255,7 @@ function run([cmd,file,arg,opt,...extra]) {
   if(cmd==='skills-find'){
     check(file&&extra.length<=1)
     const ws=require('./workspace.cjs').workspace(file)
-    return JSON.stringify(require('./skill-index.cjs').findSkills(ws,{query:arg,limit:opt===undefined?5:Number(opt),offset:Number(extra[0]??0)}))+'\n'
+    return JSON.stringify(require('./skill-index.cjs').findSkills(ws,{query:arg,limit:opt===undefined||opt==='auto'?undefined:Number(opt),offset:Number(extra[0]??0)},opt==='auto'))+'\n'
   }
   if(cmd==='skill') {
     const bench=file==='--bench',name=bench?'rtkx-bench':'rtkx',dir=bench?arg:file
@@ -200,6 +275,7 @@ function run([cmd,file,arg,opt,...extra]) {
     for(let i=0;i<args.length;i+=2) {
       if(args[i]==='--memory' && /^[a-zA-Z0-9_-]{1,48}$/.test(args[i+1]))continue
       if(args[i]==='--tools' && args[i+1]==='compact')continue
+      if(args[i]==='--experimental'&&args[i+1]==='next-context')continue
       if(args[i]==='--meter' && args[i+1]==='o200k_base')continue
       if(args[i]==='--studio' && args[i+1]==='auto')continue
       if(args[i]==='--root'){

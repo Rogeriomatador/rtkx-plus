@@ -51,7 +51,7 @@ function memory(profile, root=path.join(os.homedir(),'.rtkx')) {
       try{
         if(Number.isSafeInteger(counts.requestTokens)&&Number.isSafeInteger(counts.replyTokens)){
           const action=['capture','recall','search','studio','project_find','connect','guide','forget','feedback','errors'].includes(op)?op:'other'
-          const view=['auto','ranges','records','raw','rows','header','outline','digest','select','group','graph','trace','tools','schema','packed','result'].includes(mode)?mode:'default'
+          const view=['auto','ranges','records','raw','rows','header','outline','digest','select','group','graph','trace','skills','skills-auto','skills-verified','context-bundle','range-batch','tools','tools-v2','schema','packed','result'].includes(mode)?mode:'default'
           daily.run(new Date().toISOString().slice(0,10),action,view,counts.calls||1,counts.requestTokens,counts.replyTokens,counts.sourceTokens||0)
         }
         for(const [k,n] of Object.entries(counts))if(/^[a-zA-Z_]{1,32}$/.test(k)&&Number.isSafeInteger(n)&&n)bump.run(k,n)

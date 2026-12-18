@@ -7,6 +7,8 @@ const {StdioClientTransport}=require('@modelcontextprotocol/sdk/client/stdio.js'
 const {tokenCount}=require('../token-counter.cjs')
 const {unpackTools}=require('../tool-catalog.cjs')
 async function main(){
+  const structured=process.argv.includes('--json'),rows=[]
+  const emit=row=>{rows.push(row);if(!structured)console.log(JSON.stringify(row))}
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-budget-'))
   const clients=[]
   async function open(...opts){
@@ -58,8 +60,9 @@ async function main(){
       const before=await measure(query,query==='file'?'discovery':'schema')
       const after=await measure(query,'auto')
       assert.deepEqual(after.names,before.names)
-      console.log(JSON.stringify({query,before,after}))
+      emit({query,before,after})
     }
+    if(structured)console.log(JSON.stringify({encoding:'o200k_base',scope:'Named MCP requests and text responses; excludes catalog creation, transport and model output.',rows},null,2))
   }finally{
     await Promise.all(clients.map(c=>c.close()))
     fs.rmSync(root,{recursive:true,force:true})

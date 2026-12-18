@@ -1,0 +1,138 @@
+{
+  "unit": "bytes, not tokens",
+  "scope": "fresh local benchmark execution and contract mutation checks; no model or release approval",
+  "results": [
+    {
+      "id": "counter",
+      "status": "blocked",
+      "reason": "real tokenizer or SDK required"
+    },
+    {
+      "id": "core",
+      "status": "blocked",
+      "reason": "real tokenizer or SDK required"
+    },
+    {
+      "id": "skill-mcp",
+      "status": "blocked",
+      "reason": "real tokenizer or SDK required"
+    },
+    {
+      "id": "pack-mcp",
+      "status": "blocked",
+      "reason": "real tokenizer or SDK required"
+    },
+    {
+      "id": "skills",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "skills-challenge",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "next-context",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "bundle",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "range-batch",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "learning",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "dependency",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "symbol",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "router",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "firewall",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "shared-evidence",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "virtual",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "gateway",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "scope",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "plan",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    },
+    {
+      "id": "recovery",
+      "status": "passed",
+      "unit": "bytes",
+      "mutationsRejected": 3,
+      "releaseReject": true
+    }
+  ]
+}

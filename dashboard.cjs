@@ -16,8 +16,17 @@ function snapshot(profile,root){
     return data
   }finally{db.close()}
 }
-function sessionUsage({calls,requestTokens,replyTokens,sourceTokens}){
-  return {profile:'Sessão temporária',temporary:true,totals:{calls,requestTokens,replyTokens,sourceTokens},rows:[]}
+function sessionUsage({calls,requestTokens,replyTokens,sourceTokens,skillReuse,toolGroups,contextBundle,rangeBatch}){
+  const data={profile:'Sessão temporária',temporary:true,totals:{calls,requestTokens,replyTokens,sourceTokens},rows:[]}
+  // Only whitelisted non-negative aggregate counters; never include receipts, paths or queries.
+  const pick=(value,keys)=>Object.fromEntries(keys.filter(k=>Number.isSafeInteger(value[k])&&value[k]>=0).map(k=>[k,value[k]]))
+  if(skillReuse||toolGroups||contextBundle||rangeBatch)data.experimental={
+    ...(skillReuse?{skills:pick(skillReuse,['checks','reused','full','misses','savedPayloadUnits'])}:{}),
+    ...(toolGroups?{catalogs:pick(toolGroups,['pages','dictionaryPages','definitions'])}:{}),
+    ...(contextBundle?{bundles:pick(contextBundle,['calls','full','delta','partial','misses','reusedNodes','returnedNodes'])}:{}),
+    ...(rangeBatch?{ranges:pick(rangeBatch,['calls','full','delta','misses','reusedRanges','patchedRanges'])}:{}),
+    ...(rangeBatch?.prediction?{prediction:pick(rangeBatch.prediction,['requests','prepared','predictions','correct','wrong','expired','indexHits','indexMisses','stale','built','aborted','states','pendingBytes'])}:{})}
+  return data
 }
 async function start(args=[],root=path.join(require('node:os').homedir(),'.rtkx'),session=null){
   if(args.length>1)throw Error('Use dashboard [PROFILE]')
@@ -91,4 +100,4 @@ async function start(args=[],root=path.join(require('node:os').homedir(),'.rtkx'
   await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve))
   return {server,url:'http://127.0.0.1:'+server.address().port+prefix}
 }
-module.exports={start,snapshot}
+module.exports={start,snapshot,sessionUsage}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rtkx-plus",
+  "version": "0.1.0",
+  "description": "Use a locally authorized RTKX Plus CLI or MCP for selective, verifiable project context.",
+  "repository": "https://github.com/Rogeriomatador/rtkx-plus",
+  "license": "Apache-2.0",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "RTKX Plus",
+        "shortDescription": "Selective local context for coding agents",
+        "category": "Productivity"
+      }
+    }
+  }
+}

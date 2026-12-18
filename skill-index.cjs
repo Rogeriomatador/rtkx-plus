@@ -27,7 +27,18 @@ function header(file){
     return {name,description}
   }finally{fs.closeSync(fd)}
 }
-function findSkills(ws,{query='',limit=5,offset=0,budgetTokens}={}){
+// This is a lexical heuristic, not a calibrated probability of task success.
+// Narrow only for an unambiguous exact name. An exploratory benchmark found
+// that lexical margins and three-item pages caused costly wrong reads.
+function adaptiveLimit(matches,terms,offset){
+  if(!terms.length||offset)return 5
+  const [top,next]=matches
+  if(!top||!next)return 1
+  return top.exact&&!next.exact?1:5
+}
+function findSkills(ws,{query='',limit,offset=0,budgetTokens}={},adaptive=false){
+  const explicitLimit=limit!==undefined
+  if(!explicitLimit)limit=5
   if(!ws||typeof query!=='string'||query.length>160||!Number.isInteger(limit)||limit<1||limit>10||
      !Number.isInteger(offset)||offset<0||offset>512)throw Error('Use project root, query up to 160 chars and limit 1..10')
   if(budgetTokens!==undefined&&(!Number.isInteger(budgetTokens)||budgetTokens<64||budgetTokens>16384))
@@ -57,10 +68,11 @@ function findSkills(ws,{query='',limit=5,offset=0,budgetTokens}={}){
       const score=terms.reduce((n,w)=>n+(title.has(w)?4:body.has(w)?1:0),0)
       const exact=normalize(name)===normalize(query.trim())
       if(query.trim()&&!score&&!exact)continue
-      matches.push({file,name,description:Array.from(description).slice(0,180).join(''),score:score+(exact?1000:0)})
+      matches.push({file,name,description:Array.from(description).slice(0,180).join(''),score:score+(exact?1000:0),exact})
     }
   }
   matches.sort((a,b)=>b.score-a.score||a.file.localeCompare(b.file,'en'))
+  if(adaptive&&!explicitLimit)limit=adaptiveLimit(matches,terms,offset)
   // Rank first. Reducing a page must never skip a higher-ranked skill to fit a shorter one.
   const hits=matches.slice(offset,offset+limit).map(({file,name,description})=>({file,name,description}))
   const page=()=>({matched:matches.length,skipped,hits,...(offset+hits.length<matches.length?{nextOffset:offset+hits.length}:{}),

@@ -1,5 +1,9 @@
 # Medições do RTKX Plus
 
+## Experimento não publicado · skills-auto
+
+A prévia baseada em aa65d44 inclui uma política opt-in. O ambiente atual não tinha Node 24+ nem dependências npm disponíveis. O diagnóstico direto executado em bytes UTF-8 mostrou 10.997 → 10.743 bytes no conjunto exploratório frio e 3.943 → 4.216 no conjunto de desafio frio; a frio, ambos os conjuntos somados dão 14.940 → 14.959. Não há resultado o200k_base novo nem avaliação com IA. A estratégia não foi promovida a padrão. Execute `npm run bench:skills` e `npm run bench:skills -- --challenge` com Node 24+ e dependências para medir os pedidos e respostas reais do MCP. Para diagnóstico offline, `node scripts/skill-adaptive-bench.cjs --local-bytes`. O relatório, resultados brutos, regressões e próximos passos estão em `research/RTKX-NEXT.md` no repositório.
+
 ## Prévia · Skills sob demanda
 
 Execute `node scripts/skill-mcp-bench.cjs` no checkout. O teste usa um processo MCP local e as duas skills do projeto. Mede os argumentos com nome da ferramenta e o texto de resposta em o200k_base, incluindo a leitura das linhas da skill escolhida. Exemplo de uma execução em Windows, Node 24.
@@ -202,3 +206,19 @@ node compare.cjs scene.local.json example.luau Demo.update
 O exemplo público usa um script pequeno sem importações. Para o teste de terminal, instale RTK, ripgrep e use `node scripts/native.cjs ARQUIVO.luau` com importações simples. Para repetir a parte ao vivo de proof, defina TREE_QUERY com o caminho de um módulo sem o prefixo game. e mantenha um único Studio em Edit. No Windows o lançador é detectado. STUDIOPATH permite informar o executável oficial.
 
 Para comparar versões, siga o [procedimento de instalação isolada](MEASUREMENTS.md). Defina PREV_CLI com o caminho de rtkx.cjs da [0.3.0](https://github.com/Rogeriomatador/rtkx/releases/tag/v0.3.0-rtkx) e BASE_CLI com o da 0.2.0. Use ANCHORS_JSON com três âncoras válidas, cada uma com 20 linhas disponíveis. Omitir STUDIOPATH em compare limita a rodada a arquivos. NO_REUSE=1 desativa a reutilização. Os números variam com o arquivo usado. Para regenerar os gráficos a partir dos dados publicados use `node scripts/charts.cjs`.
+
+## Prévia experimental — etapa 2
+
+Consulte `research/NEXT-CONTEXT-STAGE2.md` e `research/next-context-bytes.json`. O benchmark local mediu bytes de pedidos, respostas e instruções extras, não tokens. Catálogos mistos com teto amplo: 6602 → 3929 B; uniformes: 2087 → 2275 B. Metadados de cinco skills com página retida (frio + quente): 1868 → 1382 B; com alteração de cabeçalho: 1868 → 2212 B. Registra ganhos e regressões, mantém ambos os modos opt-in. Os benchmarks reais o200k_base e MCP permanecem bloqueados pelas dependências ausentes no ambiente desta etapa. Não são resultados de agentes reais.
+
+## Prévia · Contexto por dependências (etapa 3)
+
+`node scripts/context-bundle-bench.cjs` usa o200k_base; `--local-bytes` é diagnóstico separado. Em ambiente sem dependências, apenas bytes foram medidos: oito fontes estáveis, frio + quente, reuso direto 14.371 B / 16 chamadas contra bundle com reuso 14.228 B / 2 chamadas. Em páginas apertadas, bundle com reuso foi pior (33.085 B contra 14.371 B, ambas 16 chamadas). O corpus é sintético e assume manifesto preparado, sem medir agente/faturamento. Todos os 56 casos-fase-estratégia verificaram igualdade de texto. Veja `research/CONTEXT-BUNDLE-STAGE3.md` para escopo, demais resultados e limitações; não promover por padrão.
+
+## Prévia · Etapa 4: leitura em lote e deltas de linhas
+
+Experimento local reproduzível em `node scripts/range-batch-bench.cjs --local-bytes`: 10 cenários, 2 fases, 4 estratégias, 80 observações verificadas. O modo `node scripts/range-batch-bench.cjs` requer o contador real. Neste ambiente o vocabulário não estava disponível. A medição de bytes inclui pedidos, respostas, instruções novas e recuperação de cache corrompido; exclui transporte, definição de ferramentas, geração do agente e fatura. Não representa porcentagem de tokens. A referência direta agrupa intervalos por arquivo e usa o reuso já existente. Para seis fontes, 12 chamadas frias+quentes viram duas (três no caso de cache corrompido). Há regressões em arquivos pequenos, contexto perdido e alterações integrais. Ver `research/RANGE-BATCH-STAGE4.md` e `research/range-batch-bytes.json`.
+
+## Prévia · Diagnóstico híbrido (etapa 10)
+
+`npm run bench:diagnostics` comparou o handler real com sessões simuladas e observador desligado, métricas e janela detalhada. As 25.200 chamadas medidas preservaram pedidos e respostas idênticos entre modos. Não há economia direta de tráfego: medimos o custo local adicional de observar. Consulte [relatório](research/GATEWAY-STAGE10.md) e [dados brutos](research/gateway-diagnostics-bench.json). Sem medições reais de tokens neste ambiente.

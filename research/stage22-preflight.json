@@ -1,0 +1,15 @@
+{
+  "stage": "preflight",
+  "ok": false,
+  "node": "v22.16.0",
+  "issues": [
+    "Node >=24 required",
+    "Missing @modelcontextprotocol/sdk/client/index.js",
+    "Missing @modelcontextprotocol/sdk/server/stdio.js",
+    "Missing @modelcontextprotocol/sdk/server/index.js",
+    "Missing diff",
+    "Missing js-tiktoken",
+    "Missing js-tiktoken/ranks/o200k_base",
+    "Missing web-tree-sitter"
+  ]
+}

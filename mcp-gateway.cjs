@@ -1,23 +1,14 @@
 'use strict'
 // Explicit CLI bridge. No autonomous execution, no retries, no shell and no MCP-exposed process launcher.
-const fs=require('node:fs')
+const {readBoundedBytes}=require('./bounded-file.cjs')
 const {isDeepStrictEqual}=require('node:util')
 const {catalog}=require('./tool-catalog.cjs')
 const {withServer}=require('./mcp-discovery.cjs')
 const {encode}=require('./response-codec.cjs')
 function readBounded(file,max){
-  const fd=fs.openSync(file,'r')
-  try{
-    const st=fs.fstatSync(fd)
-    if(!st.isFile()||st.size>max)throw Error('Invalid or oversized input file')
-    const b=Buffer.alloc(st.size+1)
-    let n=0,k
-    while(n<b.length&&(k=fs.readSync(fd,b,n,b.length-n,null)))n+=k
-    if(n!==st.size)throw Error('Input changed while reading')
-    return new TextDecoder('utf8',{fatal:true,ignoreBOM:true}).decode(b.subarray(0,n))
-  }finally{fs.closeSync(fd)}
+  return new TextDecoder('utf8',{fatal:true,ignoreBOM:true}).decode(readBoundedBytes(file,max))
 }
-async function callVerified(client,list,expected,name,args,signal){
+async function callVerified(client,list,expected,name,args,signal,beforeCall){
   signal?.throwIfAborted()
   const fresh=catalog(JSON.stringify(await list()))
   signal?.throwIfAborted()
@@ -25,6 +16,8 @@ async function callVerified(client,list,expected,name,args,signal){
   if(!live||!isDeepStrictEqual(live,expected))throw Error('Tool definition changed or missing; discover and review again')
   // Names and arguments are supplied explicitly by the caller, never from descriptions.
   // Annotations are not trusted to establish read-only behavior.
+  beforeCall?.() // Synchronous final authorization check, after asynchronous discovery.
+  signal?.throwIfAborted()
   return client.callTool({name,arguments:args},undefined,{timeout:10000,signal})
 }
 async function gateway(argv,{compact=false,open=withServer}={}){

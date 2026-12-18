@@ -1,0 +1,41 @@
+{
+  "node": "v22.16.0",
+  "mode": "in-process",
+  "warmupPerCase": 5,
+  "measuredOperations": 600,
+  "results": [
+    {
+      "options": 2,
+      "iterations": 100,
+      "medianMs": {
+        "reviewAndCheck": 0.4446889999999968,
+        "contractOnly": 0.03355100000000277,
+        "menuOnly": 0.00983500000000248
+      },
+      "measured": {
+        "unit": "utf8-bytes",
+        "catalog": 2135,
+        "menuRequest": 38,
+        "menuReply": 951
+      },
+      "instructionsBytes": 427
+    },
+    {
+      "options": 16,
+      "iterations": 100,
+      "medianMs": {
+        "reviewAndCheck": 0.727595000000008,
+        "contractOnly": 0.05452200000000573,
+        "menuOnly": 0.016393999999991138
+      },
+      "measured": {
+        "unit": "utf8-bytes",
+        "catalog": 2135,
+        "menuRequest": 38,
+        "menuReply": 3419
+      },
+      "instructionsBytes": 427
+    }
+  ],
+  "note": "No transport, no external server, no model, no token or billing measurements."
+}

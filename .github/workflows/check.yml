@@ -1,10 +1,11 @@
 name: Testes
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   verify:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -16,8 +17,42 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: npm test
+      # Optional parser is installed only in CI, not in the RTKX Core package.
+      - run: npm install --no-save --package-lock=false --ignore-scripts typescript@5.8.3
+      - name: Collect independent release evidence
+        if: always()
+        shell: bash
+        run: |
+          export RTKX_CONTEXT_PARSER="$(node -p 'try { require.resolve("typescript") } catch { "" }')"
+          npm run validation:matrix -- --out release-evidence --consumer-install
+      - name: Collect experimental simulator evidence (not policy promotion)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p release-evidence
+          node scripts/simulator-v2.cjs --tokens > release-evidence/simulator-v2-tokens.tmp
+          mv release-evidence/simulator-v2-tokens.tmp release-evidence/simulator-v2-tokens.json
+      - name: Collect expanded adaptive strategy evidence (not policy promotion)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p release-evidence
+          node scripts/adaptive-strategy-bench.cjs --tokens > release-evidence/adaptive-strategy-tokens.tmp
+          mv release-evidence/adaptive-strategy-tokens.tmp release-evidence/adaptive-strategy-tokens.json
+      - name: Collect experimental receipt retention evidence (not policy promotion)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p release-evidence
+          node scripts/receipt-retention-bench.cjs --tokens > release-evidence/receipt-retention-tokens.tmp
+          mv release-evidence/receipt-retention-tokens.tmp release-evidence/receipt-retention-tokens.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-validation-${{ matrix.os }}
+          path: release-evidence/
       - run: python -m unittest discover -s blender
+        if: always()
       - run: node scripts/charts.cjs
       - run: git diff --exit-code -- docs
       - run: node rtkx.cjs connect --tools compact --file example.luau

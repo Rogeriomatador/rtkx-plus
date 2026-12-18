@@ -6,6 +6,8 @@ const {StdioClientTransport}=require('@modelcontextprotocol/sdk/client/stdio.js'
 const {tokenCount}=require('../token-counter.cjs')
 const root=path.resolve(__dirname,'..')
 async function main(){
+  const structured=process.argv.includes('--json'),rows=[]
+  const emit=row=>{rows.push(row);if(!structured)console.log(row)}
   const client=new Client({name:'skills-check',version:'1'})
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,args:[require.resolve('../rtkx.cjs'),'mcp','--tools','compact','--root',root]}))
@@ -30,7 +32,7 @@ async function main(){
       next=more.data.nextOffset
     }
     assert.deepEqual(recovered,all.data.hits)
-    console.log({all:all.tokens,firstPage:capped.tokens,returned:capped.data.hits.length,matched:all.data.matched,total})
+    emit({all:all.tokens,firstPage:capped.tokens,returned:capped.data.hits.length,matched:all.data.matched,total})
     const names=['rtkx','rtkx-bench']
     for(const [i,query] of ['Blender','token audits'].entries()){
       const found=await ask({view:'skills',query,limit:1})
@@ -44,8 +46,9 @@ async function main(){
         assert.equal(result.data.ranges[0][1],lines)
         costs.push(result.tokens)
       }
-      console.log({query,readBoth:costs[0]+costs[1],knownPath:costs[i],discovery:found.tokens,discoverAndRead:found.tokens+costs[i]})
+      emit({query,readBoth:costs[0]+costs[1],knownPath:costs[i],discovery:found.tokens,discoverAndRead:found.tokens+costs[i]})
     }
+    if(structured)console.log(JSON.stringify({encoding:'o200k_base',scope:'Named MCP requests and text responses; excludes schema, transport and model output.',rows},null,2))
   }finally{await client.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

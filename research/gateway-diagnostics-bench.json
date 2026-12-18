@@ -1,0 +1,588 @@
+{
+  "source": "synthetic-in-process",
+  "node": "v22.16.0",
+  "platform": "linux",
+  "rounds": 7,
+  "unit": "UTF-8 bytes only",
+  "catalogBytes": 1503,
+  "instructionBytes": 251,
+  "scope": "Mock session, gatewayReply real, identical serialized request/reply hashes checked. Timing includes common hashing and byte accounting; optional token mode counts on both sides of comparison. Excludes network, SDK, real model, approval UI and upstream tools. No savings claimed.",
+  "rows": [
+    {
+      "scenario": "small",
+      "mode": "off",
+      "calls": 300,
+      "bytes": 63120,
+      "medianMs": 1.288961999999998,
+      "medianCpuMs": 1.292,
+      "samples": [
+        {
+          "elapsedMs": 1.323042000000001,
+          "cpuMs": 2.192
+        },
+        {
+          "elapsedMs": 1.288961999999998,
+          "cpuMs": 1.292
+        },
+        {
+          "elapsedMs": 1.406956000000008,
+          "cpuMs": 2.171
+        },
+        {
+          "elapsedMs": 1.4843100000000078,
+          "cpuMs": 1.487
+        },
+        {
+          "elapsedMs": 0.7640370000000019,
+          "cpuMs": 1.098
+        },
+        {
+          "elapsedMs": 1.234211000000002,
+          "cpuMs": 1.274
+        },
+        {
+          "elapsedMs": 0.8776649999999933,
+          "cpuMs": 0.902
+        }
+      ]
+    },
+    {
+      "scenario": "small",
+      "mode": "metrics",
+      "calls": 300,
+      "bytes": 63120,
+      "medianMs": 1.6847369999999984,
+      "medianCpuMs": 1.709,
+      "samples": [
+        {
+          "elapsedMs": 1.8073169999999976,
+          "cpuMs": 1.825
+        },
+        {
+          "elapsedMs": 1.6847369999999984,
+          "cpuMs": 1.709
+        },
+        {
+          "elapsedMs": 2.6024600000000078,
+          "cpuMs": 9.132
+        },
+        {
+          "elapsedMs": 2.5170650000000023,
+          "cpuMs": 9.699
+        },
+        {
+          "elapsedMs": 1.431863000000007,
+          "cpuMs": 1.462
+        },
+        {
+          "elapsedMs": 1.1394519999999915,
+          "cpuMs": 1.142
+        },
+        {
+          "elapsedMs": 1.0197450000000003,
+          "cpuMs": 1.022
+        }
+      ]
+    },
+    {
+      "scenario": "small",
+      "mode": "detail",
+      "calls": 300,
+      "bytes": 63120,
+      "medianMs": 4.153138999999996,
+      "medianCpuMs": 7.578,
+      "samples": [
+        {
+          "elapsedMs": 4.153138999999996,
+          "cpuMs": 7.578
+        },
+        {
+          "elapsedMs": 3.513664999999996,
+          "cpuMs": 4.61
+        },
+        {
+          "elapsedMs": 6.835576000000003,
+          "cpuMs": 8.875
+        },
+        {
+          "elapsedMs": 4.722077999999996,
+          "cpuMs": 9.64
+        },
+        {
+          "elapsedMs": 5.988718000000006,
+          "cpuMs": 18.456
+        },
+        {
+          "elapsedMs": 3.6077129999999897,
+          "cpuMs": 3.611
+        },
+        {
+          "elapsedMs": 2.671022000000008,
+          "cpuMs": 2.675
+        }
+      ],
+      "detail": {
+        "active": true,
+        "remainingMs": 299996,
+        "tracked": 3,
+        "comparisons": 267,
+        "identical": 267,
+        "changed": 0,
+        "evicted": 0,
+        "groups": {
+          "gateway_menu": {
+            "comparisons": 119,
+            "identical": 119,
+            "changed": 0,
+            "identicalBytes": 24395
+          },
+          "gateway_inspect": {
+            "comparisons": 148,
+            "identical": 148,
+            "changed": 0,
+            "identicalBytes": 33448
+          },
+          "gateway_recover": {
+            "comparisons": 0,
+            "identical": 0,
+            "changed": 0,
+            "identicalBytes": 0
+          }
+        },
+        "warning": "Identical observations only, not proof of waste or permission to skip."
+      }
+    },
+    {
+      "scenario": "large",
+      "mode": "off",
+      "calls": 300,
+      "bytes": 2468820,
+      "medianMs": 18.993698999999992,
+      "medianCpuMs": 19.092,
+      "samples": [
+        {
+          "elapsedMs": 18.993698999999992,
+          "cpuMs": 19.038
+        },
+        {
+          "elapsedMs": 18.98861199999999,
+          "cpuMs": 19.092
+        },
+        {
+          "elapsedMs": 20.98097199999995,
+          "cpuMs": 21.048
+        },
+        {
+          "elapsedMs": 30.165144999999995,
+          "cpuMs": 29.708
+        },
+        {
+          "elapsedMs": 18.846292000000062,
+          "cpuMs": 18.887
+        },
+        {
+          "elapsedMs": 19.30408799999998,
+          "cpuMs": 19.346
+        },
+        {
+          "elapsedMs": 18.971816999999987,
+          "cpuMs": 19.037
+        }
+      ]
+    },
+    {
+      "scenario": "large",
+      "mode": "metrics",
+      "calls": 300,
+      "bytes": 2468820,
+      "medianMs": 29.69644299999993,
+      "medianCpuMs": 29.753,
+      "samples": [
+        {
+          "elapsedMs": 27.291353999999984,
+          "cpuMs": 27.309
+        },
+        {
+          "elapsedMs": 29.11567599999995,
+          "cpuMs": 29.15
+        },
+        {
+          "elapsedMs": 38.57551699999999,
+          "cpuMs": 38.626
+        },
+        {
+          "elapsedMs": 30.642157999999995,
+          "cpuMs": 30.752
+        },
+        {
+          "elapsedMs": 33.31900899999994,
+          "cpuMs": 33.446
+        },
+        {
+          "elapsedMs": 27.586058999999977,
+          "cpuMs": 27.643
+        },
+        {
+          "elapsedMs": 29.69644299999993,
+          "cpuMs": 29.753
+        }
+      ]
+    },
+    {
+      "scenario": "large",
+      "mode": "detail",
+      "calls": 300,
+      "bytes": 2468820,
+      "medianMs": 36.909607999999935,
+      "medianCpuMs": 37.045,
+      "samples": [
+        {
+          "elapsedMs": 37.31322300000002,
+          "cpuMs": 49.075
+        },
+        {
+          "elapsedMs": 34.330241,
+          "cpuMs": 36.186
+        },
+        {
+          "elapsedMs": 45.62619599999999,
+          "cpuMs": 45.767
+        },
+        {
+          "elapsedMs": 36.68995399999994,
+          "cpuMs": 36.911
+        },
+        {
+          "elapsedMs": 36.909607999999935,
+          "cpuMs": 37.045
+        },
+        {
+          "elapsedMs": 37.30897700000003,
+          "cpuMs": 37.403
+        },
+        {
+          "elapsedMs": 35.67163100000005,
+          "cpuMs": 35.826
+        }
+      ],
+      "detail": {
+        "active": true,
+        "remainingMs": 299963,
+        "tracked": 3,
+        "comparisons": 267,
+        "identical": 267,
+        "changed": 0,
+        "evicted": 0,
+        "groups": {
+          "gateway_menu": {
+            "comparisons": 119,
+            "identical": 119,
+            "changed": 0,
+            "identicalBytes": 1084685
+          },
+          "gateway_inspect": {
+            "comparisons": 148,
+            "identical": 148,
+            "changed": 0,
+            "identicalBytes": 1352128
+          },
+          "gateway_recover": {
+            "comparisons": 0,
+            "identical": 0,
+            "changed": 0,
+            "identicalBytes": 0
+          }
+        },
+        "warning": "Identical observations only, not proof of waste or permission to skip."
+      }
+    },
+    {
+      "scenario": "changing",
+      "mode": "off",
+      "calls": 300,
+      "bytes": 63365,
+      "medianMs": 0.7344739999999774,
+      "medianCpuMs": 0.845,
+      "samples": [
+        {
+          "elapsedMs": 0.7344739999999774,
+          "cpuMs": 2.109
+        },
+        {
+          "elapsedMs": 0.6755070000000387,
+          "cpuMs": 0.677
+        },
+        {
+          "elapsedMs": 0.841111000000069,
+          "cpuMs": 0.845
+        },
+        {
+          "elapsedMs": 0.6755670000000009,
+          "cpuMs": 0.677
+        },
+        {
+          "elapsedMs": 0.7881029999999782,
+          "cpuMs": 3.995
+        },
+        {
+          "elapsedMs": 1.169255000000021,
+          "cpuMs": 5.059
+        },
+        {
+          "elapsedMs": 0.6828980000000229,
+          "cpuMs": 0.686
+        }
+      ]
+    },
+    {
+      "scenario": "changing",
+      "mode": "metrics",
+      "calls": 300,
+      "bytes": 63365,
+      "medianMs": 1.4731540000000223,
+      "medianCpuMs": 1.714,
+      "samples": [
+        {
+          "elapsedMs": 1.329070999999999,
+          "cpuMs": 2.364
+        },
+        {
+          "elapsedMs": 1.7444140000000061,
+          "cpuMs": 1.793
+        },
+        {
+          "elapsedMs": 2.1889400000000023,
+          "cpuMs": 2.25
+        },
+        {
+          "elapsedMs": 1.1511290000000827,
+          "cpuMs": 1.153
+        },
+        {
+          "elapsedMs": 1.5599320000000034,
+          "cpuMs": 1.714
+        },
+        {
+          "elapsedMs": 1.4731540000000223,
+          "cpuMs": 1.518
+        },
+        {
+          "elapsedMs": 1.1660210000000006,
+          "cpuMs": 1.169
+        }
+      ]
+    },
+    {
+      "scenario": "changing",
+      "mode": "detail",
+      "calls": 300,
+      "bytes": 63365,
+      "medianMs": 2.787783999999988,
+      "medianCpuMs": 2.791,
+      "samples": [
+        {
+          "elapsedMs": 2.535572000000002,
+          "cpuMs": 2.538
+        },
+        {
+          "elapsedMs": 3.5529279999999517,
+          "cpuMs": 3.556
+        },
+        {
+          "elapsedMs": 4.038600000000088,
+          "cpuMs": 4.041
+        },
+        {
+          "elapsedMs": 3.0696199999999862,
+          "cpuMs": 3.117
+        },
+        {
+          "elapsedMs": 2.7448200000000043,
+          "cpuMs": 2.747
+        },
+        {
+          "elapsedMs": 2.787783999999988,
+          "cpuMs": 2.791
+        },
+        {
+          "elapsedMs": 2.453640999999948,
+          "cpuMs": 2.458
+        }
+      ],
+      "detail": {
+        "active": true,
+        "remainingMs": 299998,
+        "tracked": 3,
+        "comparisons": 267,
+        "identical": 119,
+        "changed": 148,
+        "evicted": 0,
+        "groups": {
+          "gateway_menu": {
+            "comparisons": 119,
+            "identical": 119,
+            "changed": 0,
+            "identicalBytes": 24395
+          },
+          "gateway_inspect": {
+            "comparisons": 148,
+            "identical": 0,
+            "changed": 148,
+            "identicalBytes": 0
+          },
+          "gateway_recover": {
+            "comparisons": 0,
+            "identical": 0,
+            "changed": 0,
+            "identicalBytes": 0
+          }
+        },
+        "warning": "Identical observations only, not proof of waste or permission to skip."
+      }
+    },
+    {
+      "scenario": "unique",
+      "mode": "off",
+      "calls": 300,
+      "bytes": 63365,
+      "medianMs": 1.0287079999999378,
+      "medianCpuMs": 1.032,
+      "samples": [
+        {
+          "elapsedMs": 1.0287079999999378,
+          "cpuMs": 1.032
+        },
+        {
+          "elapsedMs": 0.8450569999999971,
+          "cpuMs": 0.849
+        },
+        {
+          "elapsedMs": 0.6574100000000271,
+          "cpuMs": 0.659
+        },
+        {
+          "elapsedMs": 0.659452999999985,
+          "cpuMs": 0.66
+        },
+        {
+          "elapsedMs": 1.1107490000000553,
+          "cpuMs": 1.115
+        },
+        {
+          "elapsedMs": 1.072952999999984,
+          "cpuMs": 3.762
+        },
+        {
+          "elapsedMs": 1.1283150000000433,
+          "cpuMs": 3.904
+        }
+      ]
+    },
+    {
+      "scenario": "unique",
+      "mode": "metrics",
+      "calls": 300,
+      "bytes": 63365,
+      "medianMs": 1.1976680000000215,
+      "medianCpuMs": 1.2,
+      "samples": [
+        {
+          "elapsedMs": 1.1976680000000215,
+          "cpuMs": 1.2
+        },
+        {
+          "elapsedMs": 1.349250999999981,
+          "cpuMs": 1.353
+        },
+        {
+          "elapsedMs": 1.0997019999999793,
+          "cpuMs": 1.101
+        },
+        {
+          "elapsedMs": 1.163095999999996,
+          "cpuMs": 1.165
+        },
+        {
+          "elapsedMs": 1.3601770000000215,
+          "cpuMs": 1.364
+        },
+        {
+          "elapsedMs": 1.8101819999999407,
+          "cpuMs": 1.814
+        },
+        {
+          "elapsedMs": 0.985494000000017,
+          "cpuMs": 0.987
+        }
+      ]
+    },
+    {
+      "scenario": "unique",
+      "mode": "detail",
+      "calls": 300,
+      "bytes": 63365,
+      "medianMs": 2.869935000000055,
+      "medianCpuMs": 2.873,
+      "samples": [
+        {
+          "elapsedMs": 3.741792000000032,
+          "cpuMs": 3.821
+        },
+        {
+          "elapsedMs": 2.531115,
+          "cpuMs": 2.534
+        },
+        {
+          "elapsedMs": 3.458825000000047,
+          "cpuMs": 3.526
+        },
+        {
+          "elapsedMs": 2.715016999999989,
+          "cpuMs": 2.757
+        },
+        {
+          "elapsedMs": 2.869935000000055,
+          "cpuMs": 2.873
+        },
+        {
+          "elapsedMs": 4.343638999999939,
+          "cpuMs": 8.221
+        },
+        {
+          "elapsedMs": 2.579336000000012,
+          "cpuMs": 2.627
+        }
+      ],
+      "detail": {
+        "active": true,
+        "remainingMs": 299997,
+        "tracked": 128,
+        "comparisons": 119,
+        "identical": 119,
+        "changed": 0,
+        "evicted": 23,
+        "groups": {
+          "gateway_menu": {
+            "comparisons": 119,
+            "identical": 119,
+            "changed": 0,
+            "identicalBytes": 24395
+          },
+          "gateway_inspect": {
+            "comparisons": 0,
+            "identical": 0,
+            "changed": 0,
+            "identicalBytes": 0
+          },
+          "gateway_recover": {
+            "comparisons": 0,
+            "identical": 0,
+            "changed": 0,
+            "identicalBytes": 0
+          }
+        },
+        "warning": "Identical observations only, not proof of waste or permission to skip."
+      }
+    }
+  ]
+}

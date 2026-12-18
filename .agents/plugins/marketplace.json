@@ -1,0 +1,11 @@
+{
+  "name": "rtkx-plus-local",
+  "plugins": [
+    {
+      "name": "rtkx-plus",
+      "source": { "source": "local", "path": "./plugins/rtkx-plus" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "unit": "UTF-8 bytes",
+  "results": [
+    {
+      "scenario": "one-small-read",
+      "strategy": "direct",
+      "calls": 1,
+      "instruction": 170,
+      "request": 79,
+      "response": 405,
+      "total": 654,
+      "verified": 1
+    },
+    {
+      "scenario": "one-small-read",
+      "strategy": "direct-receipt",
+      "calls": 1,
+      "instruction": 534,
+      "request": 93,
+      "response": 450,
+      "total": 1077,
+      "verified": 1
+    },
+    {
+      "scenario": "one-small-read",
+      "strategy": "virtual",
+      "calls": 2,
+      "instruction": 264,
+      "request": 167,
+      "response": 454,
+      "total": 885,
+      "verified": 1
+    },
+    {
+      "scenario": "one-large-read",
+      "strategy": "direct",
+      "calls": 1,
+      "instruction": 170,
+      "request": 81,
+      "response": 4801,
+      "total": 5052,
+      "verified": 1
+    },
+    {
+      "scenario": "one-large-read",
+      "strategy": "direct-receipt",
+      "calls": 1,
+      "instruction": 534,
+      "request": 95,
+      "response": 4846,
+      "total": 5475,
+      "verified": 1
+    },
+    {
+      "scenario": "one-large-read",
+      "strategy": "virtual",
+      "calls": 2,
+      "instruction": 264,
+      "request": 169,
+      "response": 4850,
+      "total": 5283,
+      "verified": 1
+    },
+    {
+      "scenario": "disjoint-reads",
+      "strategy": "direct",
+      "calls": 16,
+      "instruction": 170,
+      "request": 1293,
+      "response": 8713,
+      "total": 10176,
+      "verified": 16
+    },
+    {
+      "scenario": "disjoint-reads",
+      "strategy": "direct-receipt",
+      "calls": 16,
+      "instruction": 534,
+      "request": 1952,
+      "response": 9433,
+      "total": 11919,
+      "verified": 16
+    },
+    {
+      "scenario": "disjoint-reads",
+      "strategy": "virtual",
+      "calls": 17,
+      "instruction": 264,
+      "request": 1396,
+      "response": 6392,
+      "total": 8052,
+      "verified": 16
+    },
+    {
+      "scenario": "many-files",
+      "strategy": "direct",
+      "calls": 12,
+      "instruction": 170,
+      "request": 1776,
+      "response": 11618,
+      "total": 13564,
+      "verified": 12
+    },
+    {
+      "scenario": "many-files",
+      "strategy": "direct-receipt",
+      "calls": 12,
+      "instruction": 534,
+      "request": 2263,
+      "response": 12158,
+      "total": 14955,
+      "verified": 12
+    },
+    {
+      "scenario": "many-files",
+      "strategy": "virtual",
+      "calls": 13,
+      "instruction": 264,
+      "request": 1603,
+      "response": 9354,
+      "total": 11221,
+      "verified": 12
+    },
+    {
+      "scenario": "repeated-range",
+      "strategy": "direct",
+      "calls": 12,
+      "instruction": 170,
+      "request": 960,
+      "response": 25200,
+      "total": 26330,
+      "verified": 12
+    },
+    {
+      "scenario": "repeated-range",
+      "strategy": "direct-receipt",
+      "calls": 12,
+      "instruction": 534,
+      "request": 1447,
+      "response": 6644,
+      "total": 8625,
+      "verified": 12
+    },
+    {
+      "scenario": "repeated-range",
+      "strategy": "virtual",
+      "calls": 13,
+      "instruction": 264,
+      "request": 1059,
+      "response": 23511,
+      "total": 24834,
+      "verified": 12
+    },
+    {
+      "scenario": "catalog-lost",
+      "strategy": "direct",
+      "calls": 8,
+      "instruction": 170,
+      "request": 632,
+      "response": 3240,
+      "total": 4042,
+      "verified": 8
+    },
+    {
+      "scenario": "catalog-lost",
+      "strategy": "direct-receipt",
+      "calls": 8,
+      "instruction": 534,
+      "request": 918,
+      "response": 3600,
+      "total": 5052,
+      "verified": 8
+    },
+    {
+      "scenario": "catalog-lost",
+      "strategy": "virtual",
+      "calls": 10,
+      "instruction": 264,
+      "request": 814,
+      "response": 2390,
+      "total": 3468,
+      "verified": 8
+    },
+    {
+      "scenario": "source-edited",
+      "strategy": "direct",
+      "calls": 8,
+      "instruction": 170,
+      "request": 632,
+      "response": 3240,
+      "total": 4042,
+      "verified": 8
+    },
+    {
+      "scenario": "source-edited",
+      "strategy": "direct-receipt",
+      "calls": 8,
+      "instruction": 534,
+      "request": 947,
+      "response": 3600,
+      "total": 5081,
+      "verified": 8
+    },
+    {
+      "scenario": "source-edited",
+      "strategy": "virtual",
+      "calls": 11,
+      "instruction": 264,
+      "request": 894,
+      "response": 2460,
+      "total": 3618,
+      "verified": 8
+    },
+    {
+      "scenario": "wide-catalog",
+      "strategy": "direct",
+      "calls": 4,
+      "instruction": 170,
+      "request": 316,
+      "response": 1620,
+      "total": 2106,
+      "verified": 4
+    },
+    {
+      "scenario": "wide-catalog",
+      "strategy": "direct-receipt",
+      "calls": 4,
+      "instruction": 534,
+      "request": 459,
+      "response": 1800,
+      "total": 2793,
+      "verified": 4
+    },
+    {
+      "scenario": "wide-catalog",
+      "strategy": "virtual",
+      "calls": 5,
+      "instruction": 264,
+      "request": 855,
+      "response": 2168,
+      "total": 3287,
+      "verified": 4
+    }
+  ]
+}

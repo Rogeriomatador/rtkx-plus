@@ -1,6 +1,6 @@
 ---
 name: rtkx-economia
-description: Report how many tokens RTKX Plus saved and where they went. Use when asked “quanto economizei”, “economia do RTKX”, “RTKX savings” or why RTKX used many tokens.
+description: RTKX Plus savings and token costs. Use for “quanto economizei”, “economia do RTKX” or high usage.
 ---
 
 # RTKX Plus · Economia

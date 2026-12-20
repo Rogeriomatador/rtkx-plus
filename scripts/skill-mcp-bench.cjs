@@ -33,7 +33,7 @@ async function main(){
     }
     assert.deepEqual(recovered,all.data.hits)
     emit({all:all.tokens,firstPage:capped.tokens,returned:capped.data.hits.length,matched:all.data.matched,total})
-    const names=['rtkx','rtkx-bench']
+    const names=['rtkx-roblox','rtkx-bench']
     for(const [i,query] of ['Blender','token audits'].entries()){
       const found=await ask({view:'skills',query,limit:1})
       const file=found.data.hits[0]?.file

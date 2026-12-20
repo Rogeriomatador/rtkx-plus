@@ -4,9 +4,20 @@
 
 A prévia baseada em aa65d44 inclui uma política opt-in. O ambiente atual não tinha Node 24+ nem dependências npm disponíveis. O diagnóstico direto executado em bytes UTF-8 mostrou 10.997 → 10.743 bytes no conjunto exploratório frio e 3.943 → 4.216 no conjunto de desafio frio; a frio, ambos os conjuntos somados dão 14.940 → 14.959. Não há resultado o200k_base novo nem avaliação com IA. A estratégia não foi promovida a padrão. Execute `npm run bench:skills` e `npm run bench:skills -- --challenge` com Node 24+ e dependências para medir os pedidos e respostas reais do MCP. Para diagnóstico offline, `node scripts/skill-adaptive-bench.cjs --local-bytes`. O relatório, resultados brutos, regressões e próximos passos estão em `research/RTKX-NEXT.md` no repositório.
 
-## Prévia · Skills sob demanda
+## Skills sob demanda com quatro opções
 
-Execute `node scripts/skill-mcp-bench.cjs` no checkout. O teste usa um processo MCP local e as duas skills do projeto. Mede os argumentos com nome da ferramenta e o texto de resposta em o200k_base, incluindo a leitura das linhas da skill escolhida. Exemplo de uma execução em Windows, Node 24.
+Em Linux com Node 24.24.0, `node scripts/skill-mcp-bench.cjs --json` mediu pedidos e respostas de texto do MCP local em o200k_base. A busca considera as quatro skills. A comparação de leitura usa as duas especializadas nas tarefas abaixo, `rtkx-roblox` e `rtkx-bench`.
+
+| Consulta | Ler as duas | Caminho conhecido | Buscar e ler a escolhida |
+|---|---:|---:|---:|
+| Blender | 830 | 459 | 562 |
+| token audits | 830 | 371 | 486 |
+
+Com limite de 100 tokens por resposta, a primeira sugestão custou 111 tokens incluindo o pedido. Recuperar as quatro páginas com os mesmos dados e na mesma ordem custou 448 tokens, contra 257 em uma única chamada sem limite. A primeira página economizou 146 tokens quando bastou, mas buscar todas acrescentou 191. A medição exclui catálogo de ferramentas, transporte e saída do modelo.
+
+## Histórico · Skills sob demanda com duas opções
+
+Na versão anterior, o teste usava um processo MCP local e as duas skills então disponíveis. Mede os argumentos com nome da ferramenta e o texto de resposta em o200k_base, incluindo a leitura das linhas da skill escolhida. Exemplo de uma execução em Windows, Node 24.
 
 | Consulta | Ler ambas | Buscar e ler uma | Caminho conhecido |
 | --- | ---: | ---: | ---: |

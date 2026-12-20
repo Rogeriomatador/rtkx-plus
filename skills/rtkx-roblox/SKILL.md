@@ -1,6 +1,6 @@
 ---
 name: rtkx-roblox
-description: Use RTKX Plus to read Roblox Studio trees, Luau scripts or Blender scene reports with fewer tokens. Use with the RTKX MCP when inspecting a place, tracing Luau calls or selecting scene fields.
+description: Inspect Roblox Studio trees, trace Luau calls and select Blender scene fields with RTKX Plus MCP.
 ---
 
 # RTKX Plus · Roblox Studio, Luau and Blender

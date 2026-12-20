@@ -234,8 +234,8 @@
       "id": "skill",
       "scope": "beta2-instructions",
       "baselineTokens": 1111,
-      "candidateTokens": 390,
-      "savedTokens": 721
+      "candidateTokens": 358,
+      "savedTokens": 753
     }
   ]
 }

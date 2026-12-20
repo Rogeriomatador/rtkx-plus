@@ -87,10 +87,15 @@ async function start(args=[],root=path.join(require('node:os').homedir(),'.rtkx'
         fs.renameSync(temp,vault)
       }
       if(key==='skills'){
-        const folder=path.join(require('node:os').homedir(),'.codex','skills')
-        const names=fs.existsSync(folder)?fs.readdirSync(folder,{withFileTypes:true}).filter(d=>d.isDirectory()&&!d.name.startsWith('.')&&fs.existsSync(path.join(folder,d.name,'SKILL.md'))).map(d=>d.name):[]
+        // Names only, from Claude Code and Codex skill folders; contents are never served.
+        const names=new Set()
+        for(const app of ['.claude','.codex']){
+          const folder=path.join(require('node:os').homedir(),app,'skills')
+          if(fs.existsSync(folder))for(const d of fs.readdirSync(folder,{withFileTypes:true}))
+            if(d.isDirectory()&&!d.name.startsWith('.')&&fs.existsSync(path.join(folder,d.name,'SKILL.md')))names.add(d.name)
+        }
         res.setHeader('Content-Type','application/json')
-        res.end(JSON.stringify(names));return
+        res.end(JSON.stringify([...names].sort()));return
       }
       const body=key==='vault'?JSON.stringify(load()):key==='usage'?JSON.stringify(session?sessionUsage(session()):snapshot(profile,root)):fs.readFileSync(path.join(__dirname,'dashboard',key||'index.html'))
       res.setHeader('Content-Type',routes.get(key)+'; charset=utf-8')

@@ -24,6 +24,20 @@ A instalação estável abaixo continua na 0.6.0. As seções experimentais desc
 
 Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e uma função Luau, a economia foi de **82,4%** frente à 0.5.0. Em seis consultas pontuais a diferença foi de **2,1%**. Os dados compactados são verificados localmente. O teste mede tokens de ferramentas e dados, sem inferir qualidade do modelo ou gasto da conversa.
 
+## Quanto economiza
+
+Nas **23 tarefas sintéticas** do `rtkx token-bench` (o200k_base, nesta versão), a leitura direta custaria **21.805 tokens** e o RTKX Plus usou **4.509**: **79,3% a menos** (17.296 tokens).
+
+| Resultado | Casos | Exemplo |
+|---|---|---|
+| Economiza | 16 | log de jobs em JSONL: 5.400 → 77 · lista numerada: 2.351 → 44 · instruções para a IA: 1.337 → 570 · skill rtkx: 1.111 → 358 |
+| Empata | 4 | arquivo curto, texto irregular, busca vazia |
+| **Custa mais** | 3 | um único registro: 6 → 30 · um único intervalo: 35 → 61 · revalidar trecho já lido: 307 → 318 |
+
+Por isso a skill manda ler direto arquivos com menos de 6 KiB ou um único intervalo curto. Para reproduzir: `rtkx token-bench`. Dados: [adaptive07.json](docs/data/adaptive07.json) · [Método e limites](RESULTS.md).
+
+**A sua economia** · Com `--memory local --meter o200k_base`, rode `rtkx savings` (todo o histórico) ou `rtkx savings local 7` (últimos 7 dias). O resultado mostra tokens economizados, porcentagem, consumo e a operação que mais gasta, com tokens por chamada. O painel 3D mostra o mesmo em **Consumo**, na lista **Onde os tokens vão**. É uma estimativa local: cada captura conta como fonte, inclusive releituras, e não é a fatura. Nada disso sai do seu computador.
+
 Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber arquivos e logs inteiros, ela recebe o **mapa** (funções, classes e títulos com as linhas de cada um) ou o **resumo** de um log (repetições agrupadas, erros sempre mantidos) e depois busca só as linhas exatas de que precisa. O original fica no servidor e pode ser recuperado linha a linha a qualquer momento. Funciona com qualquer projeto e linguagem, no terminal e em qualquer cliente MCP, com módulos extras para Roblox Studio, Luau e Blender. O [RTK original](https://github.com/rtk-ai/rtk) continua disponível separadamente para Git e outros comandos.
 
 > **English:** RTKX Plus is a local MCP server that cuts AI context tokens. Call `outline` to get symbols with exact row ranges for any language, or `digest` to collapse a log while keeping every error. Then `recall` only the rows you need. Point it at a project with `--root DIR`. Secrets and vendored folders are blocked. Measured savings: **79% across 7 real lookups** and **99% on a repetitive build log** (o200k_base). Clients that support MCP Apps play the connection clip inside the chat.
@@ -50,6 +64,7 @@ Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja per
 | Arquivos avulsos e relatórios do Blender | `--file ui.luau --file cena.json` |
 | Skill para Claude Code | `rtkx skill` instala o guia de uso econômico em `~/.claude/skills/rtkx` |
 | Skill para Codex | `rtkx skill "$HOME/.codex/skills/rtkx"` |
+| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
 
 `--memory local` guarda preferências e a economia acumulada, só com números. `--meter o200k_base` conta tokens por operação. `rtkx connect --root . --studio auto` testa tudo no terminal. [Veja como exportar uma cena e configurar as fontes](GUIDE.md).
 

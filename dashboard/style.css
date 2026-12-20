@@ -96,3 +96,14 @@ button:active{transform:scale(.94)}
 #cards button:hover{border-color:#8bdfff88}
 #cards strong{color:#b9eaff;font-variant-numeric:tabular-nums}
 #report #save{background:#86dfff1a;color:#a4e5ff;border:1px solid #8addff33}
+#cards button.win{background:linear-gradient(135deg,#123a33,#0f2228);border-color:#7cf0c855}
+#cards button.win strong{color:#8ff5cf}
+#cards button.loss strong{color:#ffb4a8}
+#ops{display:grid;gap:6px;margin:4px 0}
+#ops button{display:grid;grid-template-columns:minmax(64px,120px) 1fr;grid-template-rows:auto auto;gap:3px 12px;align-items:center;text-align:left;padding:8px 12px;border:1px solid #94baff1f;border-radius:11px;background:#141e31}
+#ops button:hover{border-color:#8bdfff66}
+#ops b{font-weight:600;color:#dbe9ff;overflow-wrap:anywhere}
+#ops i{display:block;height:8px;border-radius:5px;background:#ffffff10;overflow:hidden}
+#ops i span{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#91edff,#8d81ff)}
+#ops small{grid-column:2;color:var(--muted);font-variant-numeric:tabular-nums}
+@container(max-width:520px){#ops button{grid-template-columns:1fr}#ops small{grid-column:1}}

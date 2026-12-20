@@ -1,5 +1,13 @@
 # Changelog
 
+## Não publicado · economia visível e skills
+
+- `rtkx savings [PERFIL] [DIAS] [--json]`: tokens economizados, porcentagem, consumo e operações que mais gastam, com tokens por chamada. Só números agregados.
+- Painel: a economia vira o destaque (“N tokens economizados · X% abaixo das fontes”), com a nova lista **Onde os tokens vão** e economia por dia no gráfico. A lista de skills também lê `~/.claude/skills`.
+- Skill `rtkx` 8% menor (390 → 358 tokens), com regras medidas: ler direto arquivos pequenos e intervalos únicos; repetir recall depois da compactação.
+- Novas skills opcionais: `rtkx-roblox` (Studio, Luau e Blender) e `rtkx-economia`. `rtkx skill --roblox`, `--economia` ou `--all`. Só `rtkx` é instalada por padrão.
+- README: tabela da economia nas 23 tarefas sintéticas, incluindo os 3 casos em que o RTKX custa mais.
+
 ## Não publicado · menos chamadas desperdiçadas
 
 Medido em 151 chamadas reais do RTKX em sessões do Claude Code (22 com erro):

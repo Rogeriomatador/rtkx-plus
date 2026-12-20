@@ -115,12 +115,14 @@ function draw(){
   const rows=live?data.rows.map(r=>({...r,...diff(r,prev.get(key(r)),['calls','req','reply','source'])})).filter(r=>r.calls>0):data.rows.filter(r=>!days||r.day>=day(days-1))
   const sum=k=>rows.reduce((s,r)=>s+r[k],0)
   const t=live?diff(data.totals,initial.totals,['calls','requestTokens','replyTokens','sourceTokens']):days?{calls:sum('calls'),requestTokens:sum('req'),replyTokens:sum('reply'),sourceTokens:sum('source')}:data.totals
-  exportData={profile:data.profile,days,since:live?opened:null,totals:t,rows}
   const {calls=0,requestTokens:req=0,replyTokens:reply=0,sourceTokens:src=0}=t,total=req+reply
+  // Savings lead the page: sources the model would read minus what RTKX actually sent and received.
+  const saved=src-total,share=src>0?Math.round(1000*saved/src)/10:null
+  exportData={profile:data.profile,days,since:live?opened:null,totals:t,saved,savedPercent:share,rows}
   $('profile').textContent='◈  '+data.profile+'  /  Local'
   $('flags').textContent=data.temporary?'Notas e contadores expiram ao desconectar o MCP':'--memory '+data.profile+' --meter o200k_base'
-  $('headline').textContent=fmt(total)+' tokens'
-  $('sub').textContent=fmt(calls)+' chamadas · '+vault.notes.length+' notas'
+  $('headline').textContent=src?fmt(Math.abs(saved))+(saved>=0?' tokens economizados':' tokens a mais'):fmt(total)+' tokens'
+  $('sub').textContent=(src?(saved>=0?fmt(share)+'% abaixo das fontes · ':'acima das fontes · ')+fmt(total)+' usados · ':'')+fmt(calls)+' chamadas · '+vault.notes.length+' notas'
   nodes.clear();edges.length=0
   function add(id,label,value,desc,orbit,radius,parent,group='Visão geral',extra={}){
     const n={id,label,value,desc,orbit,radius,group,...extra}
@@ -133,7 +135,7 @@ function draw(){
   add('req','Pedidos',tokens(req),'Nome e argumentos das ferramentas.',112,7,'total')
   add('reply','Respostas',tokens(reply),'Texto retornado pelas ferramentas.',205,10,'total')
   add('source','Fontes',tokens(src),'Cada captura conta, inclusive releituras.',370,9,'total')
-  add('net','Saldo',tokens(src-total),'Fontes menos consumo. Não equivale a uma economia na fatura.',251,7,'source')
+  add('net','Economia',tokens(saved)+(share===null?'':' · '+fmt(share)+'%'),'Fontes capturadas menos pedidos e respostas. Estimativa local; não equivale à fatura.',251,7,'source')
   add('calls','Chamadas',fmt(calls),'Cada ponto representa uma chamada ou um lote quando há mais de 480 chamadas. A posição é ilustrativa.',153,9,'total')
   // Experimental counters describe the complete temporary MCP session, not the selected period.
   if(data.temporary&&data.experimental){
@@ -165,10 +167,11 @@ function draw(){
       add('exp:catalogs','Grupos de esquemas',fmt(c.dictionaryPages||0)+' / '+fmt(c.pages||0),'Páginas com dicionário / páginas experimentais. '+fmt(c.definitions||0)+' definições retornadas (inclui repetições).',350,6,root,'Operações')
     }
   }
-  const ops=new Map(),daily=new Map()
+  const ops=new Map(),daily=new Map(),dailySource=new Map()
   for(const r of rows){
     const n=r.req+r.reply
     daily.set(r.day,(daily.get(r.day)||0)+n)
+    dailySource.set(r.day,(dailySource.get(r.day)||0)+r.source)
     const a=ops.get(r.op)||{tokens:0,calls:0,modes:new Map()}
     a.tokens+=n;a.calls+=r.calls;a.modes.set(r.mode,(a.modes.get(r.mode)||0)+n);ops.set(r.op,a)
   }
@@ -180,7 +183,7 @@ function draw(){
     for(const [m,n] of a.modes)add(id+':'+m,op+' / '+m,tokens(n),'Modo de consulta da operação '+op,390,4,id,'Modos')
   }
   if(calls>sum('calls'))groups.push(['calls',calls-sum('calls'),'Sem categoria'])
-  if($('skills').checked)for(const name of skills)add('skill:'+name,name,'Instalada','Skill encontrada na pasta local do Codex. A instalação não comprova execução nem consumo de tokens.',440,6,null,'Skills',{color:'#c5b4ea'})
+  if($('skills').checked)for(const name of skills)add('skill:'+name,name,'Instalada','Skill encontrada em ~/.claude/skills ou ~/.codex/skills. A instalação não comprova execução nem consumo de tokens.',440,6,null,'Skills',{color:'#c5b4ea'})
   for(const note of vault.notes)add('note:'+note.title,note.title,'Nota local',note.body,350,6,null,'Notas',{note,color:'#dbd7fb'})
   const seen=new Set()
   const named=new Map([...nodes.values()].map(n=>[n.label.toLowerCase(),n.id]))
@@ -208,17 +211,32 @@ function draw(){
   if(!nodes.has(focus))focus='total'
   renderGraph();tree();select(focus,false)
   $('cards').replaceChildren()
-  for(const id of ['total','req','reply','net','source','calls']){
+  for(const id of ['net','total','source','req','reply','calls']){
     const n=nodes.get(id),b=btn(n.label,()=>select(id)),v=document.createElement('strong')
+    if(id==='net')b.className=saved>=0?'win':'loss'
     v.textContent=n.value;b.append(v);$('cards').append(b)
   }
+  // Where the tokens go: the heaviest operation is the first place to look for savings.
+  $('ops').replaceChildren()
+  const used=[...ops.values()].reduce((s,a)=>s+a.tokens,0)
+  for(const [op,a] of [...ops].sort((x,y)=>y[1].tokens-x[1].tokens)){
+    const row=btn('',()=>select('op:'+op)),name=document.createElement('b'),bar=document.createElement('i'),fill=document.createElement('span'),info=document.createElement('small')
+    const part=used?a.tokens/used:0
+    name.textContent=op
+    fill.style.width=Math.max(1,100*part).toFixed(1)+'%'
+    bar.append(fill)
+    info.textContent=fmt(a.tokens)+' tokens · '+fmt(Math.round(100*part))+'% · '+fmt(a.calls)+' chamadas · '+fmt(a.calls?Math.round(a.tokens/a.calls):0)+' por chamada'
+    row.append(name,bar,info)
+    $('ops').append(row)
+  }
+  $('opsNote').textContent=ops.size?'Respostas grandes vêm de intervalos longos. Peça só o trecho que vai usar.':'Sem chamadas datadas no período.'
   $('trend').replaceChildren()
   $('note').textContent=live?'Variação desde '+new Date(opened).toLocaleString('pt-BR'):rows.length?'Selecione uma barra para ver o dia.':'Histórico anterior sem datas. O detalhamento exige o MCP desta versão.'
   if(rows.length){
     const max=Math.max(1,...daily.values())
     for(let i=(days>0?days:30)-1;i>=0;i--){
-      const date=day(i),n=daily.get(date)||0,b=btn('',()=>$('note').textContent=b.title)
-      b.title=date+' · '+tokens(n);b.setAttribute('aria-label',b.title)
+      const date=day(i),n=daily.get(date)||0,s=dailySource.get(date)||0,b=btn('',()=>$('note').textContent=b.title)
+      b.title=date+' · '+tokens(n)+' usados'+(s?' · '+fmt(s-n)+' economizados':'');b.setAttribute('aria-label',b.title)
       b.style.height=(4+75*n/max)+'px';$('trend').append(b)
     }
   }

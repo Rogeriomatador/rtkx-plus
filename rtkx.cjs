@@ -43,10 +43,11 @@ rtkx records FILE [LIMIT] [OFFSET] [--fields a,b | --budget TOKENS]   JSON array
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx skills-find ROOT [QUERY] [LIMIT|auto] [OFFSET]  project skill headers only
-rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench] [DIR]  (default ~/.claude/skills/NAME)
+rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench|--roblox|--economia|--all] [DIR]  (default ~/.claude/skills/NAME)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
 rtkx dashboard [PROFILE]             local usage graph (default local)
+rtkx savings [PROFILE] [DAYS] [--json]  tokens saved, used and top operations (local profile)
 rtkx token-bench [--brief]             local synthetic cases, never submits
 rtkx outline FILE [LIMIT]       symbols with row ranges, any language
 rtkx auto FILE [SYMBOL]        compact records, code outline, log digest or Luau definition
@@ -285,17 +286,30 @@ function run([cmd,file,arg,opt,...extra]) {
     const ws=require('./workspace.cjs').workspace(file)
     return JSON.stringify(require('./skill-index.cjs').findSkills(ws,{query:arg,limit:opt===undefined||opt==='auto'?undefined:Number(opt),offset:Number(extra[0]??0)},opt==='auto'))+'\n'
   }
+  if(cmd==='savings') return require('./savings.cjs').command([file,arg,opt,...extra].filter(x=>x!==undefined))
   if(cmd==='skill') {
-    const bench=file==='--bench',name=bench?'rtkx-bench':'rtkx',dir=bench?arg:file
-    check(!dir?.startsWith('--')&&opt===undefined&&(bench||arg===undefined))
-    const target=dir??require('node:path').join(require('node:os').homedir(),'.claude','skills',name)
-    fs.mkdirSync(target,{recursive:true})
-    const from=require('node:path').join(__dirname,'skills',name,'SKILL.md')
-    const dest=require('node:path').join(target,'SKILL.md')
-    if(bench&&fs.existsSync(dest)){
-      check(fs.readFileSync(from).equals(fs.readFileSync(dest)),'Existing skill differs. Choose another directory.')
-    }else fs.copyFileSync(from,dest,bench?fs.constants.COPYFILE_EXCL:0)
-    return 'Skill installed: '+dest+'\n'
+    // Only rtkx is installed by default: every extra skill adds its description to each session.
+    const path=require('node:path')
+    const extra={'--bench':'rtkx-bench','--roblox':'rtkx-roblox','--economia':'rtkx-economia'}
+    const flag=file?.startsWith('--')?file:undefined,dir=flag?arg:file
+    check((flag===undefined||flag==='--all'||extra[flag])&&!dir?.startsWith('--')&&opt===undefined&&(flag||arg===undefined))
+    const install=(name,target)=>{
+      fs.mkdirSync(target,{recursive:true})
+      const from=path.join(__dirname,'skills',name,'SKILL.md'),dest=path.join(target,'SKILL.md')
+      // rtkx is ours to refresh; other skills keep a local copy that differs.
+      if(name!=='rtkx'&&fs.existsSync(dest)){
+        if(!fs.readFileSync(from).equals(fs.readFileSync(dest)))return 'Kept, differs: '+dest
+      }else fs.copyFileSync(from,dest,name==='rtkx'?0:fs.constants.COPYFILE_EXCL)
+      return 'Skill installed: '+dest
+    }
+    if(flag==='--all'){
+      const parent=dir??path.join(require('node:os').homedir(),'.claude','skills')
+      return ['rtkx',...Object.values(extra)].map(name=>install(name,path.join(parent,name))).join('\n')+'\n'
+    }
+    const name=flag?extra[flag]:'rtkx'
+    const result=install(name,dir??path.join(require('node:os').homedir(),'.claude','skills',name))
+    check(!result.startsWith('Kept'),'Existing skill differs. Choose another directory.')
+    return result+'\n'
   }
   if(cmd==='config') {
     const args=[file,arg,opt,...extra].filter(v=>v!==undefined)

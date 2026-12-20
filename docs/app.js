@@ -48,13 +48,44 @@ function render(d,mode){
   }[mode]
   for(const button of document.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode))
 }
+const caseNames={'packet-alternating':'Linhas alternadas repetidas','packet-exceptions':'Repetições com exceções','packet-numbered':'Lista numerada','packet-columns':'Tabela em colunas','packet-irregular':'Texto irregular','packet-short':'Resposta curta',
+  'search-adjacent':'Busca · trechos vizinhos','search-distributed':'Busca · trechos espalhados','search-irregular':'Busca · texto irregular','search-empty':'Busca sem resultado',
+  'records-tree':'Árvore do Studio','records-blender':'Cena do Blender','records-jobs':'Log de jobs em JSONL','records-single':'Um único registro',
+  'compact-tools':'Definições de ferramentas','connect-prompt':'Prompt de conexão','ranges-fresh':'Intervalos · primeira leitura','ranges-cached':'Intervalos · releitura','ranges-single':'Um único intervalo',
+  'recheck-outside':'Revalidar · edição fora do trecho','recheck-inside':'Revalidar · edição dentro do trecho','agents':'Instruções para a IA','skill':'Skill rtkx'}
+const outcome=c=>c.candidateTokens<c.baselineTokens?'win':c.candidateTokens>c.baselineTokens?'loss':'tie'
+function renderSavings(d,filter){
+  const cases=d.cases.filter(c=>filter==='all'||outcome(c)===filter)
+  const base=cases.reduce((n,c)=>n+c.baselineTokens,0),cand=cases.reduce((n,c)=>n+c.candidateTokens,0)
+  const metrics=get('savingsMetrics')
+  metrics.replaceChildren()
+  stat(metrics,'Leitura direta',number(base),'raw')
+  stat(metrics,'RTKX Plus',number(cand),'plus')
+  stat(metrics,'Tarefas',number(cases.length),'')
+  const rate=base?(100*(cand-base)/base).toLocaleString('pt-BR',{maximumFractionDigits:1,signDisplay:'exceptZero'})+'%':'0%'
+  stat(metrics,'Variação em tokens',rate,cand>base?'over':'plus')
+  const rows=get('savingsRows')
+  rows.replaceChildren()
+  const peak=Math.max(1,...cases.flatMap(c=>[c.baselineTokens,c.candidateTokens]))
+  for(const c of [...cases].sort((a,b)=>(b.baselineTokens-b.candidateTokens)-(a.baselineTokens-a.candidateTokens))){
+    const row=add(rows,'div','line'+(outcome(c)==='loss'?' loss':''))
+    add(row,'span','',caseNames[c.id]||c.id)
+    const track=add(row,'div','track')
+    fill(track,c.baselineTokens,peak,'raw')
+    fill(track,c.candidateTokens,peak,outcome(c)==='loss'?'over':'plus')
+    add(row,'b','raw',number(c.baselineTokens))
+    add(row,'b',outcome(c)==='loss'?'over':'plus',number(c.candidateTokens))
+  }
+}
 async function load(name){
   const response=await fetch('data/'+name+'.json')
   if(!response.ok)throw Error(response.status)
   return response.json()
 }
 async function init(){
-  const [d,n,h,v,latest]=await Promise.all(['benchmark','native','community','versions','compare06'].map(load))
+  const [d,n,h,v,latest,adaptive]=await Promise.all(['benchmark','native','community','versions','compare06','adaptive07'].map(load))
+  get('outcome').onchange=()=>renderSavings(adaptive,get('outcome').value)
+  renderSavings(adaptive,'all')
   render(d,'cost')
   function showLatest(){
     const key=get('scenario').value,box=get('latest')

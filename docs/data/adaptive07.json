@@ -1,0 +1,241 @@
+{
+  "version": "0.7.0-beta.4",
+  "encoding": "o200k_base",
+  "synthetic": true,
+  "instructionsBaseline": "a330b30670b2c6a0bbf66bb5d8eda5ba60bda56f",
+  "cases": [
+    {
+      "id": "packet-alternating",
+      "scope": "v1-to-adaptive",
+      "baselineTokens": 2028,
+      "candidateTokens": 45,
+      "savedTokens": 1983,
+      "rawTokens": 2028
+    },
+    {
+      "id": "packet-exceptions",
+      "scope": "v1-to-adaptive",
+      "baselineTokens": 785,
+      "candidateTokens": 106,
+      "savedTokens": 679,
+      "rawTokens": 785
+    },
+    {
+      "id": "packet-numbered",
+      "scope": "v1-to-adaptive",
+      "baselineTokens": 2351,
+      "candidateTokens": 44,
+      "savedTokens": 2307,
+      "rawTokens": 2351
+    },
+    {
+      "id": "packet-columns",
+      "scope": "v1-to-adaptive",
+      "baselineTokens": 1785,
+      "candidateTokens": 65,
+      "savedTokens": 1720,
+      "rawTokens": 2893
+    },
+    {
+      "id": "packet-irregular",
+      "scope": "v1-to-adaptive",
+      "baselineTokens": 29,
+      "candidateTokens": 29,
+      "savedTokens": 0,
+      "rawTokens": 29
+    },
+    {
+      "id": "packet-short",
+      "scope": "v1-to-adaptive",
+      "baselineTokens": 13,
+      "candidateTokens": 13,
+      "savedTokens": 0,
+      "rawTokens": 13
+    },
+    {
+      "id": "search-adjacent",
+      "scope": "budgeted-to-auto",
+      "baselineTokens": 1248,
+      "candidateTokens": 61,
+      "savedTokens": 1187,
+      "hits": 100,
+      "format": "spans"
+    },
+    {
+      "id": "search-distributed",
+      "scope": "budgeted-to-auto",
+      "baselineTokens": 1802,
+      "candidateTokens": 1179,
+      "savedTokens": 623,
+      "hits": 80,
+      "format": "spans"
+    },
+    {
+      "id": "search-irregular",
+      "scope": "budgeted-to-auto",
+      "baselineTokens": 509,
+      "candidateTokens": 509,
+      "savedTokens": 0,
+      "hits": 38,
+      "format": "by_file"
+    },
+    {
+      "id": "search-empty",
+      "scope": "budgeted-to-auto",
+      "baselineTokens": 37,
+      "candidateTokens": 37,
+      "savedTokens": 0,
+      "hits": 0,
+      "format": "hits"
+    },
+    {
+      "id": "records-tree",
+      "scope": "auto-to-records",
+      "baselineTokens": 895,
+      "candidateTokens": 96,
+      "savedTokens": 799,
+      "rows": 200,
+      "rawTokens": 5706
+    },
+    {
+      "id": "records-blender",
+      "scope": "auto-to-records",
+      "baselineTokens": 323,
+      "candidateTokens": 82,
+      "savedTokens": 241,
+      "rows": 123,
+      "rawTokens": 2357
+    },
+    {
+      "id": "records-jobs",
+      "scope": "source-to-records",
+      "baselineTokens": 5400,
+      "candidateTokens": 77,
+      "savedTokens": 5323,
+      "rows": 300,
+      "rawTokens": 5400
+    },
+    {
+      "id": "records-single",
+      "scope": "source-to-records",
+      "baselineTokens": 6,
+      "candidateTokens": 30,
+      "savedTokens": -24,
+      "rows": 1,
+      "rawTokens": 6
+    },
+    {
+      "id": "compact-tools",
+      "scope": "beta2-discovery",
+      "baselineTokens": 333,
+      "candidateTokens": 326,
+      "savedTokens": 7
+    },
+    {
+      "id": "connect-prompt",
+      "scope": "beta2-instructions",
+      "baselineTokens": 582,
+      "candidateTokens": 94,
+      "savedTokens": 488
+    },
+    {
+      "id": "ranges-fresh",
+      "scope": "requests-and-replies",
+      "baselineTokens": 300,
+      "candidateTokens": 166,
+      "savedTokens": 134,
+      "before": {
+        "request": 222,
+        "reply": 78,
+        "calls": 8
+      },
+      "after": {
+        "request": 39,
+        "reply": 127,
+        "calls": 1
+      }
+    },
+    {
+      "id": "ranges-cached",
+      "scope": "requests-and-replies",
+      "baselineTokens": 280,
+      "candidateTokens": 173,
+      "savedTokens": 107,
+      "before": {
+        "request": 224,
+        "reply": 56,
+        "calls": 8
+      },
+      "after": {
+        "request": 46,
+        "reply": 127,
+        "calls": 1
+      }
+    },
+    {
+      "id": "ranges-single",
+      "scope": "requests-and-replies",
+      "baselineTokens": 35,
+      "candidateTokens": 61,
+      "savedTokens": -26,
+      "before": {
+        "request": 28,
+        "reply": 7,
+        "calls": 1
+      },
+      "after": {
+        "request": 32,
+        "reply": 29,
+        "calls": 1
+      }
+    },
+    {
+      "id": "recheck-outside",
+      "scope": "requests-and-replies",
+      "baselineTokens": 309,
+      "candidateTokens": 70,
+      "savedTokens": 239,
+      "before": {
+        "request": 35,
+        "reply": 274,
+        "calls": 1
+      },
+      "after": {
+        "request": 46,
+        "reply": 24,
+        "calls": 1
+      }
+    },
+    {
+      "id": "recheck-inside",
+      "scope": "requests-and-replies",
+      "baselineTokens": 307,
+      "candidateTokens": 318,
+      "savedTokens": -11,
+      "before": {
+        "request": 35,
+        "reply": 272,
+        "calls": 1
+      },
+      "after": {
+        "request": 46,
+        "reply": 272,
+        "calls": 1
+      }
+    },
+    {
+      "id": "agents",
+      "scope": "beta2-instructions",
+      "baselineTokens": 1337,
+      "candidateTokens": 570,
+      "savedTokens": 767
+    },
+    {
+      "id": "skill",
+      "scope": "beta2-instructions",
+      "baselineTokens": 1111,
+      "candidateTokens": 390,
+      "savedTokens": 721
+    }
+  ]
+}

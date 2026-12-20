@@ -72,3 +72,40 @@ test('skills stay small: every description is paid in each session',()=>{
   // Core skill must not grow past the beta.4 measurement it replaced (390 tokens).
   assert.ok(tokenCount(fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),'utf8'))<=390+40)
 })
+
+test('advisory budget uses measured requests plus replies, scoped by profile and UTC period',t=>{
+  const root=dir(t),m=memory('demo',root)
+  try{
+    m.record({calls:1,requestTokens:20,replyTokens:80,sourceTokens:500},'capture','outline')
+    m.record({calls:1},'recall','default')
+  }finally{m.close()}
+  const budget=n=>JSON.parse(command(['demo','1','--budget',String(n),'--json'],root)).budget
+  assert.deepEqual(budget(120),{limit:120,measured:true,remaining:20,over:0})
+  assert.equal(budget(100).remaining,0)
+  assert.equal(budget(80).over,20)
+  assert.match(command(['--budget','80','demo'],root),/over by 20/)
+  assert.match(command(['demo'],root),/calls 2 \(1 dated and metered/)
+  assert.equal(JSON.parse(command(['demo','--json'],root)).budget,undefined)
+  assert.equal(JSON.parse(command(['other','--budget','10','--json'],root)).budget.remaining,null)
+  for(const value of [[],['0'],['-1'],['3.2'],['1e3'],['9007199254740992'],['1','--budget','2']])
+    assert.throws(()=>command(['--budget',...value],root),/--budget/)
+})
+
+test('UTC windows exclude future records and distinguish missing measurements',()=>{
+  const data={profile:'demo',totals:{},rows:[{day:'9999-01-01',calls:1,req:3,reply:7,source:30}]}
+  assert.match(render(summarize(data,7)),/no dated measurements/)
+  data.rows[0].day=new Date().toISOString().slice(0,10)
+  data.rows[0].source=0
+  assert.match(render(summarize(data,7)),/no source baseline/)
+})
+
+for(const compact of [false,true])test('temporary MCP connection reports usage without an expired dashboard URL '+compact,t=>{
+  const root=dir(t)
+  const out=require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'rtkx.cjs'),'connect',
+    '--root',root,'--meter','o200k_base','--memory','demo',...(compact?['--tools','compact']:[])],
+    {encoding:'utf8',env:{...process.env,HOME:root,USERPROFILE:root}})
+  const result=JSON.parse(out.slice(out.indexOf('{')))
+  assert.equal(result.usage.encoding,'o200k_base')
+  assert.equal(result.dashboard,undefined)
+  assert.equal(result.dashboardCommand,'rtkx dashboard demo')
+})

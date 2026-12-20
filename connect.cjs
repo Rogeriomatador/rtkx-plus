@@ -8,12 +8,18 @@ module.exports=async args=>{
     await client.connect(new StdioClientTransport(config.mcpServers.rtkx))
     const {tools}=await client.listTools()
     const request=tools.some(t=>t.name==='connect')
-      ? {name:'connect',arguments:{video:true}}
-      : {name:'rtkx',arguments:{op:'connect',video:true}}
+      ? {name:'connect',arguments:{video:true,usage:true}}
+      : {name:'rtkx',arguments:{op:'connect',video:true,usage:true}}
     const result=await client.callTool(request)
     if(result.isError)throw Error(result.content[0].text)
     const status=JSON.parse(result.content[0].text)
     if(status.mcp!=='ok')throw Error('Unexpected MCP response')
+    // This probe closes the MCP server immediately, including its temporary dashboard.
+    if(status.dashboard){
+      delete status.dashboard
+      const i=args.lastIndexOf('--memory')
+      if(i>=0)status.dashboardCommand='rtkx dashboard '+args[i+1]
+    }
     console.log('RTKX Plus '+status.rtkx+' conectado via MCP local.')
     console.log(JSON.stringify(status,null,2))
     if(status.studio.error)process.exitCode=1

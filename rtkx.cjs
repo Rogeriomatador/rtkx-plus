@@ -47,7 +47,7 @@ rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench|--roblox|--econ
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
 rtkx dashboard [PROFILE]             local usage graph (default local)
-rtkx savings [PROFILE] [DAYS] [--json]  tokens saved, used and top operations (local profile)
+rtkx savings [PROFILE] [DAYS] [--budget N] [--json]  usage and optional advisory token budget
 rtkx token-bench [--brief]             local synthetic cases, never submits
 rtkx outline FILE [LIMIT]       symbols with row ranges, any language
 rtkx auto FILE [SYMBOL]        compact records, code outline, log digest or Luau definition

@@ -2,6 +2,8 @@
 
 ## Não publicado · economia visível e skills
 
+- Opção `--budget N` para acompanhar o consumo medido por perfil e período, com saldo ou excesso em texto e JSON. O relatório distingue chamadas sem medição, períodos sem dados e ausência de fontes para comparação.
+- `rtkx connect` mostra o uso e evita exibir o endereço expirado do painel temporário.
 - `rtkx savings [PERFIL] [DIAS] [--json]`: tokens economizados, porcentagem, consumo e operações que mais gastam, com tokens por chamada. Só números agregados.
 - Painel: a economia vira o destaque (“N tokens economizados · X% abaixo das fontes”), com a nova lista **Onde os tokens vão** e economia por dia no gráfico. A lista de skills também lê `~/.claude/skills`.
 - Skill `rtkx` 8% menor (390 → 358 tokens), com regras medidas: ler direto arquivos pequenos e intervalos únicos; repetir recall depois da compactação.

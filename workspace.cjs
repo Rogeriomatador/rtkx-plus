@@ -25,7 +25,16 @@ function workspace(dir) {
     if(!inside||inside.startsWith('..')||path.isAbsolute(inside))throw Error('Outside the root')
     if(blocked(inside))throw Error('Blocked: possible secret or vendored path')
   }
-  function resolve(rel){
+  // Models often pass the absolute path they already know. Inside the root it becomes relative
+  // and then meets the same checks; anywhere else it is still refused.
+  function relativeName(name){
+    if(typeof name!=='string'||!path.isAbsolute(name)||name.includes('\0'))return name
+    const inside=path.relative(root,path.resolve(name))
+    if(!inside||inside.startsWith('..')||path.isAbsolute(inside))throw Error('Outside the root '+path.basename(root)+'. Use a path relative to it')
+    return inside
+  }
+  function resolve(name){
+    const rel=relativeName(name)
     validateName(rel)
     const file=fs.realpathSync(path.join(root,rel))
     validateTarget(file)

@@ -6,7 +6,7 @@ const bytes = Buffer.byteLength
 const digest = data => crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
 const help = `rtkx read FILE [BYTES]         full up to 6 KiB, otherwise 1400-byte preview
 rtkx find FILE TEXT [BYTES]    literal, case insensitive, +/-2 lines
-rtkx map FILE...               compact outline, 600 bytes per file plus path
+rtkx map FILE|DIR...           compact outline, 600 bytes per file plus path
 rtkx show FILE N:M[,N:M] [HASH]  exact ranges, inclusive
 rtkx full FILE [HASH]          original bytes
 rtkx ls [DIR] [BYTES] | rtkx wc FILE...
@@ -58,12 +58,40 @@ rtkx mcp | config | connect [--root DIR] [--file FILE] [--studio EXE|auto] [--to
   [--memory PROFILE] [--meter o200k_base] [--experimental next-context]  stdio, client JSON, or real smoke test
 Use native commands for diagnostics and tests.`
 function check(ok, message=help) { if (!ok) throw Error(message) }
+// A usage mistake prints the lines of that command only, not the whole help (about 2 KB each time).
+function usage(cmd) {
+  const name=String(cmd??'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+  const own=new RegExp('(?:rtkx |\\| )'+name+'(?: |$)')
+  const out=[]
+  let take=false
+  for(const line of help.split('\n')) {
+    if(/^\s/.test(line)) { if(take) out.push(line); continue }
+    take=!!name && own.test(line)
+    if(take) out.push(line)
+  }
+  return (out.length?out.join('\n'):'Unknown command: '+cmd)+'\nrtkx --help lists all commands'
+}
+const errorText=(e,cmd)=>e.message===help?usage(cmd):e.message
+// Directories are listed in place of failing, so `rtkx map .` or `rtkx read DIR` answers in one call.
+function listDir(dir,budget) {
+  const items=fs.readdirSync(dir,{withFileTypes:true}).map(e=>JSON.stringify(e.name+(e.isDirectory()?'/':'')).slice(1,-1)).sort()
+  const all=items.join('\n')+'\n'
+  if(bytes(all)<=budget) return all
+  let out='[preview '+items.length+' entries | Get-ChildItem -Force -Name]\n'
+  for(const item of items) {
+    if(bytes(out)+bytes(item)+1>budget) break
+    out+=item+'\n'
+  }
+  return out
+}
+const isDir=f=>{try{return fs.statSync(f).isDirectory()}catch{return false}}
 function limit(n='1400') {
   check(/^\d+$/.test(n) && +n>=256 && +n<=1000000,'Budget: 256..1000000 bytes')
   return +n
 }
 function load(file, hash, unrestricted=false) {
   const st=fs.statSync(file)
+  check(!st.isDirectory(),'Directory. Use rtkx ls DIR, rtkx map DIR or rtkx project-find DIR TEXT')
   check(st.isFile(),'Expected regular file')
   check(unrestricted || st.size<=16777216,'Over 16 MiB. Use rg or a streaming reader.')
   const data = fs.readFileSync(file)
@@ -144,7 +172,7 @@ function preview(data,query,budget) {
   return header+chosen.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')
 }
 function run([cmd,file,arg,opt,...extra]) {
-  if(cmd==='--version') return require('./package.json').version+'\n'
+  if(['--version','-v','-V','version'].includes(cmd)) return require('./package.json').version+'\n'
   if(!cmd || cmd==='--help') return help+'\n'
   if(cmd==='routes-find'||cmd==='routes-schema'){
     check(file && extra.length<=1 && (cmd==='routes-find'||(arg&&opt)))
@@ -298,6 +326,7 @@ function run([cmd,file,arg,opt,...extra]) {
       check(matches.length,'No files: '+f)
       return matches
     }).map(f=>{
+      if(cmd==='map' && isDir(f)) return JSON.stringify(f.replace(/[\\/]*$/,'/'))+'\n'+listDir(f,600).trimEnd()
       const data=load(f), s=decode(data)
       if(cmd==='map') return JSON.stringify(f)+'\n'+preview(data,undefined,600).toString().trimEnd()
       return [s.split('\n').length-1,(s.match(/\S+/gu)||[]).length,data.length,JSON.stringify(f)].join(' ')
@@ -306,16 +335,7 @@ function run([cmd,file,arg,opt,...extra]) {
   check(!extra.length)
   if(cmd==='ls'){
     check(opt===undefined)
-    const budget=limit(arg)
-    const items=fs.readdirSync(file??'.',{withFileTypes:true}).map(e=>JSON.stringify(e.name+(e.isDirectory()?'/':'')).slice(1,-1)).sort()
-    const all=items.join('\n')+'\n'
-    if(bytes(all)<=budget) return all
-    let out='[preview '+items.length+' entries | Get-ChildItem -Force -Name]\n'
-    for(const item of items) {
-      if(bytes(out)+bytes(item)+1>budget) break
-      out+=item+'\n'
-    }
-    return out
+    return listDir(file??'.',limit(arg))
   }
   check(file)
   if(cmd==='focus'||cmd==='audit'){
@@ -332,6 +352,7 @@ function run([cmd,file,arg,opt,...extra]) {
   }
   if(cmd==='full' && opt===undefined) return load(file,arg,true)
   if(cmd==='read' && opt===undefined) {
+    if(isDir(file)) return '[directory | rtkx map FILE...]\n'+listDir(file,limit(arg))
     const data=load(file)
     decode(data)
     return arg===undefined && data.length<=6144 ? data : preview(data,undefined,limit(arg))
@@ -348,7 +369,7 @@ function run([cmd,file,arg,opt,...extra]) {
   }
   throw Error(help)
 }
-module.exports={run,preview,digest}
+module.exports={run,preview,digest,usage,errorText}
 async function inspect([cmd,file,arg,opt,...extra]){
   const view=cmd==='measure'?arg:cmd
   const term=cmd==='measure'?opt:arg
@@ -384,7 +405,7 @@ async function inspect([cmd,file,arg,opt,...extra]){
     saved:source-request-page,next:JSON.parse(result).next??null,scope:'First page only. Excludes discovery, tools and model.'},null,2)
 }
 if(require.main===module && ['auto','records','graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
-  inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(e.message);process.exitCode=1})
+  inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(errorText(e,process.argv[2]));process.exitCode=1})
 } else if(require.main===module && ['mcp-route','mcp-route-compact'].includes(process.argv[2])) {
   require('./mcp-router.cjs').routedBatch(process.argv.slice(3),{compact:process.argv[2]==='mcp-route-compact'}).then(summary=>{
     if(summary.status!=='complete')process.exitCode=1
@@ -416,5 +437,5 @@ if(require.main===module && ['auto','records','graph','trace','imports','measure
   require('./mcp.cjs').serve(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module) {
   try { process.stdout.write(run(process.argv.slice(2))) }
-  catch(e) { console.error('rtkx:',e.message); process.exitCode=1 }
+  catch(e) { console.error('rtkx:',errorText(e,process.argv[2])); process.exitCode=1 }
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## Não publicado · menos chamadas desperdiçadas
+
+Medido em 151 chamadas reais do RTKX em sessões do Claude Code (22 com erro):
+
+- `rtkx map DIR` e `rtkx read DIR` listam a pasta (600 e 1400 bytes, como antes) em vez de falhar com `Expected regular file`.
+- `-v`, `-V` e `version` mostram a versão. Antes imprimiam a ajuda inteira (~4 KB).
+- Erro de uso mostra só as linhas do comando (~60–100 bytes) em vez da ajuda inteira (~4 KB, ~1.000 tokens).
+- MCP `capture` aceita caminho absoluto dentro de `--root`, com os mesmos bloqueios de segredos, pastas vendorizadas e links que saem da raiz. Fora da raiz continua recusado, e o erro diz qual é a raiz.
+- Avaliado e recusado: não reenviar um `recall` repetido. Todas as 9 repetições encontradas vieram depois de compactação de contexto, quando o modelo realmente tinha perdido o conteúdo.
+
 ## 0.7.0-beta.4
 
 - Painel 3D com carro esportivo, transições entre modelos, passeio automático e controles responsivos.

@@ -30,7 +30,7 @@ function show(r){
   const x=r&&r.structuredContent
   if(!x)return
   m.textContent=''
-  s.textContent=x.mcp==='ok'?'RTKX Plus '+x.rtkx+' conectado':'Falha na conexão'
+  s.textContent=x.mcp==='ok'?(x.chatIndicator?.label||'RTKX Plus ativado')+' · '+x.rtkx:'Falha na conexão'
   s.className=x.mcp==='ok'?'ok':'err'
   const st=x.studio
   pill(typeof st==='object'&&st?(st.error?'Studio: '+st.error:'Studio: '+st.sessions+' sessão(ões)'):'Studio: não configurado')

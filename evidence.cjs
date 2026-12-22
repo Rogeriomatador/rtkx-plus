@@ -23,6 +23,7 @@ function field(item,key){
     ? {literal:value}:value
 }
 function select(d,fields,q,group){
+  if(require('./godot.cjs').isScene(d))d=require('./godot.cjs').scene(d)
   if(d.type==='lines')throw Error('Use graph on Luau or select a scene/tree')
   if(d.type==='tree'||d.type==='blender')require('./records.cjs').validateScene(d)
   if(!Array.isArray(fields)||!fields.length||fields.length>10||
@@ -54,10 +55,10 @@ async function evidence(d,a){
   const q=query.toLowerCase().trim()
   let result
   if(view==='graph'||view==='trace'){
-    const {edges,warnings}=await relations(d)
+    const {edges,warnings,scope}=await relations(d)
     const rows=view==='trace'?trace(edges,query):edges.filter(row=>!q||[row[1],row[2],row[3]].some(s=>String(s).toLowerCase().includes(q)))
     result={columns:['row','from','relation','to','end?'],rows,warnings}
-    if(d.type==='lines')result.scope='Luau syntax, not runtime'
+    if(d.type==='lines')result.scope=scope??'Luau syntax, not runtime'
     if(view==='trace')result.match='Exact names within snapshot. Aliases and collisions possible.'
   }else if(view==='select'||view==='group')result=select(d,a.fields,q,view==='group')
   else throw Error('Expected outline, digest, graph, trace, select or group')

@@ -3,7 +3,7 @@
 // except likely secrets and vendored folders. Symlinks that leave the root are refused.
 const fs=require('node:fs')
 const path=require('node:path')
-const skipDir=new Set(['.git','node_modules','.ssh','.aws','.gnupg','.venv','venv','__pycache__','dist','build','target','.next','.cache'])
+const skipDir=new Set(['.git','node_modules','.ssh','.aws','.gnupg','.venv','venv','__pycache__','dist','build','target','.next','.cache','.godot','.import'])
 const secret=/(^|[\\/])(\.env(\.[^\\/]*)?|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|credentials(\.json)?|\.npmrc|\.netrc|\.pypirc|\.git|\.git-credentials)$|\.(pem|key|p12|pfx|keystore|jks|kdbx|sqlite|db)$/i
 const blocked=rel=>secret.test(rel)||rel.split(/[\\/]/).slice(0,-1).some(p=>skipDir.has(p.toLowerCase()))
 // Fast path is scoped to unmodified workspace objects, never custom resolvers.
@@ -78,4 +78,11 @@ function workspace(dir) {
   }})
   return ws
 }
-module.exports={workspace,blocked,canonicalReader}
+// --root auto: the folder where the client opened the session, never a home folder or a whole drive.
+function automaticRoot(env=process.env,cwd=process.cwd(),homedir=require('node:os').homedir()){
+  const dir=fs.realpathSync(env.CLAUDE_PROJECT_DIR||cwd),inside=path.relative(dir,fs.realpathSync(homedir))
+  if(dir===path.parse(dir).root||!inside||(!inside.startsWith('..')&&!path.isAbsolute(inside)))
+    throw Error('--root auto needs a project folder. Open the session inside a project or pass --root DIR')
+  return dir
+}
+module.exports={automaticRoot,workspace,blocked,canonicalReader}

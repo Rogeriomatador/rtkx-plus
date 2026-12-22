@@ -1,4 +1,27 @@
-# RTKX Plus 0.7.0-beta.4
+# RTKX Plus 0.7.0-beta.5
+
+## Godot 4
+
+O RTKX lê os arquivos de texto do projeto no disco. Ele não se conecta ao editor aberto, então salve as cenas antes. Funciona com `.gd`, `.tscn`, `.tres` e `project.godot`.
+
+~~~jsonl
+{"op":"capture","file":"player.gd","view":"auto"}
+{"op":"capture","file":"player.gd","view":"auto","query":"take_damage"}
+{"op":"capture","file":"main.tscn","view":"auto"}
+{"op":"capture","file":"main.tscn","view":"auto","query":"Enemy2/Shape"}
+{"op":"capture","file":"main.tscn","view":"group","fields":["type","parent"]}
+{"op":"capture","file":"main.tscn","view":"graph","query":"_on_died"}
+~~~
+
+- Nomes repetidos são recusados com a lista de nomes completos, como `Inner.run`. Scripts incompletos também são recusados.
+- Nos registros, `row` é a linha do arquivo, e os valores ficam como escritos na cena. Comentários não aparecem nos registros. Use recall raw para o original.
+- A análise lê o texto. Nós, sinais e chamadas criados em tempo de execução ficam de fora.
+- Cenas pequenas voltam inteiras, pois compactá-las custaria mais.
+- Para medir o seu projeto: `node scripts/godot-bench.cjs PASTA`. O resultado contém só totais.
+
+### Raiz automática
+
+`--root auto` usa a pasta do projeto informada pelo cliente (`CLAUDE_PROJECT_DIR`) ou a pasta de trabalho do servidor. Assim um único cadastro acompanha cada projeto aberto. Isso autoriza a leitura de qualquer projeto em que você abrir uma sessão. Para restringir, mantenha `--root PASTA`.
 
 ## Painel pessoal
 

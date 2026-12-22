@@ -70,6 +70,8 @@ function records(d){
   return {edges,warnings:[]}
 }
 async function relations(d){
+  const godot=require('./godot.cjs')
+  if(godot.isGodot(d))return d.relations??=godot.relations(d)
   if(d.type==='lines')return luau(d)
   return d.relations??=records(d)
 }

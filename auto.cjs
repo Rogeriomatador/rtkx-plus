@@ -177,11 +177,24 @@ async function auto(d,a,memory,count){
       }
     }
   }
+  const godot=require('./godot.cjs')
+  if(godot.isScene(d)&&!q){
+    if(a.fields)return require('./records.cjs').records(d,a)
+    if(a.prior===undefined){
+      if(d.bytes<384&&a.limit===undefined&&a.offset===undefined)return raw()
+      const measure=count??require('./context-governor.cjs').tokenCount
+      // Unusual syntax and very large embedded data fall through to the outline or the original text.
+      try{godot.sections(d)}catch(e){if(d.bytes<=65536)return raw()}
+      let packed
+      try{packed=table(godot.scene(d),a,measure,true)}catch(e){if(a.limit!==undefined||a.offset!==undefined)throw e}
+      if(packed)return smaller(packed,measure)
+    }
+  }
   if(a.fields||a.prior)throw Error('Fields and receipts require records')
   if(q){
-    if(!/\.luau?\b|script_read/i.test(d.label))throw Error('Auto symbol lookup expects Luau')
+    if(!godot.isGodot(d)&&!/\.luau?\b|script_read/i.test(d.label))throw Error('Auto symbol lookup expects Luau or Godot')
     if(a.limit||a.offset)throw Error('Symbol lookup returns one exact definition')
-    let span=memory?.span(d,q)
+    let span=godot.isGodot(d)?godot.find(d,q):memory?.span(d,q)
     if(!span){
       const {edges,warnings}=await relations(d)
       const matches=edges.filter(r=>r[2]==='defines'&&r[3]===q)

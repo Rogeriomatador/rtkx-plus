@@ -49,6 +49,7 @@ function objects(d){
     validateScene(d)
     return d
   }
+  if(require('./godot.cjs').isScene(d))return require('./godot.cjs').scene(d)
   if(normalized.has(d))return normalized.get(d)
   const source=d.raw.replace(/^\uFEFF/,'')
   let rows

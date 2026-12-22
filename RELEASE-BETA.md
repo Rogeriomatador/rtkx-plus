@@ -1,6 +1,11 @@
-# RTKX Plus 0.7.0-beta.4
+# RTKX Plus 0.7.0-beta.5
 
 Prévia experimental para testes locais. A versão estável continua na 0.6.0.
+
+### Godot e Studio
+
+- Scripts, cenas e recursos do Godot 4 com busca por nome. Veja o [guia](GUIDE.md#godot-4).
+- Leituras de busca e console do Studio pelo RTKX, com `--root auto` para acompanhar o projeto aberto.
 
 ### Painel 3D
 
@@ -30,7 +35,7 @@ npm pack --ignore-scripts
 Para testar o arquivo de distribuição em uma pasta vazia, copie o pacote para ela e execute
 
 ~~~sh
-npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.4.tgz
+npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.5.tgz
 node node_modules/rtkx-plus-local/rtkx.cjs --version
 ~~~
 

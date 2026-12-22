@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0-beta.5 · Godot e menos desperdício
+
+- **Godot 4:** `view:"auto"` mapeia scripts `.gd` e devolve uma função, classe, sinal ou variável pelo nome. Cenas `.tscn`, recursos `.tres` e `project.godot` viram registros, com busca por caminho do nó. `graph` mostra scripts, instâncias, sinais, autoloads, `extends`, `preload` e chamadas.
+- **Correção:** o mapa genérico omitia sem aviso nós com `groups=[...]` e deixava as propriedades fora do intervalo do nó.
+- **Studio:** `script_grep` e `get_console_output` também passam pelo RTKX, com digest e recall. As instruções pedem que as leituras do Studio usem o RTKX em vez da chamada direta.
+- **`--root auto`:** o servidor usa a pasta do projeto aberto no cliente. Recusa a pasta pessoal e a raiz do disco, e `connect` informa o motivo em `rootError`.
+- Indicador **RTKX Plus ativado** em negrito no rodapé das respostas (`chatIndicator.markdown`).
+- Pastas geradas `.godot` e `.import` ficam fora de listagens, buscas e capturas.
+- Skill opcional `rtkx skill --godot` e `scripts/godot-bench.cjs`, que mede um projeto local e imprime só totais.
+- Inclui as duas entregas abaixo, antes não publicadas.
+
 ## Não publicado · economia visível e skills
 
 - Opção `--budget N` para acompanhar o consumo medido por perfil e período, com saldo ou excesso em texto e JSON. O relatório distingue chamadas sem medição, períodos sem dados e ausência de fontes para comparação.

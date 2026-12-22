@@ -3,7 +3,7 @@
 // the real dependencies; no mocked tokenizer or success when the runtime is absent.
 const path=require('node:path'),{spawnSync}=require('node:child_process')
 const root=path.resolve(__dirname,'..')
-const allowedSkips=new Set(['live probe fails explicitly if runtime is unavailable',...(process.platform==='win32'?['bounded snapshot rejects replacement of pathname during read','bounded snapshot refuses FIFO without opening it','canonical mode refuses symbolic aliases but local config can use one','symlink target is not read even when it points to an allowed file','source restrictions reject traversal, secret paths, binary and aliases','existing symlink is never replaced or followed by export']:[])])
+const allowedSkips=new Set(['live probe fails explicitly if runtime is unavailable',...(process.platform==='win32'?['bounded snapshot rejects replacement of pathname during read','bounded snapshot refuses FIFO without opening it','canonical mode refuses symbolic aliases but local config can use one','symlink target is not read even when it points to an allowed file','source restrictions reject traversal, secret paths, binary and aliases','existing symlink is never replaced or followed by export','absolute symlink inside the root that leaves it is still refused']:[])])
 function parseTap(tap){
   const summary={};for(const key of ['tests','pass','fail','cancelled','skipped','todo']){const m=tap.match(new RegExp('^# '+key+' (\\d+)\\r?$','gm'));if(!m||m.length!==1)throw Error('Missing or duplicate TAP summary: '+key);summary[key]=Number(m[0].match(/\d+/)[0])}
   const skips=[...tap.matchAll(/^ok \d+ - (.*?) # SKIP(?:[^\r\n]*)/gm)].map(m=>m[1].trim())

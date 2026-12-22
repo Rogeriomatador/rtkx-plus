@@ -43,7 +43,7 @@ rtkx records FILE [LIMIT] [OFFSET] [--fields a,b | --budget TOKENS]   JSON array
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx skills-find ROOT [QUERY] [LIMIT|auto] [OFFSET]  project skill headers only
-rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench|--roblox|--economia|--all] [DIR]  (default ~/.claude/skills/NAME)
+rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench|--roblox|--godot|--economia|--all] [DIR]  (default ~/.claude/skills/NAME)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
 rtkx dashboard [PROFILE]             local usage graph (default local)
@@ -290,7 +290,7 @@ function run([cmd,file,arg,opt,...extra]) {
   if(cmd==='skill') {
     // Only rtkx is installed by default: every extra skill adds its description to each session.
     const path=require('node:path')
-    const extra={'--bench':'rtkx-bench','--roblox':'rtkx-roblox','--economia':'rtkx-economia'}
+    const extra={'--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia'}
     const flag=file?.startsWith('--')?file:undefined,dir=flag?arg:file
     check((flag===undefined||flag==='--all'||extra[flag])&&!dir?.startsWith('--')&&opt===undefined&&(flag||arg===undefined))
     const install=(name,target)=>{
@@ -320,6 +320,7 @@ function run([cmd,file,arg,opt,...extra]) {
       if(args[i]==='--experimental'&&args[i+1]==='next-context')continue
       if(args[i]==='--meter' && args[i+1]==='o200k_base')continue
       if(args[i]==='--studio' && args[i+1]==='auto')continue
+      if(args[i]==='--root'&&args[i+1]==='auto')continue
       if(args[i]==='--root'){
         args[i+1]=fs.realpathSync(args[i+1])
         check(fs.statSync(args[i+1]).isDirectory(),'--root expects a directory')

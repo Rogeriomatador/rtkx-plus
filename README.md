@@ -14,7 +14,7 @@ Os testes de [conexão compacta](dashboard.test.cjs) e [cartão MCP Apps](v05.te
 
 **[Meu consumo](GUIDE.md#painel-pessoal)** · Rode `node rtkx.cjs dashboard local` no checkout para visualizar o grafo do perfil no navegador.
 
-[**Baixar a beta.4 com painel 3D e modo econômico**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.4) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+[**Baixar a beta.5 com suporte a Godot**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.5) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
 
 A instalação estável abaixo continua na 0.6.0. As seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
@@ -24,14 +24,18 @@ A instalação estável abaixo continua na 0.6.0. As seções experimentais desc
 
 Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e uma função Luau, a economia foi de **82,4%** frente à 0.5.0. Em seis consultas pontuais a diferença foi de **2,1%**. Os dados compactados são verificados localmente. O teste mede tokens de ferramentas e dados, sem inferir qualidade do modelo ou gasto da conversa.
 
+## Godot 4
+
+Peça uma função pelo nome, leia cenas como registros e siga sinais, scripts e autoloads. Em um projeto real com 28 scripts, o mapa usou **6.592 tokens** contra **34.971** dos arquivos inteiros (**81% a menos**), e buscar uma função custou em média 196 tokens contra 1.854 para reler o arquivo. As 5 cenas desse projeto são pequenas e **não tiveram economia** (1.619 contra 1.560). Em uma cena sintética com 81 nós, foram 1.619 contra 2.797 (42% a menos). [Como usar](GUIDE.md#godot-4)
+
 ## Quanto economiza
 
-Nas **23 tarefas sintéticas** do `rtkx token-bench` (o200k_base, nesta versão), a leitura direta custaria **21.805 tokens** e o RTKX Plus usou **4.509**: **79,3% a menos** (17.296 tokens).
+Nas **23 tarefas sintéticas** do `rtkx token-bench` (o200k_base, nesta versão), a leitura direta custaria **21.805 tokens** e o RTKX Plus usou **4.546**: **79,2% a menos** (17.259 tokens).
 
 | Resultado | Casos | Exemplo |
 |---|---|---|
-| Economiza | 16 | log de jobs em JSONL: 5.400 → 77 · lista numerada: 2.351 → 44 · instruções para a IA: 1.337 → 570 · skill rtkx: 1.111 → 358 |
-| Empata | 4 | arquivo curto, texto irregular, busca vazia |
+| Economiza | 15 | log de jobs em JSONL: 5.400 → 77 · lista numerada: 2.351 → 44 · instruções para a IA: 1.337 → 600 · skill rtkx: 1.111 → 358 |
+| Empata | 5 | arquivo curto, texto irregular, busca vazia, lista de ferramentas |
 | **Custa mais** | 3 | um único registro: 6 → 30 · um único intervalo: 35 → 61 · revalidar trecho já lido: 307 → 318 |
 
 Por isso a skill manda ler direto arquivos com menos de 6 KiB ou um único intervalo curto. Para reproduzir: `rtkx token-bench`. Dados: [adaptive07.json](docs/data/adaptive07.json) · [Método e limites](RESULTS.md).
@@ -63,12 +67,13 @@ Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja per
 | Claude Code com CLI | `rtkx setup claude --root PASTA` |
 | Codex com CLI | `rtkx setup codex --root PASTA` |
 | Outro cliente MCP stdio (Cursor, VS Code, Claude Desktop…) | `rtkx config --tools compact --root PASTA` e importe a entrada gerada |
+| Projeto aberto no cliente (beta.5) | `--root auto` acompanha a pasta de cada sessão, exceto a pasta pessoal e a raiz do disco |
 | Projeto inteiro | `--root PASTA` libera todos os arquivos de texto da pasta, exceto segredos e pastas geradas |
 | Roblox Studio em Windows | Abra o projeto com o MCP oficial habilitado e acrescente `--studio auto` |
 | Arquivos avulsos e relatórios do Blender | `--file ui.luau --file cena.json` |
 | Skill para Claude Code | `rtkx skill` instala o guia de uso econômico em `~/.claude/skills/rtkx` |
 | Skill para Codex | `rtkx skill "$HOME/.codex/skills/rtkx"` |
-| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
+| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --godot` (Godot 4) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
 
 `--memory local` guarda preferências e a economia acumulada, só com números. `--meter o200k_base` conta tokens por operação. `rtkx connect --root . --studio auto` testa tudo no terminal. [Veja como exportar uma cena e configurar as fontes](GUIDE.md).
 

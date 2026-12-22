@@ -63,6 +63,12 @@ async function outline(d,a={}) {
   if(d.type!=='lines')throw Error('Outline reads text snapshots. Use select or group on records.')
   const {limit=80,offset=0}=a
   if(!Number.isInteger(limit)||limit<1||limit>400||!Number.isInteger(offset)||offset<0)throw Error('Invalid outline page')
+  const godot=require('./godot.cjs')
+  if(godot.isGodot(d)){
+    let found
+    try{found=godot.outlineItems(d)}catch{} // malformed text keeps the generic outline
+    if(found)return render(d,found,' ends=scan',limit,offset)
+  }
   const lines=d.rows.map(strip)
   let exact=null
   if(/\.luau?\b|script_read/i.test(d.label)){
@@ -94,9 +100,12 @@ async function outline(d,a={}) {
     it.depth=stack.length
     stack.push(it)
   }
+  return render(d,items,exact?' ends=syntax':' ends=heuristic(~)',limit,offset)
+}
+function render(d,items,ends,limit,offset){
   const page=items.slice(offset,offset+limit)
   const clip=s=>s.length>110?s.slice(0,110).replace(/[\uD800-\uDBFF]$/,'')+'…':s
-  const head=d.id+' outline '+items.length+' symbols/'+d.rows.length+' rows'+(exact?' ends=syntax':' ends=heuristic(~)')+
+  const head=d.id+' outline '+items.length+' symbols/'+d.rows.length+' rows'+ends+
     (offset+page.length<items.length?' next='+(offset+page.length):'')+' · recall id start end'
   return [head,...page.map(it=>' '.repeat(Math.min(it.depth,6))+it.row+'-'+it.end+(it.guess?'~':'')+' '+clip(it.text))].join('\n')
 }

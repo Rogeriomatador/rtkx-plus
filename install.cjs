@@ -1,0 +1,149 @@
+'use strict'
+// One command for any computer: finds the AI clients, registers this version and checks it.
+// Edits the user files directly, so the claude or codex programs do not need to be on PATH.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
+const {randomUUID}=require('node:crypto')
+function clients(home,env=process.env){
+  const desktop=process.platform==='win32'?path.join(env.APPDATA||path.join(home,'AppData','Roaming'),'Claude'):
+    process.platform==='darwin'?path.join(home,'Library','Application Support','Claude'):path.join(home,'.config','Claude')
+  const codex=env.CODEX_HOME||path.join(home,'.codex'),claude=env.CLAUDE_CONFIG_DIR
+  return {
+    claude:{name:'Claude Code',file:claude?path.join(claude,'.claude.json'):path.join(home,'.claude.json'),marks:[claude||path.join(home,'.claude')],extra:{type:'stdio'},skills:path.join(claude||path.join(home,'.claude'),'skills')},
+    codex:{name:'Codex',file:path.join(codex,'config.toml'),marks:[codex],toml:true,skills:path.join(codex,'skills')},
+    cursor:{name:'Cursor',file:path.join(home,'.cursor','mcp.json'),marks:[path.join(home,'.cursor')]},
+    // Not automatic: these folders can exist without the client, or the client has no project folder.
+    gemini:{name:'Gemini CLI',file:path.join(home,'.gemini','settings.json'),marks:[],manual:true},
+    desktop:{name:'Claude Desktop (chat)',file:path.join(desktop,'claude_desktop_config.json'),marks:[],manual:true}
+  }
+}
+// process.execPath can point to a versioned folder that the next Node update removes.
+function stableNode(env=process.env){
+  const real=fs.realpathSync(process.execPath)
+  for(const dir of (env.PATH||env.Path||'').split(path.delimiter)){
+    if(!path.isAbsolute(dir))continue
+    const file=path.join(dir,process.platform==='win32'?'node.exe':'node')
+    try{if(fs.realpathSync(file)===real)return file}catch{}
+  }
+  return process.execPath
+}
+function setJson(text,entry,extra){
+  let data
+  try{data=text.trim()?JSON.parse(text.replace(/^\uFEFF/,'')):{}}catch{throw Error('JSON inválido ou com comentários')}
+  if(!data||typeof data!=='object'||Array.isArray(data)||data.mcpServers!==undefined&&(typeof data.mcpServers!=='object'||!data.mcpServers||Array.isArray(data.mcpServers)))throw Error('Formato inesperado')
+  if(entry){
+    const {command,args,type,...kept}=data.mcpServers?.rtkx||{}
+    data.mcpServers={...data.mcpServers,rtkx:{...extra,command:entry.command,args:entry.args,...kept}}
+  }else if(data.mcpServers)delete data.mcpServers.rtkx
+  return JSON.stringify(data,null,2)+'\n'
+}
+function setToml(text,entry){
+  const eol=text.includes('\r\n')?'\r\n':'\n',lines=text.split(/\r?\n/)
+  const own=/^\s*\[\s*mcp_servers\s*\.\s*(?:rtkx|"rtkx"|'rtkx')\s*\]\s*(?:#.*)?$/,sub=/^\s*\[\s*mcp_servers\s*\.\s*(?:rtkx|"rtkx"|'rtkx')\s*\./,table=/^\s*\[{1,2}\s*[A-Za-z0-9_"'-]/
+  if(lines.some(l=>/^\s*(?:mcp_servers\s*(?:\.|=)|\[\s*mcp_servers\s*\]\s*$)/.test(l)&&!sub.test(l)&&!own.test(l)))throw Error('Cadastro TOML em formato não suportado')
+  const quote=s=>JSON.stringify(s).replace(/\x7f/g,'\\u007f')
+  const block=entry?['command = '+quote(entry.command),'args = ['+entry.args.map(quote).join(', ')+']']:[]
+  const out=[]
+  let mode='',depth=0,found=false,pending=[]
+  for(const line of lines){
+    if(depth){ // Inside the old multi-line args array.
+      depth+=brackets(line);continue
+    }
+    if(own.test(line)){
+      if(found)throw Error('Cadastro duplicado no TOML')
+      found=true;mode='own'
+      if(entry)out.push(line,...block)
+      continue
+    }
+    if(sub.test(line))mode='sub'
+    else if(table.test(line)){
+      // Comments just above the next section belong to it.
+      if(mode&&!entry)out.push(...pending.filter(l=>l.trim()))
+      mode=''
+    }
+    if(mode==='own'){
+      if(/^\s*args\s*=/.test(line)){depth=brackets(line.slice(line.indexOf('=')+1));continue}
+      if(/^\s*command\s*=/.test(line))continue
+    }
+    if(mode&&!entry){if(/^\s*(#.*)?$/.test(line))pending.push(line);else pending=[];continue}
+    out.push(line)
+  }
+  if(entry&&!found){
+    while(out.length&&!out.at(-1).trim())out.pop()
+    if(out.length)out.push('')
+    out.push('[mcp_servers.rtkx]',...block,'')
+  }
+  return out.join(eol)
+}
+function brackets(line){
+  const bare=line.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g,'').replace(/#.*/,'')
+  return (bare.match(/\[/g)||[]).length-(bare.match(/\]/g)||[]).length
+}
+function save(file,text,home){
+  const exists=fs.existsSync(file),target=exists?fs.realpathSync(file):file
+  if(exists){
+    const old=fs.readFileSync(target,'utf8')
+    if(old===text)return false
+    const dir=path.join(home,'.rtkx','backups','cadastros')
+    fs.mkdirSync(dir,{recursive:true,mode:0o700})
+    fs.writeFileSync(path.join(dir,Date.now()+'-'+path.basename(file)),old,{mode:0o600})
+  }
+  fs.mkdirSync(path.dirname(target),{recursive:true})
+  const temp=target+'.rtkx-'+randomUUID()
+  fs.writeFileSync(temp,text,{mode:exists?fs.statSync(target).mode&0o777:0o600,flag:'wx'})
+  try{fs.renameSync(temp,target)}catch(e){fs.rmSync(temp,{force:true});throw e}
+  return true
+}
+function defaults(){
+  const flags=['--root','auto','--memory','local','--meter','o200k_base']
+  try{require('./studio-path.cjs')();flags.push('--studio','auto')}catch{}
+  return flags
+}
+function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
+  const names=[],flags=[],all=clients(home)
+  let dry=false
+  for(let i=0;i<argv.length;i++){
+    if(argv[i]==='--dry-run')dry=true
+    else if(argv[i].startsWith('--')){if(argv[i+1]===undefined)throw Error('Falta o valor de '+argv[i]);flags.push(argv[i],argv[++i])}
+    else if(Object.hasOwn(all,argv[i]))names.push(argv[i])
+    else throw Error('Clientes: '+Object.keys(all).join(', '))
+  }
+  if(!remove&&/[\\/]_npx[\\/]/.test(__filename))throw Error('Instale antes com npm install -g. Uma cópia do npx pode ser apagada')
+  const chosen=names.length?names:Object.keys(all).filter(k=>!all[k].manual&&[all[k].file,...all[k].marks].some(f=>fs.existsSync(f)))
+  if(!chosen.length)throw Error('Nenhum cliente encontrado. Informe um: rtkx install claude|codex|cursor|gemini|desktop')
+  const used=flags.length?flags:defaults()
+  const entry=remove?null:JSON.parse(require('./rtkx.cjs').run(['config','--tools','compact',...used])).mcpServers.rtkx
+  if(entry)entry.command=stableNode()
+  const done=[],failed=[]
+  for(const key of chosen){
+    const c=all[key]
+    try{
+      const before=fs.existsSync(c.file)?fs.readFileSync(c.file,'utf8'):''
+      if(remove&&!before)continue
+      const text=c.toml?setToml(before,entry):setJson(before,entry,c.extra)
+      const changed=dry?text!==before:save(c.file,text,home)
+      if(!dry&&!remove&&c.skills){
+        const dir=path.join(c.skills,'rtkx')
+        fs.mkdirSync(dir,{recursive:true})
+        fs.copyFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),path.join(dir,'SKILL.md'))
+      }
+      done.push(key)
+      log((dry?'[simulação] ':'')+c.name+': '+(remove?'cadastro removido':changed?'cadastrado':'já estava em dia')+' · '+c.file)
+    }catch(e){failed.push(key);log(c.name+': não alterado. '+e.message+'. Arquivo: '+c.file)}
+  }
+  return {done,failed,flags:used,dry}
+}
+async function command(argv,remove=false){
+  const r=install(argv,{remove})
+  if(r.failed.length)process.exitCode=1
+  if(r.dry||remove||!r.done.length)return
+  const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StdioClientTransport}=require('@modelcontextprotocol/sdk/client/stdio.js')
+  const client=new Client({name:'rtkx-install',version:require('./package.json').version})
+  try{
+    const entry=JSON.parse(require('./rtkx.cjs').run(['config','--tools','compact',...r.flags])).mcpServers.rtkx
+    await client.connect(new StdioClientTransport({command:stableNode(),args:entry.args}))
+    const status=JSON.parse((await client.callTool({name:'rtkx',arguments:{op:'connect'}})).content[0].text)
+    console.log('RTKX Plus '+status.rtkx+' respondeu. Feche e abra o cliente e diga “Conecte ao RTKX Plus”.')
+    if(r.flags.includes('auto')&&r.flags[r.flags.indexOf('--root')+1]==='auto')console.log('Ele poderá ler os arquivos de texto do projeto aberto em cada sessão. Para limitar: rtkx install --root PASTA')
+  }finally{await client.close()}
+}
+module.exports={install,command,setJson,setToml,stableNode}

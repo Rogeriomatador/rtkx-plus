@@ -59,3 +59,30 @@ jobs:
       - run: node rtkx.cjs connect --tools compact --root .
       - run: node rtkx.cjs outline example.luau
       - run: npm pack --ignore-scripts
+  # What another person does: packed release, empty home folder, no claude or codex on PATH.
+  fresh-computer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: node --test vault.test.cjs install.test.cjs dashboard.test.cjs
+      - run: npm pack --ignore-scripts
+      - name: Install the package and register it
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g --ignore-scripts ./rtkx-plus-local-*.tgz
+          cd "$RUNNER_TEMP"
+          mkdir "pasta com espaço" && cd "pasta com espaço"
+          rtkx install claude codex cursor
+          rtkx install claude codex cursor
+          rtkx uninstall claude codex cursor

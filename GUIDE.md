@@ -1,4 +1,4 @@
-# RTKX Plus 0.7.0-beta.6
+# RTKX Plus 0.7.0-beta.7
 
 ## Godot 4
 
@@ -56,7 +56,7 @@ O cofre guarda notas, pessoas, conversas e decisões em `~/.rtkx/vault-PERFIL`, 
 {"op":"vault","note":{"title":"Motor do jogo","text":"Confirmado em maio.","append":true}}
 ~~~
 
-A busca é literal, sem acentos e com tolerância a sufixos. Não entende sinônimos. O cofre é um por perfil e vale para todos os projetos. O texto fica no computador, mas os trechos que a IA consulta entram na conversa com ela. Guarde conversas de outras pessoas com o consentimento delas. A detecção de senhas é parcial. As consultas ao cofre contam como gasto e não somam economia no painel.
+A busca é por palavras, sem acentos, com tolerância a sufixos e a um erro de letra. Não entende sinônimos sozinha: a IA pode enviar uma lista em `query`, como `["carro","automóvel"]`. O cofre é um por perfil e vale para todos os projetos. O texto fica no computador, mas os trechos que a IA consulta entram na conversa com ela. Guarde conversas de outras pessoas com o consentimento delas. A detecção de senhas é parcial. As consultas ao cofre contam como gasto e não somam economia no painel.
 
 ## Leitura adaptativa
 

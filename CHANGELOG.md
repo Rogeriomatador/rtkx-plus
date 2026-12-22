@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0-beta.7 · Funciona em outros computadores
+
+- **`rtkx install`** encontra Claude Code, Codex e Cursor, troca o cadastro antigo pelo desta versão, instala a skill e testa a conexão. Não precisa dos programas `claude` ou `codex` no terminal. Guarda uma cópia do cadastro anterior e não altera arquivos que não consegue interpretar. `--dry-run` só mostra. `rtkx uninstall` remove o cadastro e mantém as notas.
+- **`rtkx setup`** usa o mesmo caminho quando não encontra o programa do cliente. Antes, falhava.
+- Aviso claro quando o Node.js é anterior ao 24. O cadastro usa o caminho do Node que sobrevive a atualizações.
+- **Busca do cofre:** palavras próximas na mesma conversa valem mais, erros de uma letra são tolerados e `query` aceita uma lista de sinônimos. No teste sintético `scripts/vault-quality.cjs`, foi de 22 para 26 acertos em 30, com cerca de 30% menos tokens por resposta.
+- Testes de instalação em computador limpo no Windows, Linux e macOS.
+
 ## 0.7.0-beta.6 · Cofre
 
 - **Cofre** de notas, pessoas, conversas e decisões em arquivos `.md` em `~/.rtkx/vault-PERFIL`, que também abrem no Obsidian. As notas antigas são copiadas na primeira abertura e o JSON original fica intacto.

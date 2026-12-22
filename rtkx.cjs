@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 'use strict'
+if(require.main===module&&Number(process.versions.node.split('.')[0])<24){
+  console.error('RTKX Plus precisa do Node.js 24 ou superior. Este computador usa '+process.version+'. Atualize em https://nodejs.org')
+  process.exit(1)
+}
 const fs = require('node:fs')
 const crypto = require('node:crypto')
 const bytes = Buffer.byteLength
 const digest = data => crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
-const help = `rtkx read FILE [BYTES]         full up to 6 KiB, otherwise 1400-byte preview
+const help = `rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--root DIR]  register this version and check it
+rtkx uninstall [CLIENT]...     remove the registration; notes stay
+rtkx read FILE [BYTES]         full up to 6 KiB, otherwise 1400-byte preview
 rtkx find FILE TEXT [BYTES]    literal, case insensitive, +/-2 lines
 rtkx map FILE|DIR...           compact outline, 600 bytes per file plus path
 rtkx show FILE N:M[,N:M] [HASH]  exact ranges, inclusive
@@ -443,6 +449,8 @@ if(require.main===module && ['auto','records','graph','trace','imports','measure
 } else if(require.main===module && process.argv[2]==='contribute') {
   try {require('./contribute.cjs').contribute(process.argv.slice(3))}
   catch(e){console.error(e.message);process.exitCode=1}
+} else if(require.main===module && ['install','uninstall'].includes(process.argv[2])) {
+  require('./install.cjs').command(process.argv.slice(3),process.argv[2]==='uninstall').catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='setup') {
   try {require('./setup.cjs').setup(process.argv.slice(3))}
   catch(e){console.error(e.message);process.exitCode=1}

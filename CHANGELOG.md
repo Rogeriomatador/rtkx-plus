@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0-beta.6 · Cofre
+
+- **Cofre** de notas, pessoas, conversas e decisões em arquivos `.md` em `~/.rtkx/vault-PERFIL`, que também abrem no Obsidian. As notas antigas são copiadas na primeira abertura e o JSON original fica intacto.
+- **A IA consulta o cofre:** `op:"vault"` com `query` devolve só os trechos ligados ao assunto dentro de `budgetTokens` (padrão 400), com número de linha. `title` lê a nota.
+- **A IA grava só a pedido:** cria ou acrescenta. Não substitui nem apaga. Recusa textos que pareçam ter senha ou chave e oculta esses trechos nas respostas.
+- Notas ligadas a arquivos do projeto avisam quando o arquivo mudou.
+- **Painel:** aba Cofre com leitura em balões, busca, importação de conversas do WhatsApp ou `Nome: mensagem` e página por pessoa. Excluir move para `.lixeira`.
+- Exige `--memory PERFIL`. Sem perfil, a lista de ferramentas não muda. Com perfil, custa 66 tokens a mais no início da sessão. Notas de uma linha não economizam. Meça com `node scripts/vault-bench.cjs`.
+
 ## 0.7.0-beta.5 · Godot e menos desperdício
 
 - **Godot 4:** `view:"auto"` mapeia scripts `.gd` e devolve uma função, classe, sinal ou variável pelo nome. Cenas `.tscn`, recursos `.tres` e `project.godot` viram registros, com busca por caminho do nó. `graph` mostra scripts, instâncias, sinais, autoloads, `extends`, `preload` e chamadas.

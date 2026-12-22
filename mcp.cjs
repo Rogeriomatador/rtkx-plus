@@ -49,6 +49,9 @@ async function serve(args) {
   }
   const memory=profile?require('./memory.cjs').memory(profile):null
   const ctx=new Context(memory)
+  // The vault needs a profile: sessions without one pay no extra tool tokens.
+  const store=profile?require('./vault.cjs').open(profile):null
+  const stale=store&&root?require('./vault.cjs').checker(root):undefined
   const searchCache=root?require('./search-cache.cjs').createSearchCache():null
   // No added tool-list tokens or behavior in non-experimental sessions.
   const dependencyEnabled=experimental&&root&&!!process.env.RTKX_CONTEXT_PARSER
@@ -70,7 +73,7 @@ async function serve(args) {
   if(rangeBatch)stats.rangeBatch=rangeBatch.stats()
   if(experimental)stats.toolGroups={pages:0,dictionaryPages:0,definitions:0}
   if(meter) Object.assign(stats,{encoding:'o200k_base',sourceTokens:0,requestTokens:0,replyTokens:0,operations:{}})
-  const server=new Server(info,{capabilities:{tools:{},prompts:{},resources:{}},instructions:instructions+(firewall?' '+require('./context-firewall.cjs').guidance:'')})
+  const server=new Server(info,{capabilities:{tools:{},prompts:{},resources:{}},instructions:instructions+(store?' Before re-researching, try vault query.':'')+(firewall?' '+require('./context-firewall.cjs').guidance:'')})
   let panel
   const ui=()=>app.supported(server.getClientCapabilities())
   server.setRequestHandler(ListPromptsRequestSchema,()=>({prompts:[{name:'connect-rtkx',description:'Conecte ao RTKX Plus e confirme o estado real. Vídeo opcional.'}]}))
@@ -95,12 +98,13 @@ async function serve(args) {
   if(root) tools.push(tool('project_find','Literal project search (string or 2..8 alternatives). countOnly returns matching line/file totals without paging or budget. include/exclude globs. stamp=new then reuse with nextOffset. budgetTokens caps reply. view auto also tries spans: dir + file, [line, text or texts index, last?].',{query:filter.query,view:{enum:['auto']},limit:num,budgetTokens:num,offset:num,include:str,exclude:str,stamp:str,countOnly:{type:'boolean'}},['query']))
   if(files.size||root) tools.push(tool('capture',(root?'file: path in root or f-ID. No file: list (query=glob/substring).':'file: f-ID. No file: list IDs.')+' Keeps 12 snapshots.',{file:str,...activeFilter}))
   if(studio) tools.push(tool('studio','Official Studio MCP. First list_roblox_studios. params: studio_id + search_game_tree {datamodel_type Edit|Client|Server, path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path} | script_grep {datamodel_type, query} | get_console_output (view digest).',{source:{type:'string',enum:sources},params:{type:'object'},...activeFilter},['source']))
+  if(store) tools.push(tool('vault','User notes, people and conversations. query: relevant excerpts. title: read note (start/end). note {title,type nota|pessoa|conversa|decisao,text,files?,append?}: save, only on user request.',{query:str,title:str,start:num,end:num,budgetTokens:num,note:{type:'object'}}))
   function listing() {
     const withUi=ui()
     const linked={...connectTool,_meta:{ui:{resourceUri:app.uri}}}
     if(!compact)return tools.map(t=>t.name==='connect'&&withUi?linked:t)
     const ops=tools.map(t=>t.name).filter(n=>!(withUi&&n==='connect'))
-    const combined=tool('rtkx','Capture file or Studio. Search/recall by id. Auto: Luau/GDScript symbol, Godot scene or records.'+(root?' project_find: literals, globs, countOnly or auto spans.':''),
+    const combined=tool('rtkx','Capture file or Studio. Search/recall by id. Auto: Luau/GDScript symbol, Godot scene or records.'+(root?' project_find: literals, globs, countOnly or auto spans.':'')+(store?' vault: user notes/people/chats by query or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
       {op:{type:'string',enum:ops},...Object.assign({},...tools.filter(t=>ops.includes(t.name)).map(t=>t.inputSchema.properties)),query:filter.query},['op'])
     return withUi?[combined,linked]:[combined]
   }
@@ -150,6 +154,16 @@ async function serve(args) {
     try {
       const definition=tools.find(t=>t.name===name)
       if(!definition)throw Error('Unsupported tool')
+      if(name==='vault'){
+        const v=require('./vault.cjs')
+        if(Object.keys(a).some(k=>!['op','query','title','start','end','budgetTokens','note'].includes(k))||[a.query,a.title,a.note].filter(x=>x!==undefined).length!==1)
+          throw Error('Use vault with one of query, title or note')
+        if(a.note!==undefined)return reply(JSON.stringify(v.aiSave(store,a.note,root)))
+        if(a.title!==undefined)return reply(store.read(a.title,{start:a.start,end:a.end,budget:a.budgetTokens,check:stale}))
+        const query=Array.isArray(a.query)?a.query.join(' '):a.query
+        return reply(store.search(query,{budget:a.budgetTokens,project:root?path.basename(root.root):'',check:stale}).text)
+      }
+      if(a.title!==undefined||a.note!==undefined)throw Error('Use title or note with vault')
       if(!experimental&&['skills-verified','tools-v2','context-bundle','range-batch'].includes(a.view))throw Error('Experimental view requires --experimental next-context')
       if(a.view==='context-auto'){
         if(name!=='capture'||!contextRouter)throw Error('Context-auto requires experimental root and RTKX_CONTEXT_ROUTER=1')
@@ -342,7 +356,7 @@ async function serve(args) {
           if(a.video){
             status.clip=app.clip
             try{
-              panel??=require('./dashboard.cjs').start(profile?[profile]:[],undefined,profile?null:()=>stats)
+              panel??=require('./dashboard.cjs').start(profile?[profile]:[],undefined,profile?null:()=>stats,stale)
               const running=await panel
               running.server.unref()
               status.dashboard=running.url

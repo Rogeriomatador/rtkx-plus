@@ -1,4 +1,4 @@
-# RTKX Plus 0.7.0-beta.5
+# RTKX Plus 0.7.0-beta.6
 
 ## Godot 4
 
@@ -41,9 +41,22 @@ Para preparar contexto, selecione uma nota e clique em Preparar contexto para IA
 
 Alterne entre Universo, Grafo e Consumo. Arraste o fundo para girar em 3D. Use Alt para rolar a câmera, Shift ou botão direito para deslocar. A roda aproxima o ponto sob o cursor. Um clique duplo centraliza e amplia. No toque use um dedo para girar e dois para mover, aproximar e torcer. Recentrar restaura a orientação. Ao girar manualmente, a rotação automática é desativada até reativá-la nas opções ou recentrar. Na aba Grafo, arraste os nós. Selecione um nó e use Ver grafo local para isolar seus vizinhos. Esc retorna ao grafo completo. A poeira estelar é decorativa. Os pontos de chamadas vêm das contagens agregadas e representam lotes acima de 480 chamadas.
 
-Use Ctrl+K para buscar e os botões laterais para criar notas ou uma nota diária UTC. Escreva [[Título]] e #tag para ligar notas. Links ainda sem destino aparecem em Pendentes. O painel lista nomes de pastas locais de ~/.claude/skills e ~/.codex/skills com SKILL.md. Em Consumo, a lista Onde os tokens vão ordena as operações por tokens; `rtkx savings` mostra o mesmo no terminal. A lista não cobre plugins nem demonstra execução. As notas ficam em ~/.rtkx/notes-PERFIL.json, separadas do SQLite e da exportação de métricas. Elas persistem após forget-profile. Não inclua segredos nas notas.
+Use Ctrl+K para buscar e os botões laterais para criar notas ou uma nota diária UTC. Escreva [[Título]] e #tag para ligar notas. Links ainda sem destino aparecem em Pendentes. O painel lista nomes de pastas locais de ~/.claude/skills e ~/.codex/skills com SKILL.md. Em Consumo, a lista Onde os tokens vão ordena as operações por tokens; `rtkx savings` mostra o mesmo no terminal. A lista não cobre plugins nem demonstra execução. As notas ficam no cofre, separadas do SQLite e da exportação de métricas. Elas persistem após forget-profile. Não inclua segredos nas notas.
 
 O serviço escuta apenas em 127.0.0.1. A tabela diária contém contagens por dia, operação e modo, sem nomes de arquivos ou consultas. O comando forget-profile também remove essas contagens. O saldo de fontes menos pedidos e respostas é uma referência local, sujeita a recapturas. A fatura e a conversa inteira ficam fora do cálculo.
+
+## Cofre
+
+O cofre guarda notas, pessoas, conversas e decisões em `~/.rtkx/vault-PERFIL`, um arquivo Markdown por nota. Abra essa pasta no Obsidian se quiser. Na aba Cofre do painel você lê, busca, edita e importa conversas (exportação .txt do WhatsApp sem mídia ou linhas `Nome: mensagem`, até 2 MiB). Os participantes viram páginas de pessoa ligadas à conversa.
+
+~~~jsonl
+{"op":"vault","query":"prazo combinado com a Ana"}
+{"op":"vault","title":"Lançamento","start":40,"end":60}
+{"op":"vault","note":{"title":"Motor do jogo","type":"decisao","text":"Usar Godot 4.","files":["project.godot"]}}
+{"op":"vault","note":{"title":"Motor do jogo","text":"Confirmado em maio.","append":true}}
+~~~
+
+A busca é literal, sem acentos e com tolerância a sufixos. Não entende sinônimos. O cofre é um por perfil e vale para todos os projetos. O texto fica no computador, mas os trechos que a IA consulta entram na conversa com ela. Guarde conversas de outras pessoas com o consentimento delas. A detecção de senhas é parcial. As consultas ao cofre contam como gasto e não somam economia no painel.
 
 ## Leitura adaptativa
 

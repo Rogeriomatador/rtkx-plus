@@ -1,6 +1,10 @@
-# RTKX Plus 0.7.0-beta.5
+# RTKX Plus 0.7.0-beta.6
 
 Prévia experimental para testes locais. A versão estável continua na 0.6.0.
+
+### Cofre
+
+- Notas, pessoas, conversas e decisões que você vê no painel e a IA consulta por trechos. Veja o [guia](GUIDE.md#cofre).
 
 ### Godot e Studio
 
@@ -35,7 +39,7 @@ npm pack --ignore-scripts
 Para testar o arquivo de distribuição em uma pasta vazia, copie o pacote para ela e execute
 
 ~~~sh
-npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.5.tgz
+npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.6.tgz
 node node_modules/rtkx-plus-local/rtkx.cjs --version
 ~~~
 

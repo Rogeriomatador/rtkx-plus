@@ -68,15 +68,19 @@ test('notes persist across dashboard restarts and reject foreign origins and sta
     return url
   }
   const url=await open('alpha')
-  const content={revision:0,notes:[{title:'Example',body:'[[Other]] #test'}]}
-  const save=(data,origin=new URL(url).origin)=>fetch(url+'vault',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(data)})
-  assert.equal((await save(content,'https://example.com')).status,404)
-  assert.equal((await save({...content,notes:[{},{}]})).status,400)
-  assert.equal((await save(content)).status,200)
-  assert.equal((await save(content)).status,409)
+  const note={title:'Example',type:'nota',body:'[[Other]] #test'}
+  const save=(data,origin=new URL(url).origin)=>fetch(url+'note',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(data)})
+  assert.equal((await save(note,'https://example.com')).status,404)
+  assert.equal((await save({})).status,400)
+  assert.equal((await save(note)).status,200)
+  assert.equal((await save(note)).status,409)
   const read=async name=>(await fetch(await open(name)+'vault')).json()
-  assert.deepEqual(await read('alpha'),{...content,revision:1})
-  assert.deepEqual(await read('beta'),{revision:0,notes:[]})
+  const [saved]=(await read('alpha')).notes
+  assert.deepEqual([saved.title,saved.type,saved.body],[note.title,note.type,note.body])
+  assert.deepEqual((await read('beta')).notes,[])
+  assert.equal((await save({...note,body:'x',previous:'Example',rev:'stale'})).status,409)
+  assert.equal((await save({...note,body:'x',previous:'Example',rev:saved.rev})).status,200)
+  assert.equal((await save({remove:true,previous:'Example',rev:saved.rev})).status,409)
   assert.doesNotMatch(await (await fetch(url+'usage')).text(),/Example|Other/)
 })
 test('context follows links without duplicates, handles incoming references and respects token limits',()=>{

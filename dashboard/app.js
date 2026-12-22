@@ -17,16 +17,18 @@ function say(text){
   toast=setTimeout(()=>$('notice').hidden=true,4000)
 }
 function tab(id){
+  $('cofre').hidden=id!=='notes'
   if(id!=='galaxy')tour(false)
   $('report').hidden=id!=='usage'
   $('config').hidden=true
-  if(id!=='usage'){mode=id;view.mode(id)}
-  for(const name of ['usage','network','galaxy'])$(name).classList.toggle('active',name===id)
+  if(id==='notes')reader.draw()
+  if(id!=='usage'&&id!=='notes'){mode=id;view.mode(id)}
+  for(const name of ['usage','notes','network','galaxy'])$(name).classList.toggle('active',name===id)
   $('shapes').hidden=id!=='galaxy'
   $('palette').hidden=id!=='galaxy'||$('shape').value==='galaxy'
   $('label').textContent=mode==='galaxy'?$('shape').selectedOptions[0].textContent.toUpperCase():'GRAFO DE RELAÇÕES'
 }
-for(const id of ['usage','network','galaxy'])$(id).onclick=()=>tab(id)
+for(const id of ['usage','notes','network','galaxy'])$(id).onclick=()=>tab(id)
 $('toggle').onclick=()=>tab(mode==='galaxy'?'network':'galaxy')
 function sidebar(show){
   $('left').hidden=!show
@@ -34,10 +36,10 @@ function sidebar(show){
 }
 $('mobile').onclick=$('explore').onclick=()=>sidebar(!$('left').offsetWidth)
 $('collapse').onclick=()=>sidebar(false)
-$('find').onclick=()=>{sidebar(true);$('query').focus()}
+$('find').onclick=()=>{if(!$('cofre').hidden){$('noteQuery').focus();return}sidebar(true);$('query').focus()}
 $('inspect').onclick=()=>{$('right').hidden=!$('right').hidden}
 $('close').onclick=()=>$('right').hidden=true
-$('settings').onclick=$('tune').onclick=()=>{if(!$('report').hidden)tab(mode);$('config').hidden=!$('config').hidden}
+$('settings').onclick=$('tune').onclick=()=>{if(!$('report').hidden||!$('cofre').hidden)tab(mode);$('config').hidden=!$('config').hidden}
 $('expand').onclick=()=>document.body.classList.toggle('focus')
 document.onkeydown=e=>{
   if(document.querySelector('dialog[open]'))return
@@ -63,7 +65,7 @@ function select(id,open=true){
   if(n.note){
     const pack=btn('Preparar contexto para IA',()=>openPack(n.note))
     pack.className='primary'
-    links.append(pack,btn('Editar nota',()=>edit(n.note)))
+    links.append(btn('Ler no cofre',()=>{tab('notes');reader.show(n.note.title)}),pack,btn('Editar nota',()=>edit(n.note)))
   }
   else if(n.group==='Skills')links.append(btn('Criar nota vinculada',()=>edit(null,'','[['+n.label+']]')))
   for(const incoming of [false,true]){
@@ -85,7 +87,7 @@ function renderGraph(){
 function tree(){
   const q=$('query').value.trim().toLowerCase(),box=$('tree')
   const scroll=box.scrollTop;box.replaceChildren()
-  for(const group of ['Visão geral','Operações','Modos','Skills','Notas','Tags','Pendentes','Chamadas']){
+  for(const group of ['Visão geral','Operações','Modos','Skills','Pessoas','Conversas','Decisões','Notas','Tags','Pendentes','Chamadas']){
     const list=[...nodes.values()].filter(n=>n.group===group&&(!q||(n.label+' '+(n.note?.body||'')).toLowerCase().includes(q)))
     if(!list.length&&group!=='Notas')continue
     const section=document.createElement('details'),title=document.createElement('summary')
@@ -184,12 +186,12 @@ function draw(){
   }
   if(calls>sum('calls'))groups.push(['calls',calls-sum('calls'),'Sem categoria'])
   if($('skills').checked)for(const name of skills)add('skill:'+name,name,'Instalada','Skill encontrada em ~/.claude/skills ou ~/.codex/skills. A instalação não comprova execução nem consumo de tokens.',440,6,null,'Skills',{color:'#c5b4ea'})
-  for(const note of vault.notes)add('note:'+note.title,note.title,'Nota local',note.body,350,6,null,'Notas',{note,color:'#dbd7fb'})
+  for(const note of vault.notes)add('note:'+note.title,note.title,note.updated||'Nota local',note.body.length>600?note.body.slice(0,600)+'…':note.body,350,6,null,KINDS[note.type][0],{note,color:KINDS[note.type][1]})
   const seen=new Set()
   const named=new Map([...nodes.values()].map(n=>[n.label.toLowerCase(),n.id]))
   for(const note of vault.notes){
     const from='note:'+note.title
-    for(const m of note.body.matchAll(/\[\[([^\]\n]+)\]\]|(?:^|\s)#([\p{L}\p{N}_-]+)/gu)){
+    for(const m of note.body.matchAll(/\[\[([^\]\n|]+)(?:\|[^\]\n]*)?\]\]|(?:^|\s)#([\p{L}\p{N}_-]+)/gu)){
       let id=m[2]?'tag:'+m[2]:named.get(m[1].trim().toLowerCase())
       if(m[2]&&!nodes.has(id))add(id,'#'+m[2],'Tag','Notas que usam esta tag.',410,5,null,'Tags')
       if(!id&&m[1]?.trim()&&m[1].trim().length<=80){
@@ -247,7 +249,7 @@ async function get(route){
   return res.json()
 }
 function edit(note,title='',body=''){
-  editing=note;$('title').value=note?.title??title;$('body').value=note?.body??body
+  editing=note;$('title').value=note?.title??title;$('body').value=note?.body??body;$('type').value=note?.type??'nota'
   $('remove').hidden=!note;$('message').textContent='[[Nome]] conecta notas, operações e skills. #tag agrupa notas.'
   $('editor').showModal()
 }
@@ -257,32 +259,55 @@ $('daily').onclick=()=>{
   edit(vault.notes.find(n=>n.title===date),date,'#diário\n')
 }
 $('cancel').onclick=()=>$('editor').close()
+const reader=vaultView({box:$('cofre'),notes:()=>vault.notes,edit,open:n=>{tab('network');select('note:'+n.title)}})
+async function post(route,data){
+  const res=await fetch(route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  const out=await res.json().catch(()=>({}))
+  if(!res.ok)throw Error(out.error||'Não foi possível salvar.')
+  setVault(out.vault)
+  return out.done
+}
+function setVault(next){
+  vault=next
+  $('folder').textContent=vault.folder?'Arquivos em '+vault.folder+(vault.skipped?' · '+vault.skipped+' ignorados (título repetido ou grande demais)':''):'Sessão temporária: o cofre some ao desconectar.'
+  draw()
+  if(!$('cofre').hidden)reader.draw()
+}
 async function saveNote(remove){
-  const title=$('title').value.trim()
-  const notes=vault.notes.filter(n=>n!==editing)
-  if(!remove){
-    if(!title||notes.some(n=>n.title.toLowerCase()===title.toLowerCase())){
-      $('message').textContent='Escolha um título único.';return
-    }
-    if(editing&&title!==editing.title){
-      for(let i=0;i<notes.length;i++)notes[i]={...notes[i],body:notes[i].body.replace(/\[\[([^\]\n]+)\]\]/g,(raw,key)=>key.trim().toLowerCase()===editing.title.toLowerCase()?'[['+title+']]':raw)}
-    }
-    notes.push({title,body:$('body').value})
-  }
+  const inVault=!$('cofre').hidden
   try{
-    const res=await fetch('vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:vault.revision,notes})})
-    if(!res.ok)throw Error(res.status===409?'Alteração em outra aba. Copie seu texto e recarregue.':'Não foi possível salvar. Confira o limite de 300 notas e 512 KiB.')
-    vault=await res.json();$('editor').close();draw()
-    if(!remove){tab(mode);select('note:'+title)}
+    const done=await post('note',{...(editing?{previous:editing.title,rev:editing.rev}:{}),...(remove?{remove}:{title:$('title').value,type:$('type').value,body:$('body').value})})
+    $('editor').close()
+    if(!remove){if(inVault)reader.show(done.title);else{tab(mode);select('note:'+done.title)}}
   }catch(e){$('message').textContent=e.message}
 }
+$('addNote').onclick=()=>edit()
+$('addChat').onclick=()=>{$('chatForm').reset();$('chatMessage').textContent='';$('chat').showModal()}
+$('chatCancel').onclick=()=>$('chat').close()
+$('chatFile').onchange=async()=>{
+  const file=$('chatFile').files[0]
+  if(!file)return
+  if(file.size>2097152){$('chatMessage').textContent='O arquivo excede 2 MiB. Divida a conversa.';return}
+  $('chatText').value=await file.text()
+  if(!$('chatTitle').value)$('chatTitle').value=file.name.replace(/\.txt$/i,'').replace(/[\[\]|]/g,' ').slice(0,80)
+}
+$('chatForm').onsubmit=async e=>{
+  e.preventDefault()
+  try{
+    const done=await post('import',{title:$('chatTitle').value,text:$('chatText').value})
+    $('chat').close();tab('notes');reader.show(done.title)
+    say(fmt(done.messages)+' mensagens de '+done.people.length+' pessoas')
+  }catch(e){$('chatMessage').textContent=e.message}
+}
 $('form').onsubmit=e=>{e.preventDefault();saveNote(false)}
-$('remove').onclick=()=>{if(confirm('Excluir esta nota local?'))saveNote(true)}
+$('remove').onclick=()=>{if(confirm('Mover esta nota para a .lixeira do cofre?'))saveNote(true)}
 async function refresh(){
   if(busy)return
   busy=true
   try{
     const next=await get('usage')
+    // Notes saved by the AI or edited in Obsidian appear without reloading the page.
+    if(await get('revision')!==vault.revision)setVault(await get('vault'))
     if(!initial||Object.keys(initial.totals).some(k=>(next.totals[k]||0)<initial.totals[k])){
       initial=next;opened=new Date().toISOString()
     }
@@ -307,7 +332,7 @@ $('save').onclick=()=>{
   a.download='rtkx-uso.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 async function load(){
-  try{vault=await get('vault')}catch{say('Não foi possível carregar as notas.')}
+  try{setVault(await get('vault'))}catch{say('Não foi possível carregar as notas.')}
   await refresh()
   setInterval(()=>{if(!document.hidden)refresh()},3000)
 }

@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0-beta.5",
+  "version": "0.7.0-beta.6",
   "encoding": "o200k_base",
   "synthetic": true,
   "instructionsBaseline": "a330b30670b2c6a0bbf66bb5d8eda5ba60bda56f",
@@ -227,8 +227,8 @@
       "id": "agents",
       "scope": "beta2-instructions",
       "baselineTokens": 1337,
-      "candidateTokens": 600,
-      "savedTokens": 737
+      "candidateTokens": 645,
+      "savedTokens": 692
     },
     {
       "id": "skill",

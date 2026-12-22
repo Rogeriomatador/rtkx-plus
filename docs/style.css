@@ -62,6 +62,7 @@ main>footer{padding-bottom:38px}
 .bubble b{display:block;font-size:13px;color:var(--accent)}.bubble small{margin-left:10px;font-size:12px}.day{text-align:center;color:var(--muted);font-size:13px;margin:14px 0}
 .wiki{display:inline;padding:0 6px;color:var(--accent);background:#5ff5cd18}
 #demoAsk{display:flex;flex-wrap:wrap;gap:8px}#demoAsk button{border:1px solid var(--rule)}
-#demoAnswer{white-space:pre-wrap;overflow-wrap:anywhere;background:#061422;border:1px solid var(--rule);border-radius:12px;padding:16px;font:14px/1.6 ui-monospace,monospace;min-height:190px;margin:14px 0 0}
+#instalar pre,#demoAnswer{white-space:pre-wrap;overflow-wrap:anywhere;background:#061422;border:1px solid var(--rule);border-radius:12px;padding:16px;font:14px/1.6 ui-monospace,monospace;margin:14px 0 0}
 #cofre #demoCost{color:var(--accent);font-weight:600}
 @media(max-width:780px){#demo{grid-template-columns:1fr}#demoList{grid-template-columns:1fr 1fr}nav{flex-wrap:wrap;justify-content:flex-end}}
+#demoAnswer{min-height:190px}

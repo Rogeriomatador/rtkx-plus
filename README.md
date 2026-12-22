@@ -16,6 +16,19 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 
 ## Instalação
 
+### Prévia 0.7, com o cofre
+
+Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
+
+~~~sh
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.7/rtkx-plus-local-0.7.0-beta.7.tgz
+rtkx install
+~~~
+
+O segundo comando encontra o Claude Code, o Codex e o Cursor, cadastra esta versão e testa a conexão. Feche e abra o cliente e diga **“Conecte ao RTKX Plus”**. A partir daí, ele pode ler os arquivos de texto do projeto aberto em cada sessão, exceto segredos e pastas geradas. Para limitar a uma pasta, use `rtkx install --root PASTA`. `rtkx install --dry-run` só mostra o que faria, e `rtkx uninstall` desfaz o cadastro.
+
+### Versão estável 0.6.0
+
 Com Node.js 24 ou superior, instale o pacote desta versão. No PowerShell, use npm.cmd e rtkx.cmd se necessário.
 
 ~~~sh

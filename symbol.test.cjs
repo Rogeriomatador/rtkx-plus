@@ -61,3 +61,12 @@ test('project lookup needs no file, skips blocked folders and prefers code over 
   assert.match(await find('step'),/lua\/m\.luau rows 2-4/)
   await assert.rejects(find('secretFn'),/no definition found/)
 })
+test('digest does not flag lines that report zero errors and keeps every real one',async()=>{
+  const {digest}=require('./outline.cjs'),names=['Audio','Shop','Chat','World','Cards']
+  const raw=Array.from({length:900},(_,i)=>i===500?'ERROR Bag: key too long (62)':i%50===0?'INFO '+names[i%5]+': finished, 0 errors, no warnings, failures: 0':i===703?'INFO done: 0 errors, but timeout in Shop':'INFO '+names[i%5]+i+'x: chunk ready').join('\n')+'\n'
+  const text=digest(doc(raw,'build.log'))
+  assert.match(text,/flagged=2 at 501,704 /)
+  assert.match(text,/^501 ! ERROR Bag: key too long \(62\)$/m);assert.match(text,/^704 ! INFO done/m)
+  assert.ok(text.split('\n').length<=9)
+  assert.match(digest(doc('errors: 01 found\n'.repeat(3)+'0.5 errors per run\n10 errors\n','a.log')),/flagged at 1,2,3,4,5\n/)
+})

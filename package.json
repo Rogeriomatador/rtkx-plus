@@ -181,7 +181,8 @@
     "session-cost.test.cjs",
     "wasted-calls.test.cjs",
     "economia.test.cjs",
-    "research/session-cost.cjs"
+    "research/session-cost.cjs",
+    "research/task-trial"
   ],
   "license": "Apache-2.0",
   "repository": {

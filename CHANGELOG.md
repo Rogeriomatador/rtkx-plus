@@ -9,6 +9,13 @@
 - **Aviso de versão nova** no `connect`, no máximo uma consulta por dia ao GitHub. Quem usa a estável só é avisado de estáveis. `rtkx update --off`, `RTKX_NO_UPDATE_CHECK=1` ou `CI` desligam.
 - **`rtkx update`** confere o SHA-256 e instala. `--check` só mostra. `--to VERSÃO` volta a uma versão anterior.
 
+### Corrigido
+- O Digest não marca mais linhas como `0 errors` ou `failures: 0`. Se a mesma linha tiver outro sinal de problema, ela continua marcada.
+- Com diagnósticos no log, o Digest acrescenta só 6 linhas comuns. No log do teste, a resposta caiu de 2.338 para 880 tokens. As linhas omitidas continuam disponíveis por `offset` e `recall`.
+
+### Medições
+- [Tarefas completas com e sem o RTKX](research/task-trial/README.md), com um modelo real. Ganha ao ler código pelo nome, perdia em log, onde agora empata com `grep`, e não ajuda a listar usos.
+
 ### Mudou
 - O outline ignora chaves dentro de textos, comentários, templates e regex. Em 8.056 definições únicas de JavaScript e TypeScript, 6 terminaram na linha errada em relação ao parser oficial e 11 não foram encontradas. Em 4.031 de Python, nenhuma. Tipos genéricos longos em TypeScript são o ponto fraco conhecido.
 - O texto **RTKX Plus ativado** aparece uma vez, ao conectar, e não em toda resposta. `--indicator always` restaura o anterior.

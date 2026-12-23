@@ -124,6 +124,8 @@ function render(d,items,ends,limit,offset){
   return [head,...page.map(it=>' '.repeat(Math.min(it.depth,6))+it.row+'-'+it.end+(it.guess?'~':'')+' '+clip(it.text))].join('\n')
 }
 const flag=/\b(?:error|errors|err!|fail(?:ed|ure|s)?|exception|traceback|panic|fatal|assert(?:ion)?|warn(?:ing)?|denied|refused|cannot|unable|undefined|not found|timeout|timed out|segfault|exit code [1-9])\b|[✖✗×❌]|^\s*at\s+\S+\s*\(/i
+// `0 errors` and `no warnings` report success. The rest of the line can still flag it.
+const clean=s=>s.replace(/\b(?:0|no|zero|sem|nenhum(?:a)?)\s+(?:errors?|warnings?|failures?|failed|failing|erros?|avisos?|falhas?)\b|\b(?:errors?|warnings?|failures?|failed|erros?|avisos?|falhas?)\s*[:=]\s*0(?![\d.])/gi,'')
 const template=s=>s.replace(/\x1b\[[0-9;]*[A-Za-z]/g,'').replace(/\b[0-9a-f]{7,}\b/gi,'#').replace(/\d+(?:[.,:]\d+)*/g,'#').replace(/\s+/g,' ').trim()
 // Collapse repeated and near-identical lines (logs, test output, traces). Flagged lines are never dropped.
 function digest(d,a={}) {
@@ -136,13 +138,14 @@ function digest(d,a={}) {
     const s=row.replace(/\r?\n$/,'')
     if(!s.trim()){blank++;return}
     const plain=s.replace(/\x1b\[[0-9;]*m/g,'')
-    if(flag.test(plain)||/^\s*at\s+\S+|\b(?:erros?|avisos?|falhas?|exceção|critical|warns?|stack trace|trace|fatal|crash|severe|\w*(?:Error|Exception))\b/i.test(plain)){
+    const alert=clean(plain)
+    if(flag.test(alert)||/^\s*at\s+\S+|\b(?:erros?|avisos?|falhas?|exceção|critical|warns?|stack trace|trace|fatal|crash|severe|\w*(?:Error|Exception))\b/i.test(alert)){
       groups.push({start:i+1,end:i+1,count:1,text:s,flag:true})
       return
     }
     const key=template(s), last=groups.at(-1)
     if(last&&last.key===key&&last.end===i){last.end=i+1;last.count++;return}
-    groups.push({key,start:i+1,end:i+1,count:1,text:s.trim(),flag:flag.test(s),again:first.get(key)})
+    groups.push({key,start:i+1,end:i+1,count:1,text:s.trim(),flag:flag.test(clean(s)),again:first.get(key)})
     if(!first.has(key))first.set(key,i+1)
   })
   const flagged=groups.filter(g=>g.flag)
@@ -150,8 +153,9 @@ function digest(d,a={}) {
   let omitted=0
   if(groups.length>offset+limit){
     // Keep every flagged group, then the opening and closing groups for context.
-    const keep=new Set(flagged)
-    for(let k=0;keep.size<limit&&k<groups.length;k++){keep.add(groups[k]);if(keep.size<limit)keep.add(groups[groups.length-1-k])}
+    // With diagnostics present, a few ordinary rows are enough to show where the log starts and ends.
+    const keep=new Set(flagged),cap=flagged.length?Math.min(limit,flagged.length+6):limit
+    for(let k=0;keep.size<cap&&k<groups.length;k++){keep.add(groups[k]);if(keep.size<cap)keep.add(groups[groups.length-1-k])}
     chosen=groups.filter(g=>keep.has(g))
     omitted=groups.length-chosen.length
   }

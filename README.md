@@ -36,6 +36,12 @@ Peça uma função pelo nome, leia cenas como registros e siga sinais, scripts e
 
 Uma chamada procura no projeto e devolve o código exato, sem precisar do arquivo. Em 9 definições deste repositório, pedidos e respostas somaram **3.404 tokens**, contra 4.009 de grep seguido da leitura do trecho exato (**15% a menos**) e 5.855 de outline seguido de recall. O teste informa o arquivo nos três casos e não mede respostas do modelo nem a fatura. [Dados](docs/data/symbol.json) · `node scripts/symbol-bench.cjs`
 
+## Em tarefas completas
+
+Com um modelo real resolvendo 4 tarefas curtas, o RTKX gastou **42% menos** ao ler funções pelo nome e **37% menos** ao corrigir um erro, mas **mais que o dobro** ao achar a causa em um log e ao listar usos de um módulo. Na soma, gastou 12% a mais. Depois da correção que essa medição motivou, o log empatou com o `grep`. São só 2 execuções por lado, todas com resposta correta. [Números, limites e o que foi corrigido](research/task-trial/README.md)
+
+**Na prática:** use o RTKX para ler código pelo nome. Para achar uma palavra ou listar usos, `grep` costuma bastar.
+
 ## Quanto economiza
 
 Nas **23 tarefas sintéticas** do `rtkx token-bench` (o200k_base, nesta versão), a leitura direta custaria **21.805 tokens** e o RTKX Plus usou **4.675**: **78,6% a menos** (17.130 tokens).

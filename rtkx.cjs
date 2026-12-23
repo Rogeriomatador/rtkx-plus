@@ -10,6 +10,8 @@ const bytes = Buffer.byteLength
 const digest = data => crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
 const help = `rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--root DIR]  register this version and check it
 rtkx uninstall [CLIENT]...     remove the registration; notes stay
+rtkx update [--check | --to VERSION | --on | --off]  install a newer release, or turn the daily check on/off
+rtkx symbol DIR|FILE NAME [NAME ...]  exact definitions by name in one call
 rtkx read FILE [BYTES]         full up to 6 KiB, otherwise 1400-byte preview
 rtkx find FILE TEXT [BYTES]    literal, case insensitive, +/-2 lines
 rtkx map FILE|DIR...           compact outline, 600 bytes per file plus path
@@ -56,13 +58,13 @@ rtkx dashboard [PROFILE]             local usage graph (default local)
 rtkx savings [PROFILE] [DAYS] [--budget N] [--json]  usage and optional advisory token budget
 rtkx token-bench [--brief]             local synthetic cases, never submits
 rtkx outline FILE [LIMIT]       symbols with row ranges, any language
-rtkx auto FILE [SYMBOL]        compact records, code outline, log digest or Luau definition
+rtkx auto FILE [SYMBOL]        compact records, code outline, log digest or a definition by name
 rtkx digest FILE [LIMIT]        logs and test output: repeats collapsed, errors kept
 rtkx graph FILE [TEXT] | rtkx trace FILE NAME | rtkx imports FILE
 rtkx measure FILE graph|trace [TEXT] | rtkx measure FILE group|select FIELD,...
 rtkx setup claude|codex [--root DIR] [--file FILE] [--studio EXE|auto] [--memory PROFILE]
 rtkx mcp | config | connect [--root DIR] [--file FILE] [--studio EXE|auto] [--tools compact]
-  [--memory PROFILE] [--meter o200k_base] [--experimental next-context]  stdio, client JSON, or real smoke test
+  [--memory PROFILE] [--meter o200k_base] [--indicator always|connect] [--experimental next-context]  stdio, client JSON, or real smoke test
 Use native commands for diagnostics and tests.`
 function check(ok, message=help) { if (!ok) throw Error(message) }
 // A usage mistake prints the lines of that command only, not the whole help (about 2 KB each time).
@@ -323,6 +325,7 @@ function run([cmd,file,arg,opt,...extra]) {
     for(let i=0;i<args.length;i+=2) {
       if(args[i]==='--memory' && /^[a-zA-Z0-9_-]{1,48}$/.test(args[i+1]))continue
       if(args[i]==='--tools' && args[i+1]==='compact')continue
+      if(args[i]==='--indicator'&&['always','connect'].includes(args[i+1]))continue
       if(args[i]==='--experimental'&&args[i+1]==='next-context')continue
       if(args[i]==='--meter' && args[i+1]==='o200k_base')continue
       if(args[i]==='--studio' && args[i+1]==='auto')continue
@@ -391,6 +394,12 @@ function run([cmd,file,arg,opt,...extra]) {
   throw Error(help)
 }
 module.exports={run,preview,digest,usage,errorText}
+async function symbol([target,...names]){
+  check(target&&names.length)
+  const {Context}=require('./context.cjs'),ctx=new Context(),s=require('./symbol.cjs')
+  if(isDir(target))return s.inProject(require('./workspace.cjs').workspace(target),names,(raw,rel)=>ctx.put(raw,rel))
+  return s.inFile(ctx.put(decode(load(target)),target),names)
+}
 async function inspect([cmd,file,arg,opt,...extra]){
   const view=cmd==='measure'?arg:cmd
   const term=cmd==='measure'?opt:arg
@@ -451,6 +460,10 @@ if(require.main===module && ['auto','records','graph','trace','imports','measure
   catch(e){console.error(e.message);process.exitCode=1}
 } else if(require.main===module && ['install','uninstall'].includes(process.argv[2])) {
   require('./install.cjs').command(process.argv.slice(3),process.argv[2]==='uninstall').catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='update') {
+  require('./update.cjs').command(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='symbol') {
+  symbol(process.argv.slice(3)).then(s=>console.log(s)).catch(e=>{console.error(errorText(e,'symbol'));process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='setup') {
   try {require('./setup.cjs').setup(process.argv.slice(3))}
   catch(e){console.error(e.message);process.exitCode=1}

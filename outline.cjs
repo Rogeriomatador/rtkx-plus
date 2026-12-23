@@ -63,11 +63,22 @@ async function outline(d,a={}) {
   if(d.type!=='lines')throw Error('Outline reads text snapshots. Use select or group on records.')
   const {limit=80,offset=0}=a
   if(!Number.isInteger(limit)||limit<1||limit>400||!Number.isInteger(offset)||offset<0)throw Error('Invalid outline page')
+  const {items,ends}=await symbols(d)
+  return render(d,items,ends,limit,offset)
+}
+// `on(name,function(){` opens a block inside its arguments: a call, not a definition.
+function call(s) {
+  if(!/\{\s*$/.test(s)||/^\s*(?:[\w@]+\s+)*(?:function|class|def|func|fn|fun|const|let|var|type|interface)\b|^[^(]*=/.test(s))return false
+  let depth=0
+  for(const c of s){if(c==='(')depth++;else if(c===')')depth--}
+  return depth>0
+}
+async function symbols(d) {
   const godot=require('./godot.cjs')
   if(godot.isGodot(d)){
     let found
     try{found=godot.outlineItems(d)}catch{} // malformed text keeps the generic outline
-    if(found)return render(d,found,' ends=scan',limit,offset)
+    if(found)return {items:found,ends:' ends=scan'}
   }
   const lines=d.rows.map(strip)
   let exact=null
@@ -77,12 +88,15 @@ async function outline(d,a={}) {
       if(!warnings.length)exact=new Map(edges.filter(e=>e[2]==='defines').map(e=>[e[0],e[4]]))
     }catch{}
   }
+  const {family,mask,statementEnd,indentEnd}=require('./syntax.cjs')
+  const lang=family(d.label),masked=lang?mask(lines.join('\n'),lang):null
   const items=[]
   lines.forEach((s,i)=>{
     const t=s.trim()
-    if(!symbolic(t))return
-    const heading=/^#{1,6}\s/.test(t)
-    let end=exact?.get(i+1)??blockEnd(lines,i,heading)
+    // A name inside a string, template or comment is not a definition.
+    if(!symbolic(t)||(masked&&(!symbolic(masked[i].trim())||call(masked[i]))))return
+    const heading=!masked&&/^#{1,6}\s/.test(t)
+    let end=exact?.get(i+1)??(!masked?blockEnd(lines,i,heading):lang==='py'?indentEnd(masked,lines,i):statementEnd(masked,i))
     items.push({row:i+1,indent:heading?t.match(/^#+/)[0].length-1:width(s),text:t,end,exact:exact?.has(i+1)??false})
   })
   // Fallback end: up to the next symbol at the same or lower indentation.
@@ -100,7 +114,7 @@ async function outline(d,a={}) {
     it.depth=stack.length
     stack.push(it)
   }
-  return render(d,items,exact?' ends=syntax':' ends=heuristic(~)',limit,offset)
+  return {items,masked,lines,lang,ends:exact?' ends=syntax':' ends=heuristic(~)'}
 }
 function render(d,items,ends,limit,offset){
   const page=items.slice(offset,offset+limit)
@@ -158,4 +172,4 @@ function digest(d,a={}) {
     return d.id+' digest: no repetition, original '+d.rows.length+' rows'+(flagged.length?' flagged at '+flagged.slice(0,12).map(g=>g.start).join(','):'')+'\n'+d.raw
   return out
 }
-module.exports={outline,digest,symbolic}
+module.exports={outline,digest,symbolic,symbols,render}

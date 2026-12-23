@@ -1,5 +1,21 @@
 # Changelog
 
+## Não publicado · Definição em uma chamada e aviso de versão
+
+### Novo
+- **Definição pelo nome em uma chamada, em qualquer linguagem do outline.** `capture` com `view:"auto"` e `query:"nome"` devolve o código exato. `file` é opcional com `--root`: o servidor procura no projeto. `query` aceita até 8 nomes e `Classe.metodo`. No terminal: `rtkx symbol PASTA nome`. Antes isso só existia para Luau e Godot, com o arquivo informado.
+- Várias definições curtas voltam juntas. As longas viram uma lista com arquivo e linhas. Funções vêm antes de variáveis locais, e o código antes dos testes. As demais ocorrências aparecem em `Also`.
+- Definições acima de 16 KiB devolvem o mapa interno em vez do texto.
+- **Aviso de versão nova** no `connect`, no máximo uma consulta por dia ao GitHub. Quem usa a estável só é avisado de estáveis. `rtkx update --off`, `RTKX_NO_UPDATE_CHECK=1` ou `CI` desligam.
+- **`rtkx update`** confere o SHA-256 e instala. `--check` só mostra. `--to VERSÃO` volta a uma versão anterior.
+
+### Mudou
+- O outline ignora chaves dentro de textos, comentários, templates e regex. Em 8.056 definições únicas de JavaScript e TypeScript, 6 terminaram na linha errada em relação ao parser oficial e 11 não foram encontradas. Em 4.031 de Python, nenhuma. Tipos genéricos longos em TypeScript são o ponto fraco conhecido.
+- O texto **RTKX Plus ativado** aparece uma vez, ao conectar, e não em toda resposta. `--indicator always` restaura o anterior.
+- O link do painel só é mostrado a pedido.
+- As instruções para a IA cresceram 86 tokens no total (AGENTS, skill e prompt de conexão), por causa da busca pelo nome e do aviso de versão. A definição da ferramenta caiu de 333 para 331.
+- Nomes curtos em Luau também encontram `Modulo.nome`.
+
 ## 0.7.0-beta.7 · Funciona em outros computadores
 
 - **`rtkx install`** encontra Claude Code, Codex e Cursor, troca o cadastro antigo pelo desta versão, instala a skill e testa a conexão. Não precisa dos programas `claude` ou `codex` no terminal. Guarda uma cópia do cadastro anterior e não altera arquivos que não consegue interpretar. `--dry-run` só mostra. `rtkx uninstall` remove o cadastro e mantém as notas.

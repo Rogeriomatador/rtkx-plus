@@ -94,7 +94,7 @@ No MCP, a mesma opção funciona com `capture`, `studio` e `search`.
 {"op":"search","id":"ID","view":"auto","fields":["materials","evaluated.faces"]}
 ~~~
 
-O modo auto seleciona Digest em .log, texto em arquivos curtos e outline em código. A consulta nominal em Luau exige uma definição sintática única. Em caso de ambiguidade ou erro de análise, confira graph e o texto original. Com --memory, a tabela local guarda até 512 intervalos de linhas e chaves HMAC da fonte, nome e conteúdo. A validade é de 30 dias. Uma alteração no conteúdo invalida o intervalo. O ganho do cache é evitar nova análise sintática. Não elimina a leitura da fonte. Use forget-profile para limpar os dados.
+O modo auto seleciona Digest em .log, texto em arquivos curtos e outline em código. Com `query`, devolve a definição com esse nome em qualquer linguagem do outline. Sem `file` e com `--root`, procura no projeto. Aceita até 8 nomes e `Classe.metodo`. Se houver várias, as curtas voltam juntas e as longas viram uma lista com as linhas. `~` indica fim estimado. Não há parser completo: confira o trecho antes de editar. Com --memory, a tabela local guarda até 512 intervalos de linhas e chaves HMAC da fonte, nome e conteúdo. A validade é de 30 dias. Uma alteração no conteúdo invalida o intervalo. O ganho do cache é evitar nova análise sintática. Não elimina a leitura da fonte. Use forget-profile para limpar os dados.
 
 Em relatórios e árvores, campos explícitos acionam group. Sem campos, recebemos records ou columns, o que custar menos entre os candidatos. Com --meter o200k_base o servidor compara tokens para candidatos de até 64 KiB. Sem medidor usa bytes. Cada página tem até 1.000 registros. Use next como offset até acabar e confira warning e header. Cada posição começa em 1 dentro da página. Some offset para recall. Para o texto exato use recall com format raw. A verificação preserva os valores JSON e a ordem dos registros, não a formatação textual.
 
@@ -109,7 +109,7 @@ Encontre um objeto no Blender, leia uma função no Studio ou consulte vários t
 Instale Node.js 24 ou superior. No Windows, se necessário use npm.cmd e rtkx.cmd.
 
 ~~~sh
-npm install -g https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.6.0/rtkx-plus-local-0.6.0.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.7/rtkx-plus-local-0.7.0-beta.7.tgz
 rtkx connect
 rtkx guide "roblox ui celular"
 ~~~

@@ -6,7 +6,7 @@
 
 ### [Ver o vídeo de conexão](https://github.com/Rogeriomatador/rtkx-plus/releases/latest/download/rtkx-connected.mp4) · [Testes no Windows e Linux](https://github.com/Rogeriomatador/rtkx-plus/actions/workflows/check.yml?query=branch%3Artkx%2Ftoken-adaptation-v07)
 
-Com esta versão instalada, peça **Conecte ao RTKX Plus** no chat do seu computador. Com `video: true`, o MCP devolve o vídeo e um link **Abrir painel 3D** exclusivo da conexão. O player depende do cliente. Se o chat bloquear o botão, abra o endereço retornado em `dashboard` no mesmo computador. Mantenha o MCP ligado e evite compartilhar o endereço. Para abrir pelo terminal, use `rtkx dashboard local` com o nome do seu perfil.
+Com esta versão instalada, peça **Conecte ao RTKX Plus** no chat do seu computador. Com `video: true`, o MCP devolve o vídeo e o endereço do painel 3D. A IA mostra o endereço quando você pedir. O player depende do cliente. Se o chat bloquear o botão, abra o endereço retornado em `dashboard` no mesmo computador. Mantenha o MCP ligado e evite compartilhar o endereço. Para abrir pelo terminal, use `rtkx dashboard local` com o nome do seu perfil.
 
 Com `--memory PERFIL`, o painel usa as notas e medições desse perfil. Sem memória, notas e totais duram apenas durante a sessão, sem histórico diário. Use `--meter o200k_base` para medir tokens.
 
@@ -14,7 +14,7 @@ Os testes de [conexão compacta](dashboard.test.cjs) e [cartão MCP Apps](v05.te
 
 **[Meu consumo](GUIDE.md#painel-pessoal)** · Rode `node rtkx.cjs dashboard local` no checkout para visualizar o grafo do perfil no navegador.
 
-[**Baixar a beta.5 com suporte a Godot**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.7) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+[**Baixar a beta.7**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.7) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
 
 A instalação estável abaixo continua na 0.6.0. As seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
@@ -28,14 +28,22 @@ Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e um
 
 Peça uma função pelo nome, leia cenas como registros e siga sinais, scripts e autoloads. Em um projeto real com 28 scripts, o mapa usou **6.592 tokens** contra **34.971** dos arquivos inteiros (**81% a menos**), e buscar uma função custou em média 196 tokens contra 1.854 para reler o arquivo. As 5 cenas desse projeto são pequenas e **não tiveram economia** (1.619 contra 1.560). Em uma cena sintética com 81 nós, foram 1.619 contra 2.797 (42% a menos). [Como usar](GUIDE.md#godot-4)
 
+## Ler uma função pelo nome
+
+~~~json
+{"op":"capture","view":"auto","query":"NomeDaFuncao"}
+~~~
+
+Uma chamada procura no projeto e devolve o código exato, sem precisar do arquivo. Em 9 definições deste repositório, pedidos e respostas somaram **3.404 tokens**, contra 4.009 de grep seguido da leitura do trecho exato (**15% a menos**) e 5.855 de outline seguido de recall. O teste informa o arquivo nos três casos e não mede respostas do modelo nem a fatura. [Dados](docs/data/symbol.json) · `node scripts/symbol-bench.cjs`
+
 ## Quanto economiza
 
-Nas **23 tarefas sintéticas** do `rtkx token-bench` (o200k_base, nesta versão), a leitura direta custaria **21.805 tokens** e o RTKX Plus usou **4.546**: **79,2% a menos** (17.259 tokens).
+Nas **23 tarefas sintéticas** do `rtkx token-bench` (o200k_base, nesta versão), a leitura direta custaria **21.805 tokens** e o RTKX Plus usou **4.675**: **78,6% a menos** (17.130 tokens).
 
 | Resultado | Casos | Exemplo |
 |---|---|---|
-| Economiza | 15 | log de jobs em JSONL: 5.400 → 77 · lista numerada: 2.351 → 44 · instruções para a IA: 1.337 → 600 · skill rtkx: 1.111 → 358 |
-| Empata | 5 | arquivo curto, texto irregular, busca vazia, lista de ferramentas |
+| Economiza | 16 | log de jobs em JSONL: 5.400 → 77 · lista numerada: 2.351 → 44 · instruções para a IA: 1.337 → 681 · skill rtkx: 1.111 → 394 |
+| Empata | 4 | arquivo curto, texto irregular, busca vazia |
 | **Custa mais** | 3 | um único registro: 6 → 30 · um único intervalo: 35 → 61 · revalidar trecho já lido: 307 → 318 |
 
 Por isso a skill manda ler direto arquivos com menos de 6 KiB ou um único intervalo curto. Para reproduzir: `rtkx token-bench`. Dados: [adaptive07.json](docs/data/adaptive07.json) · [Método e limites](RESULTS.md).
@@ -60,6 +68,19 @@ rtkx install
 ~~~
 
 O segundo comando encontra o Claude Code, o Codex e o Cursor, cadastra esta versão e testa a conexão. Feche e abra o cliente e diga **“Conecte ao RTKX Plus”**. A partir daí, ele pode ler os arquivos de texto do projeto aberto em cada sessão, exceto segredos e pastas geradas. Para limitar a uma pasta, use `rtkx install --root PASTA`. `rtkx install --dry-run` só mostra o que faria, e `rtkx uninstall` desfaz o cadastro.
+
+### Atualizar
+
+Ao conectar, o RTKX consulta a lista de versões no GitHub no máximo uma vez por dia. Se houver uma mais nova, a IA avisa. Nada é instalado sozinho e nenhum dado do projeto é enviado, mas o GitHub recebe o IP, como em qualquer acesso.
+
+| Comando | O que faz |
+|---|---|
+| `rtkx update --check` | Mostra se há versão nova |
+| `rtkx update` | Baixa, confere o SHA-256 e instala |
+| `rtkx update --to 0.7.0-beta.7` | Instala uma versão específica, útil para voltar |
+| `rtkx update --off` | Desliga a consulta diária. `--on` religa |
+
+A beta.7 e as anteriores não têm esse aviso. Quem as usa precisa reinstalar uma vez pelo comando acima. O SHA-256 vem da mesma release: detecta download corrompido, mas não substitui uma assinatura.
 
 A versão estável continua na [0.6.0](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.6.0), sem o cofre e sem `rtkx install`.
 

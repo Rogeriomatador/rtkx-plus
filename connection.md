@@ -1,6 +1,6 @@
 # Conecte ao RTKX Plus
 
-Chame connect {"video":true,"usage":true} ou rtkx com "op":"connect" e os mesmos parâmetros. Informe versão, escopo, uso e Studio separadamente. Após conexão, mostre o vídeo uma vez e [Abrir painel 3D](URL) com a URL retornada em dashboard. Preserve erros e privacidade. Antes de editar, releia as linhas exatas.
+Chame connect {"video":true,"usage":true} ou rtkx com "op":"connect" e os mesmos parâmetros. Informe versão, escopo, uso e Studio separadamente. Após conexão, mostre o vídeo uma vez e chatIndicator.markdown uma vez. Mostre a URL de dashboard só a pedido. Se vier update, avise e só atualize se a pessoa pedir. Preserve erros e privacidade. Antes de editar, releia as linhas exatas.
 
 ## Prompt de vídeo para um gerador compatível
 

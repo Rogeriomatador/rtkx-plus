@@ -58,7 +58,10 @@ test('exact Luau lookup persists only positions and invalidates on edits, scope 
     assert.equal(fresh.relations,undefined)
     assert.equal(m.span(doc(raw,'b.luau'),opts.query),undefined)
     assert.equal(m.span(doc('\n'+raw,'a.luau'),opts.query),undefined)
-    await assert.rejects(auto(doc(raw+raw,'a.luau'),opts,m),/ambiguous/)
+    // Two short definitions come back together, each with its rows. Neither is chosen silently.
+    const both=await auto(doc(raw+raw,'a.luau'),opts,m)
+    assert.match(both,/ rows 1-3\r?\n/);assert.match(both,/^secretSymbol rows 4-6$/m)
+    assert.equal(m.span(doc(raw+raw,'a.luau'),opts.query),undefined)
     m.clear()
     assert.equal(m.span(fresh,opts.query),undefined)
   }finally{m.close()}

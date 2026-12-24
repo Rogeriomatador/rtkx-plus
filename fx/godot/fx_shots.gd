@@ -35,7 +35,7 @@ func _run() -> void:
 		var player: Node3D = load(folder.path_join("fx_player.gd")).create(folder)
 		view.add_child(player)
 		player.only = shot.get("only", [])
-		player.aim(Vector3(fx.path.cast[0], fx.path.cast[1], fx.path.cast[2]), Vector3(fx.path.hit[0], fx.path.hit[1], fx.path.hit[2]), 1.0)
+		player.aim(Vector3.ZERO if fx.has("body") else Vector3(fx.path.cast[0], fx.path.cast[1], fx.path.cast[2]), Vector3(fx.path.hit[0], fx.path.hit[1], fx.path.hit[2]), 1.0)
 		player.seek(shot.time)
 		for i in 3:
 			await process_frame

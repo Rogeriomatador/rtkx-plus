@@ -14,10 +14,15 @@
 - **`rtkx fx plan "raio azul"`** mostra o que decidir antes de desenhar e dá peças, cores, tempos e erros comuns de nove elementos.
 - **Scripts da habilidade prontos:** tempo de espera, alcance e dano na hora do impacto. Uma parede protege quem está atrás dela. No Roblox, o servidor confere cada pedido. Gerar de novo não substitui os seus ajustes.
 - **`rtkx fx shots --frames 12`** mostra o movimento inteiro em uma imagem, com o tempo e a fase em cada quadro. A câmera se ajusta ao efeito.
+- **O corpo inteiro do personagem se move.** A IA escreve poses próprias para cada pedido, e o RTKX resolve joelhos, cotovelos, pés plantados, quadril antes da mão e o tranco dos golpes. Roda em R15, R6 e esqueletos humanos na Godot. No Roblox, não é preciso enviar animação.
+- **O efeito acompanha o corpo:** sai da mão real, percorre braços e pernas e chega ao alvo. Raios trocam de desenho enquanto queimam.
+- **Exemplos não são modelos prontos:** se a receita ainda tiver os movimentos, os tempos ou os desenhos de um exemplo, a ferramenta avisa.
+- `rtkx fx shots --video` grava `film.mp4`. `--close` mostra só o personagem.
+- O brilho dos raios usa menos triângulos: o exemplo do raio arremessado caiu de 76.098 para 21.378, com imagem quase igual.
 - Efeitos de um lugar só, como raio e explosão, aparecem no alvo. Os que têm caminho, como o feixe, saem da mão.
 - Posição e rotação aceitam tempos, `drag` freia o que foi atirado e `stretch` leva o feixe até o alvo real.
-- Seis exemplos prontos (raio, explosão, gelo, feixe, orbe e corte): `rtkx fx new` lista. Skill opcional: `rtkx skill --fx`.
-- Testado com Blender 5.3 e Godot 4.7.2 no Windows. Os scripts do Roblox passaram só pela verificação de sintaxe: **não testados no Studio**.
+- Oito exemplos (raio, explosão, gelo, feixe, orbe, corte e dois com o corpo: raio arremessado e salto com golpe de fogo): `rtkx fx new` lista. Skill opcional: `rtkx skill --fx`.
+- Testado com Blender 5.3, Godot 4.7.2 e Roblox Studio no Windows. No Studio: efeito, corpo em R15 e R6, golpe e dano, com um jogador e malhas refeitas a partir do FBX. **Não testado:** o importador do Studio, vários jogadores, celular, Linux e macOS.
 - `rtkx guide` ganhou 17 fichas de Roblox, Godot, Blender e pesquisa. A busca aceita palavras sem acento e sinônimos, e não mistura fichas de outro motor.
 
 ### Cofre

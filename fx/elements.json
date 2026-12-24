@@ -11,9 +11,9 @@
     "words": "lightning raio raios trovao thunder bolt eletrico eletricidade electric electricity relampago storm tempestade",
     "example": "lightning-strike",
     "palette": {"white": "#ffffff", "cyan": "#ffe97a", "sky": "#f7a81e", "blue": "#c9780f", "deep": "#8a4a08", "glow": "#b8741a", "pale": "#fff6c4"},
-    "pieces": "bolt with points (copies a drawn bolt) and edge, rot [0, 0, -90] falls from the sky; thin bolt with forks (branches, scraps), burst (contact), ring, disc and cracks on the floor, dust, rock with gravity, puff with merge and rim",
+    "pieces": "bolt with points (copies a drawn bolt) and edge, or with versions and every (redrawn while it burns), to between hand and target or along the body, rot [0, 0, -90] falls from the sky; thin bolt with forks (branches, scraps), burst (contact), ring, disc and cracks on the floor, dust, rock with gravity, puff with merge and rim",
     "phases": "warning: thin bolt or ring 0.2 to 0.4 s. strike: whole bolt in 0.03 to 0.06 s. Flicker: 2 or 3 bolts with other seeds for 0.05 s each, step alpha. end: broken arcs, a little smoke",
-    "avoid": "a slow wipe; one seed for the whole strike; soft fades instead of cuts"
+    "avoid": "a slow wipe; one seed or one drawing for the whole strike; a straight or even zigzag; soft fades instead of cuts"
   },
   "ice": {
     "words": "ice gelo frost cristal cristais crystal crystals snow neve frio congelar freeze",

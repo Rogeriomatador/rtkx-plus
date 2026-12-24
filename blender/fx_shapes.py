@@ -628,17 +628,18 @@ def bolt(pal, forks=3, bends=9, width=.05, jag=.09, glow=.45, edge=0., start=1.,
         half = mid * w[:, None] / 2
         return np.stack([c - half, c + half], 1) + [0, 0, z]
     if glow:
-        for c, w, u in lines:
-            # The light follows a rounded copy of the line, so it has no corners.
+        for i, (c, w, u) in enumerate(lines):
+            # The light follows a rounded copy of the line, so it has no corners. It is soft: few triangles are enough.
             k = np.linspace(0, 1, 28)
             at = np.linspace(0, 1, len(c))
             q = np.stack([np.interp(k, at, c[:, i]) for i in range(3)], -1)
             for _ in range(5 + int(w.max() * 260)):  # A wide line needs a straighter light, or it folds.
                 q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
-            side = np.linspace(-1, 1, 9)
-            reach = (np.interp(k, at, w) * 1.2 + width * 1.7 * taper(k, .12, .12, .5))[:, None] * side
-            m.grid(q[:, None] + normals(q)[:, None] * reach[..., None] + [0, 0, -.01],
-                   np.stack([paint(pal, 'glow', glow * (1 - abs(x)) ** 1.8) for x in side])[None], np.interp(k, at, u)[:, None])
+            side = np.array([-1, -.55, -.22, 0, .22, .55, 1] if i == 0 else [-1, -.45, 0, .45, 1])
+            few = np.unique(np.linspace(0, 27, 15 if i == 0 else 7).round().astype(int))
+            reach = ((np.interp(k, at, w) * 1.2 + width * 1.7 * taper(k, .12, .12, .5))[:, None] * side)[few]
+            m.grid(q[few][:, None] + normals(q)[few][:, None] * reach[..., None] + [0, 0, -.01],
+                   np.stack([paint(pal, 'glow', glow * (1 - abs(x)) ** 1.8) for x in side])[None], np.interp(k[few], at, u)[:, None])
     for i, (name, k) in enumerate(((('deep', 1 + edge),) if edge else ()) + (('sky', 1.), ('cyan', .7), ('white', .42))):
         for c, w, u in lines:
             m.cells(joined(c, w * k, name, i * .004, u), paint(pal, name), np.stack([u, u], 1))

@@ -38,14 +38,45 @@ def mesh(name, v, f, c, u):
 
 
 def chunks(piece, data):
-    """A piece that is drawn on along U becomes several parts where the engine has no shader."""
+    """The parts of a piece in Roblox, which has no shader: (tag, u0, u1, faces, soft, layer).
+
+    Roblox draws the triangles of a transparent mesh in its own order, so blue could cover white. The opaque
+    triangles go apart from the soft glow: they are drawn first, with depth. A puff is often half transparent and
+    keeps its flat tones only as one mesh for each tone.
+    """
     v, f, c, u = data
     n = piece.get('cuts', 1)
-    if n == 1:
-        return [('', 0., 1., f)]
-    mid = u[f].mean(1)
-    k = np.minimum((mid * n).astype(int), n - 1)
-    return [('_%d' % (i + 1), i / n, (i + 1) / n, f[k == i]) for i in range(n) if (k == i).any()]
+    k = np.minimum((u[f].mean(1) * n).astype(int), n - 1)
+    full = (c[f][:, :, 3] > .995).all(1)
+    out = []
+    for i in range(n):
+        tag, here = '_%d' % (i + 1) if n > 1 else '', k == i
+        a, b = f[here & full], f[here & ~full]
+        if piece['solid'] or not len(a) or not len(b):
+            a, b = f[here], f[:0]
+        soft = not piece['solid'] and not full[here].any()
+        if piece['shape'] == 'puff' and not soft and len(a):
+            tones, first, of = np.unique(np.round(c[a][:, 0, :3] * 255), axis=0, return_index=True, return_inverse=True)
+            rank = np.minimum(np.argsort(np.argsort(first)), 4)[of.ravel()]
+            for r in range(rank.max() + 1):
+                out.append((tag + ('_tone%d' % r if r else ''), i / n, (i + 1) / n, a[rank == r], False, r))
+        elif len(a):
+            out.append((tag, i / n, (i + 1) / n, a, soft, 0))
+        if len(b):
+            out.append((tag + '_glow', i / n, (i + 1) / n, b, True, 0))
+    return out
+
+
+def corners(data, part, whole):
+    """Tiny triangles at the ends of the box of the whole piece, so all its tones have the same center."""
+    v, _, c, u = data
+    box = v[np.unique(whole)]
+    low, high = box.min(0), box.max(0)
+    side = np.maximum(high - low, .002) * 1e-3
+    new = np.concatenate([low + side * [[0, 0, 0], [1, 0, 0], [0, 1, 1]], high - side * [[0, 0, 0], [1, 0, 0], [0, 1, 1]]])
+    n, paint = len(v), c[part[0, 0]]
+    return (np.concatenate([v, new]), np.concatenate([part, [[n, n + 1, n + 2], [n + 3, n + 4, n + 5]]]),
+            np.concatenate([c, np.tile(paint, (6, 1))]), np.concatenate([u, np.zeros(6)]))
 
 
 def material(name, solid, add):
@@ -156,8 +187,11 @@ def fit(fx, built, shots):
     eye, view = clock.camera(first, math.radians(24))
     look = np.array(first['look'], float)
     for shot in shots:
+        for part in shot.get('doll', []):
+            p = (np.array(part[1]) - look) @ view[:3, :2]
+            low, high = np.minimum(low, p - .09), np.maximum(high, p + .09)
         for a in fx['actors']:
-            if 'only' in shot and a['piece'] not in shot['only'] or fx['pieces'][a['piece']]['add'] and len(fx['pieces']) > 1 and 'only' not in shot:
+            if shot['fit'] == 'body' or 'only' in shot and a['piece'] not in shot['only'] or fx['pieces'][a['piece']]['add'] and len(fx['pieces']) > 1 and 'only' not in shot:
                 continue
             state = clock.pose(fx, a, shot['time'], eye)
             if state is None or state['alpha'] < .12:
@@ -197,6 +231,94 @@ def write(text, view, eye, shot):
     return ob
 
 
+def doll_mesh(kind):
+    """One part of the preview figure, from its joint down. Height of the figure = 1."""
+    def tube(rows, n=14):  # Rows: y, half width x, half width z, centre x.
+        v, f = [], []
+        for y, a, b, x in rows:
+            for i in range(n):
+                t = i / n * math.tau
+                v.append([x + a * math.cos(t), y, b * math.sin(t)])
+        for r in range(len(rows) - 1):
+            for i in range(n):
+                p, q = r * n + i, r * n + (i + 1) % n
+                f += [[p, q, p + n], [q, q + n, p + n]]
+        for r in (0, len(rows) - 1):
+            v.append([rows[r][3], rows[r][0], 0])
+            f += [[len(v) - 1, r * n + i, r * n + (i + 1) % n] for i in range(n)]
+        return v, f
+
+    def limb(long, a, b, bulge=1.12):
+        return tube([(a * .9 * math.cos(t), a * math.sin(t) + 1e-4, a * math.sin(t) + 1e-4, 0) for t in np.linspace(0, math.pi / 2, 5)[:-1]] +
+                    [(-long * u, a + (b - a) * u + a * (bulge - 1) * math.sin(u * math.pi), a + (b - a) * u + a * (bulge - 1) * math.sin(u * math.pi), 0) for u in np.linspace(0, 1, 7)] +
+                    [(-long - b * .9 * math.sin(t), b * math.cos(t) + 1e-4, b * math.cos(t) + 1e-4, 0) for t in np.linspace(0, math.pi / 2, 5)[1:]])
+    if kind == 'hips':
+        return tube([(.085, .052, .07, 0), (.05, .058, .078, 0), (0, .064, .09, 0), (-.035, .062, .088, 0), (-.065, .04, .055, 0)])
+    if kind == 'chest':
+        return tube([(-.01, .05, .068, 0), (.05, .056, .078, .004), (.11, .066, .1, .008), (.165, .066, .118, .004), (.195, .05, .105, 0), (.212, .03, .045, 0), (.24, .024, .024, .004)])
+    if kind == 'head':
+        return tube([(.09 + .083 * math.sin(t), (.066 if t > 0 else .058) * math.cos(t) + 1e-4, .056 * math.cos(t) + 1e-4, .012 + .008 * math.sin(-t)) for t in np.linspace(-math.pi / 2, math.pi / 2, 12)])
+    if kind == 'foot':
+        return tube([(.03, .02, .02, -.005), (.012, .036, .025, .012), (-.012, .058, .03, .03), (-.034, .074, .034, .04), (-.045, .074, .034, .04)])
+    return limb(*{'upper': (.165, .034, .026), 'lower': (.132, .027, .019), 'hand': (.05, .022, .017), 'thigh': (.237, .05, .035), 'shin': (.225, .036, .022)}[kind])
+
+
+def doll_material(fx):
+    """Three flat tones and an edge in the color of the effect."""
+    m = bpy.data.materials.new('doll')
+    m.use_backface_culling = False
+    t = m.node_tree
+    t.nodes.clear()
+    new, link = t.nodes.new, t.links.new
+    shape, dot, ramp, light, out = new('ShaderNodeNewGeometry'), new('ShaderNodeVectorMath'), new('ShaderNodeValToRGB'), new('ShaderNodeEmission'), new('ShaderNodeOutputMaterial')
+    dot.operation = 'DOT_PRODUCT'
+    dot.inputs[1].default_value = (.35, -.6, .72)
+    link(shape.outputs['Normal'], dot.inputs[0])
+    link(dot.outputs['Value'], ramp.inputs[0])
+    bar = ramp.color_ramp
+    bar.interpolation = 'EASE'
+    dark, light_tone = np.array([.075, .085, .125]), np.array([.36, .4, .52])
+    for i, (place_, k) in enumerate([(0., 0.), (.3, .3), (.78, 1.)]):
+        e = bar.elements[i] if i < 2 else bar.elements.new(place_)
+        e.position, e.color = place_, (*shapes.linear(dark + (light_tone - dark) * k), 1)
+    rim, mix = new('ShaderNodeLayerWeight'), new('ShaderNodeMix')
+    rim.inputs[0].default_value = .22
+    mix.data_type = 'RGBA'
+    link(rim.outputs['Facing'], mix.inputs[0])
+    link(ramp.outputs[0], mix.inputs[6])
+    mix.inputs[7].default_value = (*shapes.linear(shapes.rgb(fx['palette']['sky'])), 1)
+    link(mix.outputs[2], light.inputs[0])
+    link(light.outputs[0], out.inputs['Surface'])
+    return m
+
+
+def doll(fx, shot, cache):
+    made = []
+    for name, at, (x, y, z, w) in shot['doll']:
+        kind = name.rstrip('RL')
+        if kind not in cache:
+            v, f = doll_mesh(kind)
+            me = bpy.data.meshes.new('doll_' + kind)
+            me.from_pydata((np.array(v) @ AXES.T).tolist(), [], f)
+            import bmesh
+            b = bmesh.new()
+            b.from_mesh(me)
+            bmesh.ops.recalc_face_normals(b, faces=b.faces)
+            b.to_mesh(me)
+            b.free()
+            me.shade_smooth()
+            cache.setdefault('material', doll_material(fx))
+            me.materials.append(cache['material'])
+            cache[kind] = me
+        m = np.eye(4)
+        m[:3, :3] = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+        m[:3, 3] = at
+        ob = bpy.data.objects.new(name, cache[kind])
+        place(ob, m)
+        made.append(ob)
+    return made
+
+
 def floor(fx, x):
     m = shapes.Mesh()
     base = shapes.paint(fx['palette'], 'floor')
@@ -220,6 +342,7 @@ def main():
         fx = json.load(f)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     built, report = {}, {}
+    sliced = {}  # The parts of each piece for Roblox.
     for name, p in fx['pieces'].items():
         try:
             data = shapes.make(p['shape'], {**fx['palette'], **p.get('palette', {})}, p['params'])
@@ -228,11 +351,16 @@ def main():
         if p.get('mirror'):  # Roblox has no negative sizes, so the mirrored piece is a model of its own.
             data = (data[0] * [-1 if q in p['mirror'] else 1 for q in 'xyz'], data[1][:, ::-1] if len(p['mirror']) % 2 else data[1], *data[2:])
         built[name] = data
-        parts = []
-        for tag, u0, u1, f in chunks(p, data):
-            box = data[0][np.unique(f)]
+        parts, sliced[name] = [], []
+        pieces = chunks(p, data)
+        for tag, u0, u1, f, soft, layer in pieces:
+            whole = [q[3] for q in pieces if q[1] == u0 and not q[4]]
+            own = corners(data, f, np.concatenate(whole)) if not soft and len(whole) > 1 else (data[0], f, data[2], data[3])
+            sliced[name].append((name + tag, own))
+            f = own[1]
+            box = own[0][np.unique(f)]
             low, high = box.min(0), box.max(0)
-            parts.append({'name': name + tag, 'u0': round(u0, 4), 'u1': round(u1, 4), 'triangles': len(f),
+            parts.append({'name': name + tag, 'u0': round(u0, 4), 'u1': round(u1, 4), 'triangles': len(f), **({'soft': True} if soft else {}), **({'layer': layer} if layer else {}),
                           'center': [round(float(x), 5) for x in (low + high) / 2], 'size': [round(float(x), 5) for x in np.maximum(high - low, .002)]})
         report[name] = parts
         if max(x['triangles'] for x in parts) > 20000:
@@ -242,10 +370,8 @@ def main():
     def export(kind):
         obs = []
         for name, data in built.items():
-            v, f, c, u = data
-            for (tag, _, _, part), info in zip(chunks(fx['pieces'][name], data) if kind == 'fbx' else [('', 0, 1, f)], report[name]):
-                title = name + tag
-                ob = bpy.data.objects.new(title, mesh(title, v, part, c, u))
+            for title, own in sliced[name] if kind == 'fbx' else [(name, data)]:
+                ob = bpy.data.objects.new(title, mesh(title, *own))
                 scene.collection.objects.link(ob)
                 obs.append(ob)
         file = os.path.join(out, 'pieces.' + kind)
@@ -269,8 +395,8 @@ def main():
             meshes[name] = mesh(name + '_view', *data)
             p = fx['pieces'][name]
             meshes[name].materials.append(material(name, p['solid'], p['add']))
-        plain = material('floor', True, False)
-        if any(q.get('fit') == 'all' for q in fx['shots']):
+        plain, figure = material('floor', True, False), {}
+        if any(q.get('fit') in ('all', 'body') for q in fx['shots']):
             fit(fx, built, fx['shots'])
         for shot in fx['shots']:
             if shot.get('fit') == 'own':
@@ -279,7 +405,9 @@ def main():
             aspect = shot['size'][0] / shot['size'][1]
             eye, view = clock.camera(shot, math.radians(24))
             place(cam, view, True)
-            made = []
+            made = doll(fx, shot, figure) if 'doll' in shot and 'only' not in shot else []
+            for ob in made:
+                s.collection.objects.link(ob)
             for a in fx['actors']:
                 if 'only' in shot and a['piece'] not in shot['only']:
                     continue

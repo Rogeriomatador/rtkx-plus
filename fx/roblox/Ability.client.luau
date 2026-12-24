@@ -16,6 +16,8 @@ local Fx = ReplicatedStorage:WaitForChild("Fx")
 local remote = Fx:WaitForChild("__NAME__Cast") :: RemoteEvent
 local FxPlayer = require(Fx:WaitForChild("FxPlayer")) :: any
 local effect = require(Fx:WaitForChild("__NAME__")) :: any
+--[[BODY]]local FxBody = require(Fx:WaitForChild("FxBody")) :: any
+--[[BODY]]local HOLD = true -- the character stands still while it casts. false: it may walk, and the legs keep walking
 task.spawn(FxPlayer.preload, effect)
 
 local function aim(): Vector3?
@@ -74,15 +76,20 @@ ContextActionService:BindAction("__NAME__", function(_, state: Enum.UserInputSta
 	return Enum.ContextActionResult.Pass
 end, true, KEY, PAD) -- true adds a button on touch screens.
 
-remote.OnClientEvent:Connect(function(from: Vector3, to: Vector3, startedAt: number)
+remote.OnClientEvent:Connect(function(character: Model?, from: Vector3, to: Vector3, startedAt: number)
+--[[BODY]]	local body = character and FxBody.play(effect, character, { to = to, startedAt = startedAt, hold = HOLD })
 	FxPlayer.play(effect, {
+--[[BODY]]		point = body and body.point,
 		from = from,
 		to = to,
 		height = 5,
 		startedAt = startedAt,
-		onCue = function(name: string, power: number)
+		onCue = function(name: string, power: number, place: Vector3)
 			-- Play the sound of each cue here: __CUES__.
 			local camera = Workspace.CurrentCamera
+			if power > 0 then
+				FxPlayer.flash(effect, place, power)
+			end
 			if power > 0 and camera and (camera.CFrame.Position - to).Magnitude < 120 then
 				task.spawn(shake, power)
 			end

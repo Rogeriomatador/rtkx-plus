@@ -14,7 +14,7 @@ Os testes de [conexão compacta](dashboard.test.cjs) e [cartão MCP Apps](v05.te
 
 **[Meu consumo](GUIDE.md#painel-pessoal)** · Rode `node rtkx.cjs dashboard local` no checkout para visualizar o grafo do perfil no navegador.
 
-[**Baixar a beta.9**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.9) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+[**Baixar a beta.10**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.10) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
 
 A instalação estável abaixo continua na 0.6.0. As seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
@@ -34,9 +34,13 @@ Mande a imagem de uma habilidade, ou só a ideia, e a IA planeja as fases, cria 
 
 ![Raio, explosão, gelo e feixe, cada um no aviso, no impacto e no fim](docs/habilidades.jpg)
 
-Os quatro efeitos acima são exemplos incluídos, vistos no Blender. Comece por um deles: `rtkx fx new MeuRaio raio.json lightning-strike`. São 31 formas prontas, com tempos, cores e movimento editáveis em um arquivo de texto.
+Os quatro efeitos acima são exemplos incluídos, vistos no Blender. Comece por um deles: `rtkx fx new MeuRaio raio.json lightning-strike`. São 53 formas prontas, com tempos, cores e movimento editáveis em um arquivo de texto.
 
-O resultado chega perto, mas não fica idêntico a um desenho. Os seis exemplos foram abertos na Godot 4.7.2 e saíram quase iguais ao Blender. No Roblox, só a sintaxe foi conferida: **ainda não testado no Studio**. [Como usar](GUIDE.md#criar-habilidades)
+![Corte do Eclipse: o lugar muda, o relógio se monta, o silêncio, o golpe e a volta](docs/cena.jpg)
+
+Golpes finais podem ter **cutscene**: câmera, quadros de impacto, título e um lugar próprio. Só quem usa a habilidade vê, e a mesma tecla pula. Exemplo: `rtkx fx new MeuGolpe golpe.json eclipse-cut`.
+
+O resultado chega perto, mas não fica idêntico a um desenho. Testado no Windows com a Godot 4.7.2 e no Roblox Studio, em um lugar de teste com um jogador e malhas refeitas a partir do FBX. **Ainda não testado:** o importador de FBX do Studio, vários jogadores e celular. [Como usar](GUIDE.md#criar-habilidades)
 
 ## Ler uma função pelo nome
 
@@ -79,7 +83,7 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.9/rtkx-plus-local-0.7.0-beta.9.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.10/rtkx-plus-local-0.7.0-beta.10.tgz
 rtkx install
 ~~~
 

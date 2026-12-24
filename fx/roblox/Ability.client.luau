@@ -19,6 +19,7 @@ local effect = require(Fx:WaitForChild("__NAME__")) :: any
 --[[BODY]]local FxBody = require(Fx:WaitForChild("FxBody")) :: any
 --[[BODY]]local HOLD = true -- the character stands still while it casts. false: it may walk, and the legs keep walking
 task.spawn(FxPlayer.preload, effect)
+--[[SCENE]]local skip: (() -> ())? = nil -- Ends the camera and the screen effects. The same key does it.
 
 local function aim(): Vector3?
 	local character = player.Character
@@ -68,6 +69,11 @@ end
 
 ContextActionService:BindAction("__NAME__", function(_, state: Enum.UserInputState): Enum.ContextActionResult?
 	if state == Enum.UserInputState.Begin then
+--[[SCENE]]		if skip then
+--[[SCENE]]			skip()
+--[[SCENE]]			skip = nil
+--[[SCENE]]			return Enum.ContextActionResult.Pass
+--[[SCENE]]		end
 		local target = aim()
 		if target then
 			remote:FireServer(target)
@@ -78,7 +84,15 @@ end, true, KEY, PAD) -- true adds a button on touch screens.
 
 remote.OnClientEvent:Connect(function(character: Model?, from: Vector3, to: Vector3, startedAt: number)
 --[[BODY]]	local body = character and FxBody.play(effect, character, { to = to, startedAt = startedAt, hold = HOLD })
+--[[SCENE]]	local mine = character ~= nil and character == player.Character
+--[[SCENE]]	local _, ends =
 	FxPlayer.play(effect, {
+--[[SCENE]]		scene = mine, -- Only the person who casts sees the scene.
+--[[SCENE]]		onDone = function()
+--[[SCENE]]			if mine then
+--[[SCENE]]				skip = nil
+--[[SCENE]]			end
+--[[SCENE]]		end,
 --[[BODY]]		point = body and body.point,
 		from = from,
 		to = to,
@@ -95,4 +109,7 @@ remote.OnClientEvent:Connect(function(character: Model?, from: Vector3, to: Vect
 			end
 		end,
 	})
+--[[SCENE]]	if mine then
+--[[SCENE]]		skip = ends
+--[[SCENE]]	end
 end)

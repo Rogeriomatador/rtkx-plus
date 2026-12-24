@@ -1,4 +1,4 @@
-# RTKX Plus 0.7.0-beta.9
+# RTKX Plus 0.7.0-beta.10
 
 ## Godot 4
 
@@ -42,9 +42,12 @@ Para comparar com a imagem, acrescente a um `shot` da receita a caixa do painel,
 - `plan` mostra o que decidir antes de desenhar (silhueta, camadas, cores, fases) e, para fogo, raio, gelo, vento, água, trevas, luz, terra e energia, as peças, os tempos e os erros comuns. Entende português e inglês.
 - `look` mede paleta, áreas claras e recortes. `shots` com `--ref` cria `compare.png`, com a referência em cima e o resultado embaixo. Com `--frames`, cria `film.png` com o movimento inteiro, o tempo e a fase em cada quadro. `--span 0.5,1` mostra só esse trecho.
 - As notas de `layout`, `tones` e `color` vão de 0 a 1 e só apontam onde olhar. Uma nota maior com aparência pior é pior.
-- `new` sem nome lista os exemplos. `rtkx fx` mostra os campos da receita, e `rtkx fx shapes --out PASTA` desenha as 31 formas, com o nome em cada uma. `rtkx fx shapes bolt --out PASTA` desenha a mesma forma com as opções de número e de sim ou não mudadas.
+- `new` sem nome lista os exemplos. `rtkx fx` mostra os campos da receita, e `rtkx fx shapes --out PASTA` desenha as 53 formas, com o nome em cada uma. `rtkx fx shapes bolt --out PASTA` desenha a mesma forma com as opções de número e de sim ou não mudadas.
 - **Corpo inteiro:** em `body.poses`, a receita diz onde quadril, tronco, mãos e pés estão em alguns momentos. O RTKX resolve joelhos e cotovelos, faz o quadril sair antes da mão, mantém os pés plantados e avisa se a mão não alcança, se um pé escorrega ou se parte do corpo fica parada. `jolts` é o tranco que o corpo sente. `--close` mostra só o personagem.
 - **Efeito preso ao corpo:** um ator pode ficar em `handR`, `chest`, `footL` e outras partes, ou ir de uma a outra com `to`. `versions` cria desenhos diferentes da mesma peça e `every` troca entre eles, para o raio nunca parecer parado.
+- **Cena:** `camera` e `screen` fazem a cutscene de um golpe final: planos, cortes, lugar escuro, quadros de impacto, linhas, clarão, faixas e título. `shots --video` mostra a cena como ela fica. Só quem usa a habilidade a vê, e a mesma tecla pula. Veja `rtkx fx new MeuGolpe golpe.json eclipse-cut`.
+- **Brilho e rastro:** `flow` faz a luz correr pela peça. `trail` desenha o rastro do movimento real da mão ou da lâmina. `hold` prende uma espada à mão.
+- **Roblox:** o brilho que corre precisa de **Allow Mesh / Image APIs** em Experience Settings > Security, e as malhas precisam ser do dono do jogo. Sem isso, a peça aparece com o brilho parado.
 - **Nada pronto de fábrica:** os exemplos ensinam o formato. Se a receita ainda tiver os movimentos, os tempos ou os desenhos de um exemplo, os comandos avisam. Peça o exemplo pelo nome se for isso que você quer.
 - Exemplos: `thunder-throw` e `meteor-slam` com o corpo, `lightning-strike`, `fire-burst`, `ice-spikes`, `void-beam`, `azure-orb` e `slash`.
 - `pos`, `rot`, `scale`, `alpha`, `tint`, `wipe` e `erase` aceitam tempos, como `[[0, [0,0,0]], [0.3, [1,0,0], "out"]]`. `vel` com `drag` sai rápido e freia. `stretch: true` faz um feixe alcançar o alvo real.
@@ -148,7 +151,7 @@ Encontre um objeto no Blender, leia uma função no Studio ou consulte vários t
 Instale Node.js 24 ou superior. No Windows, se necessário use npm.cmd e rtkx.cmd.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.9/rtkx-plus-local-0.7.0-beta.9.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.10/rtkx-plus-local-0.7.0-beta.10.tgz
 rtkx connect
 rtkx guide "roblox ui celular"
 ~~~

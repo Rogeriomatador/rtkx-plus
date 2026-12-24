@@ -11,37 +11,41 @@
 --       point = body.point,                          -- with a body: see FxBody. from is then the place of the feet
 --       onDone = function(ended) end,                -- always once. ended is false when stopped or replaced:
 --                                                    -- a looping effect must play again only when it is true
+--       scene = character == player.Character,       -- camera and screen effects: only for the person who casts
 --   })
+-- play returns two functions: stop, and skip, which ends the scene and lets the effect go on.
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
+local AssetService = game:GetService("AssetService")
 
 export type Key = { any }
 export type Actor = {
 	piece: string, at: { number }, anchor: string, to: string?, along: number?, face: string,
 	pos: Vector3, shift: Vector3, rot: Vector3, spin: Vector3, vel: Vector3,
 	gravity: number, land: number?, bias: number, drag: number?, stretch: boolean?, slide: { Key }?, roll: { Key }?,
-	scale: { Key }, alpha: { Key }, tint: { Key }, wipe: { Key }?, erase: { Key }?,
+	scale: { Key }, alpha: { Key }, tint: { Key }, wipe: { Key }?, erase: { Key }?, hold: boolean?,
 }
+export type Flow = { texture: string, tile: { number }, speed: { number }, strength: number, color: Vector3, cut: boolean }
 export type Part = { name: string, u0: number, u1: number, soft: boolean?, layer: number?, center: Vector3, size: Vector3 }
-export type Piece = { solid: boolean, add: boolean, matte: boolean?, parts: { Part } }
+export type Piece = { solid: boolean, add: boolean, matte: boolean?, back: boolean?, flow: Flow?, parts: { Part } }
 export type Effect = {
 	name: string, duration: number, model: Instance?,
 	path: { cast: Vector3, hit: Vector3, time: { number }, arc: number, from: string? },
-	glow: Vector3?, body: any?,
+	glow: Vector3?, body: any?, camera: any?, screen: any?, exact: boolean?, textures: { [string]: string }?,
 	pieces: { [string]: Piece }, actors: { Actor }, cues: { { at: number, name: string, shake: number } },
 }
 export type Options = {
 	from: Vector3, to: Vector3, height: number?, startedAt: number?,
 	point: ((string) -> Vector3?)?,
-	onCue: ((string, number, Vector3) -> ())?, onDone: ((ended: boolean) -> ())?,
+	onCue: ((string, number, Vector3) -> ())?, onDone: ((ended: boolean) -> ())?, scene: boolean?,
 }
 -- The places that anchors use: from the hand to the target, and the parts of the body.
 export type Space = { cast: Vector3, hit: Vector3, held: boolean?, point: ((string) -> Vector3?)? }
 type Running = {
 	effect: Effect, root: CFrame, unit: number, space: Space, start: number, cue: number,
-	live: { [number]: { MeshPart } }, options: Options, stopped: boolean, done: boolean,
+	live: { [number]: { MeshPart } }, options: Options, stopped: boolean, done: boolean, scene: any?,
 }
 
 local FxPlayer = {}
@@ -53,11 +57,128 @@ local MAX_RUNNING = 12 -- Older effects end first. Tune on a phone.
 local MAX_SPARE = 40 -- Hidden parts kept for each mesh.
 local SEE_THROUGH = 0.02 -- Below this, a MeshPart ignores the transparency in its vertices.
 
+local NEON = 1 / 2.1 -- Neon shows about 3.9 * color ^ 2.1. The models carry the opposite, so the colors of the recipe come out, day and night.
+
+local FULL = (1 / 3.9) ^ NEON
+
 local spare: { [Instance]: { MeshPart } } = {}
 local running: { Running } = {}
 local connection: RBXScriptConnection? = nil
 local folder: Folder? = nil
 local warned: { [string]: boolean } = {}
+
+-- Light that runs along a piece: the colors of its vertices change, so it keeps the exact colors and shines in the dark.
+-- The pictures of the light are numbers in the module of the effect. Needs preload, and a game that may edit meshes
+-- (Allow Mesh / Image APIs, in Experience Settings > Security). Without that the piece shows without the running light.
+type Live = { mesh: EditableMesh, part: MeshPart, ids: { number }, u: { number }, v: { number }, color: { Color3 }, alpha: { number }, grid: { number }, last: number }
+local lively: { [Instance]: Live | false } = {}
+local grids: { [string]: { number } } = {}
+local WIDE, HIGH = 128, 64
+local FLOW_STEP = 1 / 30 -- Seconds between two changes. More is lighter.
+
+local function gridOf(data: string): { number }
+	local found = grids[data]
+	if not found then
+		local level = {}
+		for i, code in { string.byte("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", 1, 64) } do
+			level[code] = (i - 1) / 63
+		end
+		found = table.create(#data)
+		for i = 1, #data do
+			found[i] = level[data:byte(i)]
+		end
+		grids[data] = found
+	end
+	return found
+end
+
+-- Yields. Makes the copy of a mesh whose colors can change.
+local function enliven(effect: Effect, piece: Piece, source: MeshPart)
+	local flow = piece.flow
+	local data = flow and effect.textures and effect.textures[flow.texture]
+	if not data or lively[source] ~= nil then
+		return
+	end
+	lively[source] = false
+	local ok, problem = pcall(function()
+		-- Corners that look the same may share one color. Here each needs its own, so the mesh is made again.
+		local old = AssetService:CreateEditableMeshAsync(source.MeshContent, { FixedSize = true })
+		local open = AssetService:CreateEditableMesh()
+		local made: { [string]: { number } } = {}
+		for _, face in old:GetFaces() do
+			local corners, uvs, colors = old:GetFaceVertices(face), old:GetFaceUVs(face), old:GetFaceColors(face)
+			local v, u, c = {}, {}, {}
+			for k = 1, 3 do
+				local key = `{corners[k]} {uvs[k]} {colors[k]}`
+				local corner = made[key]
+				if not corner then
+					corner = {
+						open:AddVertex(old:GetPosition(corners[k])),
+						open:AddUV(old:GetUV(uvs[k]) or Vector2.zero),
+						open:AddColor(old:GetColor(colors[k]) or Color3.new(1, 1, 1), old:GetColorAlpha(colors[k]) or 1),
+					}
+					made[key] = corner
+				end
+				v[k], u[k], c[k] = corner[1], corner[2], corner[3]
+			end
+			local new = open:AddTriangle(v[1], v[2], v[3])
+			open:SetFaceUVs(new, u)
+			open:SetFaceColors(new, c)
+		end
+		old:Destroy()
+		local mesh = AssetService:CreateEditableMeshAsync(Content.fromObject(open), { FixedSize = true })
+		open:Destroy()
+		local live = { mesh = mesh, ids = {}, u = {}, v = {}, color = {}, alpha = {}, grid = gridOf(data), last = -1 } :: any
+		local seen: { [number]: boolean } = {}
+		for _, face in mesh:GetFaces() do
+			local uvs = mesh:GetFaceUVs(face)
+			for k, id in mesh:GetFaceColors(face) do
+				if not seen[id] then
+					seen[id] = true
+					local uv = mesh:GetUV(uvs[k]) or Vector2.zero
+					table.insert(live.ids, id)
+					table.insert(live.u, uv.X)
+					table.insert(live.v, 1 - uv.Y)
+					table.insert(live.color, mesh:GetColor(id) or Color3.new(1, 1, 1))
+					table.insert(live.alpha, mesh:GetColorAlpha(id) or 1)
+				end
+			end
+		end
+		live.part = AssetService:CreateMeshPartAsync(Content.fromObject(mesh))
+		lively[source] = live
+	end)
+	if not ok and not warned.flow then
+		warned.flow = true
+		warn(`[FxPlayer] No running light, this game may not edit meshes: {problem}`)
+	end
+end
+
+local function runLight(live: Live, flow: Flow, age: number)
+	local now = os.clock()
+	if now - live.last < FLOW_STEP and now >= live.last then
+		return
+	end
+	live.last = now
+	local mesh, grid, us, vs = live.mesh, live.grid, live.u, live.v
+	local a, b, x, y = flow.tile[1], flow.tile[2], flow.speed[1] * age, flow.speed[2] * age
+	local to = Color3.new(flow.color.X ^ NEON * FULL, flow.color.Y ^ NEON * FULL, flow.color.Z ^ NEON * FULL)
+	for i, id in live.ids do
+		local u, v = (us[i] * a - x) * WIDE, (1 - (vs[i] * b - y)) * HIGH - 0.5
+		local x0, y0 = math.floor(u), math.floor(v)
+		local fx, fy = u - x0, v - y0
+		local x1 = (x0 + 1) % WIDE + 1
+		x0 = x0 % WIDE + 1
+		-- Cut pictures have soft sides and must not meet at the edges.
+		local up = (if flow.cut then math.clamp(y0, 0, HIGH - 1) else y0 % HIGH) * WIDE
+		local down = (if flow.cut then math.clamp(y0 + 1, 0, HIGH - 1) else (y0 + 1) % HIGH) * WIDE
+		local g = (grid[up + x0] * (1 - fx) + grid[up + x1] * fx) * (1 - fy) + (grid[down + x0] * (1 - fx) + grid[down + x1] * fx) * fy
+		g = math.min(g * flow.strength, 1)
+		mesh:SetColor(id, live.color[i]:Lerp(to, g))
+		if flow.cut then
+			mesh:SetColorAlpha(id, live.alpha[i] * g)
+		end
+	end
+end
 
 local function container(): Folder
 	local current = folder
@@ -153,6 +274,21 @@ local function facing(kind: string, to: Vector3): CFrame
 	return CFrame.fromMatrix(Vector3.zero, x, y, z)
 end
 
+-- How the part of the body that holds a piece is turned.
+local function turned(keys: { { number } }, t: number): CFrame
+	local i = 2
+	while i < #keys and keys[i][1] < t do
+		i += 1
+	end
+	local a, b = keys[i - 1], keys[math.min(i, #keys)]
+	local k = math.clamp((t - a[1]) / math.max(b[1] - a[1], 1e-4), 0, 1)
+	local q = {}
+	for n = 2, 5 do
+		q[n] = a[n] + (b[n] - a[n]) * k
+	end
+	return CFrame.new(0, 0, 0, q[2], q[3], q[4], q[5])
+end
+
 -- Where an actor is at time t, in the space of the effect (1 = height of the character).
 function FxPlayer.pose(effect: Effect, space: Space, a: Actor, t: number, eye: Vector3): (CFrame, Vector3)
 	local age = t - a.at[1]
@@ -162,7 +298,7 @@ function FxPlayer.pose(effect: Effect, space: Space, a: Actor, t: number, eye: V
 	local place: Vector3 = if a.slide then sample(a.slide, t) else a.pos
 	local p = anchor(effect, space, a.anchor, a.along, math.min(t, a.at[1] + moved)) + place + a.vel * far - Vector3.new(0, 0.5 * a.gravity * moved * moved, 0)
 	local to = eye - p
-	local frame = facing(a.face, to)
+	local frame = if a.hold then turned(effect.body.turns[a.anchor], t) else facing(a.face, to)
 	local scale: Vector3 = sample(a.scale, t)
 	if a.stretch then -- The recipe has one distance; the game has another.
 		local plan = effect.path.hit - effect.path.cast
@@ -198,13 +334,13 @@ function FxPlayer.pose(effect: Effect, space: Space, a: Actor, t: number, eye: V
 	return CFrame.new(p) * frame * CFrame.Angles(math.rad(turn.X), math.rad(turn.Y), math.rad(turn.Z)), scale
 end
 
-local function template(effect: Effect, name: string): MeshPart?
+local function template(effect: Effect, name: string, quiet: boolean?): MeshPart?
 	local model = effect.model
 	local found = if model then model:FindFirstChild(name, true) else nil
 	if found and not found:IsA("MeshPart") then
 		found = found:FindFirstChildWhichIsA("MeshPart", true)
 	end
-	if not found and not warned[effect.name .. name] then
+	if not found and not quiet and not warned[effect.name .. name] then
 		warned[effect.name .. name] = true
 		warn(`[FxPlayer] {effect.name}: mesh "{name}" is missing. Import its FBX file into the "Pieces" folder of the effect.`)
 	end
@@ -223,12 +359,14 @@ local function take(effect: Effect, piece: Piece, info: Part): MeshPart?
 			return part
 		end
 	end
-	local new = source:Clone()
+	local live = lively[source]
+	local new = if live then live.part:Clone() else source:Clone()
 	new.Anchored = true
 	new.CanCollide, new.CanTouch, new.CanQuery = false, false, false
 	new.CastShadow = false
 	new.DoubleSided = true
-	new.Material = if (piece.solid or piece.matte) and not piece.add then Enum.Material.SmoothPlastic else Enum.Material.Neon
+	local lit = (piece.solid or piece.matte) and not piece.add and not effect.exact -- Older models, with plain colors.
+	new.Material = if lit then Enum.Material.SmoothPlastic else Enum.Material.Neon
 	new.Transparency = 1
 	new:SetAttribute("FxSource", info.name)
 	new.Parent = container()
@@ -261,6 +399,9 @@ local function finish(run: Running, ended: boolean)
 		give(run.effect, run.effect.actors[index], parts)
 	end
 	table.clear(run.live)
+	if run.scene then
+		require(script.Parent.FxCinema).close(run.scene)
+	end
 	if run.options.onDone then
 		task.defer(run.options.onDone, ended)
 	end
@@ -295,7 +436,7 @@ local function draw(run: Running, t: number, eye: Vector3)
 		end
 		local frame, scale = FxPlayer.pose(effect, run.space, a, t, eye)
 		local alpha: number, c: Vector3 = sample(a.alpha, t), sample(a.tint, t)
-		local tint = Color3.new(c.X, c.Y, c.Z)
+		local tint = if effect.exact then Color3.new(c.X ^ NEON, c.Y ^ NEON, c.Z ^ NEON) else Color3.new(c.X, c.Y, c.Z)
 		local wipe: number = if a.wipe then sample(a.wipe, t) else 1
 		local erase: number = if a.erase then sample(a.erase, t) else 0
 		for i, part in parts :: { MeshPart } do
@@ -308,6 +449,17 @@ local function draw(run: Running, t: number, eye: Vector3)
 			part.Size = (info.size * scale * unit):Max(Vector3.one * 0.001)
 			part.Color = tint
 			part.Transparency = if info.soft then math.max(1 - shown, SEE_THROUGH) else 1 - shown
+			local flow = piece.flow
+			if flow and not info.soft and shown > SEE_THROUGH then
+				local source = template(effect, info.name)
+				local live = if source then lively[source] else nil
+				if live then
+					runLight(live, flow, t - a.at[1])
+					if flow.cut then
+						part.Transparency = math.max(part.Transparency, SEE_THROUGH)
+					end
+				end
+			end
 			table.insert(moving, part)
 			local offset = info.center * scale
 			local place = frame.Position
@@ -351,6 +503,9 @@ local function step()
 			run.space.cast = point(from) or run.space.cast
 			run.space.held = t >= run.effect.path.time[1]
 		end
+		if run.scene and not require(script.Parent.FxCinema).update(run.scene, t) then
+			run.scene = nil
+		end
 		if camera then
 			draw(run, t, run.root:PointToObjectSpace(camera.CFrame.Position) / run.unit)
 		end
@@ -364,8 +519,8 @@ local function step()
 	end
 end
 
--- Starts an effect and returns a function that stops it.
-function FxPlayer.play(effect: Effect, options: Options): () -> ()
+-- Starts an effect and returns the functions that stop it and that skip its scene.
+function FxPlayer.play(effect: Effect, options: Options): (() -> (), () -> ())
 	local unit = options.height or 5
 	local flat = (options.to - options.from) * Vector3.new(1, 0, 1)
 	local x = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.xAxis
@@ -384,6 +539,11 @@ function FxPlayer.play(effect: Effect, options: Options): () -> ()
 		effect = effect, root = root, unit = unit, space = space,
 		start = options.startedAt or Workspace:GetServerTimeNow(), cue = 1, live = {}, options = options, stopped = false, done = false,
 	}
+	if options.scene and (effect.camera or effect.screen) then
+		run.scene = require(script.Parent.FxCinema).open(effect, sample, root, unit, function(name: string, t: number, plan: boolean?): Vector3
+			return anchor(effect, if plan then { cast = space.cast, hit = space.hit } else space, name, nil, t)
+		end)
+	end
 	if #running >= MAX_RUNNING then
 		finish(table.remove(running, 1) :: Running, false)
 	end
@@ -393,6 +553,11 @@ function FxPlayer.play(effect: Effect, options: Options): () -> ()
 	end
 	return function()
 		run.stopped = true
+	end, function()
+		if run.scene then
+			require(script.Parent.FxCinema).close(run.scene)
+			run.scene = nil
+		end
 	end
 end
 
@@ -416,13 +581,23 @@ end
 -- Loads the meshes before the first cast. Yields.
 function FxPlayer.preload(effect: Effect)
 	local list: { Instance } = {}
+	local missing: { string } = {}
 	for _, piece in effect.pieces do
 		for _, info in piece.parts do
-			local source = template(effect, info.name)
+			local source = template(effect, info.name, true)
 			if source then
+				if piece.flow and not info.soft then
+					enliven(effect, piece, source)
+				end
 				table.insert(list, source)
+			else
+				warned[effect.name .. info.name] = true
+				table.insert(missing, info.name)
 			end
 		end
+	end
+	if #missing > 0 then
+		warn(`[FxPlayer] {effect.name}: {#missing} meshes are missing ({table.concat(missing, ", ", 1, math.min(#missing, 5))}). Import the FBX file into the "Pieces" folder of the effect.`)
 	end
 	ContentProvider:PreloadAsync(list)
 end

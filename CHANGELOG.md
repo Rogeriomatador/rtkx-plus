@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0-beta.10 · Cenas, modelos e brilho que corre
+
+### Criar habilidades
+- **Cutscene na receita.** `camera` faz planos com movimento, corte, zoom, inclinação e tremor. `screen` escurece o lugar, muda as cores, faz quadros de impacto em dois tons, linhas de velocidade, clarão, faixas e título. Roda no Blender, na Godot e no Roblox.
+- Só quem usa a habilidade vê a cena. A mesma tecla pula. Quem pede menos movimento fica com a câmera do jogo. Câmera, luz e interface voltam no fim.
+- **22 formas novas:** céu e chão de um lugar próprio, engrenagem, relógio, lótus, asa, galáxia, buraco negro, aurora, cúpula, espada, ampulheta, portal, planeta, eclipse, brilho, raízes, ruína, rastro do golpe e três livres (`lathe`, `plate`, `sweep`) para montar outros objetos. Agora são 53.
+- **Brilho que corre pelas peças** com `flow`, em seis desenhos de luz.
+- **Rastro feito do movimento real** da mão ou da lâmina, e peças que giram com a mão (`hold`).
+- `rtkx fx plan` traz o ritmo de um golpe final: preparo, silêncio, impacto e volta. `check` avisa sobre câmera dentro do corpo ou do chão, cortes curtos demais e clarões seguidos.
+- Exemplo novo `eclipse-cut`: 8,6 s, 7 planos de câmera, 55.793 triângulos.
+- **Cores certas no Roblox:** o material Neon mudava os tons. Agora saem próximas das do Blender.
+- O script do Roblox guarda os movimentos compactados. O exemplo novo caiu de 190 mil para 105 mil letras. O limite do Studio é 199.999, e o RTKX avisa antes de passar.
+
+### Limites
+- No Roblox, o brilho que corre precisa de **Allow Mesh / Image APIs** ligado no jogo. Sem isso, a peça aparece com o brilho parado.
+- Sem som, reflexo real no chão ou sistema de partículas em massa. No Roblox, `dim` não escurece o céu do jogo: use a peça `sky`.
+- **Não testado:** o importador de FBX do Studio, a edição de malhas em um jogo publicado, vários jogadores, celular, Linux e macOS.
+
 ## 0.7.0-beta.9 · Correção do vídeo das habilidades
 
 - `rtkx fx shots --video` falhava na beta.8 com `bpy is not defined`. Agora grava o `film.mp4`, e um teste cobre o comando.

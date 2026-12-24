@@ -29,6 +29,11 @@ func _run() -> void:
 		var away := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 		camera.position = look + away * shot.height / 2.0 / tan(deg_to_rad(12.0))
 		camera.basis = load(folder.path_join("fx_player.gd"))._face("camera", away)  # look_at fails straight from above.
+		if shot.has("lens"):
+			var m: Array = shot.lens.turn
+			camera.fov = shot.lens.fov
+			camera.position = Vector3(shot.lens.eye[0], shot.lens.eye[1], shot.lens.eye[2])
+			camera.basis = Basis(Vector3(m[0][0], m[0][1], m[0][2]), Vector3(m[1][0], m[1][1], m[1][2]), Vector3(m[2][0], m[2][1], m[2][2]))
 		camera.current = true
 		if shot.floor:
 			view.add_child(_floor(Color(fx.palette.floor), look.x))
@@ -37,6 +42,11 @@ func _run() -> void:
 		player.only = shot.get("only", [])
 		player.aim(Vector3.ZERO if fx.has("body") else Vector3(fx.path.cast[0], fx.path.cast[1], fx.path.cast[2]), Vector3(fx.path.hit[0], fx.path.hit[1], fx.path.hit[2]), 1.0)
 		player.seek(shot.time)
+		if shot.get("screen", false):
+			var scene: Node = load(folder.path_join("fx_cinema.gd")).new()
+			player.add_child(scene)
+			scene.open(player, player._fx, false)
+			scene.update(shot.time)
 		for i in 3:
 			await process_frame
 		await RenderingServer.frame_post_draw

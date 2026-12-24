@@ -12,16 +12,17 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fx_shapes as shapes  # noqa: E402
+import fx_models  # noqa: E402, F401  Adds its shapes to the list.
 import fx_time as clock  # noqa: E402
 
 AXES = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # Recipe (x, y, z) -> Blender (x, -z, y).
 
 
-def mesh(name, v, f, c, u):
+def mesh(name, v, f, c, u, w):
     me = bpy.data.meshes.new(name)
     used, f = np.unique(f, return_inverse=True)
     f = f.reshape(-1, 3)
-    v, c, u = v[used], c[used], u[used]
+    v, c, u, w = v[used], c[used], u[used], w[used]
     me.vertices.add(len(v))
     me.vertices.foreach_set('co', (v @ AXES.T).astype(np.float32).ravel())
     me.loops.add(f.size)
@@ -29,7 +30,7 @@ def mesh(name, v, f, c, u):
     me.polygons.add(len(f))
     me.polygons.foreach_set('loop_start', np.arange(0, f.size, 3, dtype=np.int32))
     me.update(calc_edges=True)
-    uv = np.stack([u, np.full(len(u), .5)], 1)[f.ravel()]
+    uv = np.stack([u, w], 1)[f.ravel()]
     me.uv_layers.new(name='UVMap').uv.foreach_set('vector', uv.astype(np.float32).ravel())
     layer = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
     layer.data.foreach_set('color', np.concatenate([shapes.linear(c[:, :3]), c[:, 3:]], 1).astype(np.float32).ravel())
@@ -44,7 +45,7 @@ def chunks(piece, data):
     triangles go apart from the soft glow: they are drawn first, with depth. A puff is often half transparent and
     keeps its flat tones only as one mesh for each tone.
     """
-    v, f, c, u = data
+    v, f, c, u, _ = data
     n = piece.get('cuts', 1)
     k = np.minimum((u[f].mean(1) * n).astype(int), n - 1)
     full = (c[f][:, :, 3] > .995).all(1)
@@ -69,14 +70,14 @@ def chunks(piece, data):
 
 def corners(data, part, whole):
     """Tiny triangles at the ends of the box of the whole piece, so all its tones have the same center."""
-    v, _, c, u = data
+    v, _, c, u, w = data
     box = v[np.unique(whole)]
     low, high = box.min(0), box.max(0)
     side = np.maximum(high - low, .002) * 1e-3
     new = np.concatenate([low + side * [[0, 0, 0], [1, 0, 0], [0, 1, 1]], high - side * [[0, 0, 0], [1, 0, 0], [0, 1, 1]]])
     n, paint = len(v), c[part[0, 0]]
     return (np.concatenate([v, new]), np.concatenate([part, [[n, n + 1, n + 2], [n + 3, n + 4, n + 5]]]),
-            np.concatenate([c, np.tile(paint, (6, 1))]), np.concatenate([u, np.zeros(6)]))
+            np.concatenate([c, np.tile(paint, (6, 1))]), np.concatenate([u, np.zeros(6)]), np.concatenate([w, np.zeros(6)]))
 
 
 def material(name, solid, add):
@@ -355,7 +356,7 @@ def main():
         pieces = chunks(p, data)
         for tag, u0, u1, f, soft, layer in pieces:
             whole = [q[3] for q in pieces if q[1] == u0 and not q[4]]
-            own = corners(data, f, np.concatenate(whole)) if not soft and len(whole) > 1 else (data[0], f, data[2], data[3])
+            own = corners(data, f, np.concatenate(whole)) if not soft and len(whole) > 1 else (data[0], f, *data[2:])
             sliced[name].append((name + tag, own))
             f = own[1]
             box = own[0][np.unique(f)]

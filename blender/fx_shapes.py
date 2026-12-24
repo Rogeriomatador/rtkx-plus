@@ -30,28 +30,30 @@ def unit(v):
 
 
 class Mesh:
-    """Triangles with one colour and one U per corner vertex."""
+    """Triangles with one colour, one U (along) and one W (across, 0 to 1) per corner vertex."""
 
     def __init__(self):
-        self.v, self.f, self.c, self.u, self.n = [], [], [], [], 0
+        self.v, self.f, self.c, self.u, self.w, self.n = [], [], [], [], [], 0
 
-    def add(self, points, faces, color, u=0.):
+    def add(self, points, faces, color, u=0., w=.5):
         p = np.asarray(points, float).reshape(-1, 3)
         c = np.broadcast_to(np.asarray(color, float), (len(p), 4))
         self.v.append(p)
         self.c.append(c)
         self.u.append(np.broadcast_to(np.asarray(u, float), (len(p),)))
+        self.w.append(np.broadcast_to(np.asarray(w, float), (len(p),)))
         self.f.append(np.asarray(faces, int).reshape(-1, 3) + self.n)
         self.n += len(p)
 
     def grid(self, p, color, u=None, close=False):
         """Smooth patch. p[a,b,3], color[a,b,4]. close joins the last row b to the first."""
         a, b = p.shape[:2]
+        color, u = np.broadcast_to(color, (a, b, 4)), np.zeros((a, b)) if u is None else np.broadcast_to(u, (a, b))
+        if close:  # The seam has its own points, so that light runs over it without a jump.
+            p, color, u, b = (*(np.concatenate([x, x[:, :1]], 1) for x in (p, color, u)), b + 1)
         i = np.arange(a * b).reshape(a, b)
-        j = np.concatenate([i, i[:, :1]], 1) if close else i
-        q = np.stack([j[:-1, :-1], j[1:, :-1], j[1:, 1:], j[:-1, 1:]], -1).reshape(-1, 4)
-        u = np.zeros((a, b)) if u is None else np.broadcast_to(u, (a, b))
-        self.add(p, np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), np.broadcast_to(color, (a, b, 4)).reshape(-1, 4), u.ravel())
+        q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
+        self.add(p, np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), color.reshape(-1, 4), u.ravel(), across(u).ravel())
 
     def cells(self, p, color, u=None):
         """Flat tones: one colour per cell, color[a-1,b-1,4]."""
@@ -60,12 +62,9 @@ class Mesh:
         n = (a - 1) * (b - 1)
         k = np.arange(n)[:, None] * 4
         c = np.repeat(np.broadcast_to(color, (a - 1, b - 1, 4)).reshape(-1, 4), 4, 0)
-        if u is None:
-            w = np.zeros(n * 4)
-        else:
-            u = np.broadcast_to(u, (a, b))
-            w = np.stack([u[:-1, :-1], u[1:, :-1], u[1:, 1:], u[:-1, 1:]], 2).ravel()
-        self.add(q, np.concatenate([k + [0, 1, 2], k + [0, 2, 3]]), c, w)
+        u = np.zeros((a, b)) if u is None else np.broadcast_to(u, (a, b))
+        own = [np.stack([x[:-1, :-1], x[1:, :-1], x[1:, 1:], x[:-1, 1:]], 2).ravel() for x in (u, across(u))]
+        self.add(q, np.concatenate([k + [0, 1, 2], k + [0, 2, 3]]), c, *own)
 
     def poly(self, points, color, u=0.):
         """Convex outline as a fan."""
@@ -73,11 +72,18 @@ class Mesh:
         self.add(points, [[0, i, i + 1] for i in range(1, n - 1)], color, u)
 
     def arrays(self):
-        v, f, c, u = np.concatenate(self.v), np.concatenate(self.f), np.concatenate(self.c), np.concatenate(self.u)
+        v, f, c, u, w = (np.concatenate(x) for x in (self.v, self.f, self.c, self.u, self.w))
         t = v[f]
         area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1)
         seen = c[f][:, :, 3].max(1) > .002  # A fully clear triangle only costs fill rate.
-        return v, f[(area > 1e-10) & seen], np.clip(c, 0, 1), np.clip(u, 0, 1)
+        return v, f[(area > 1e-10) & seen], np.clip(c, 0, 1), np.clip(u, 0, 1), w
+
+
+def across(u):
+    """W of a patch: from side to side, on the axis where U does not grow."""
+    a, b = u.shape
+    along = np.ptp(u, axis=0).max() >= np.ptp(u, axis=1).max()
+    return np.broadcast_to(np.linspace(0, 1, b)[None] if along else np.linspace(0, 1, a)[:, None], (a, b))
 
 
 def paint(pal, name, alpha=1.):
@@ -981,7 +987,10 @@ def make(shape, pal, params):
             if shape in ALONG and len(data[0]):
                 v = data[0]
                 d = np.linalg.norm(v, axis=1) if ALONG[shape] == 'r' else v[:, 'xy'.index(ALONG[shape])]
-                data = (*data[:3], (d - d.min()) / max(np.ptp(d), 1e-9))
+                # Around the piece and back, so the light has no seam.
+                side = v[:, 0 if ALONG[shape] == 'y' else 1]
+                w = np.abs(np.arctan2(v[:, 1], v[:, 0])) / math.pi if ALONG[shape] == 'r' else (side - side.min()) / max(np.ptp(side), 1e-9)
+                data = (*data[:3], (d - d.min()) / max(np.ptp(d), 1e-9), w)
     except Exception as e:
         raise ValueError('%s cannot be built with these options (%s)' % (shape, e)) from None
     if not len(data[1]) or not all(np.isfinite(x).all() for x in data):

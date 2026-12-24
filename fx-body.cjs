@@ -22,7 +22,7 @@ const bend=v=>qmul(axis([0,1,0],v[2]),qmul(axis([0,0,1],-v[0]),axis([1,0,0],v[1]
 
 const SIZE={hips:.53,waist:.07,shoulder:[0,.19,.125],neck:.215,upper:.165,lower:.185,hip:[0,-.02,.055],thigh:.237,shin:.237,ankle:.045,toe:.1}
 const REST={hips:[0,0,0],hipsTurn:[0,0,0],chest:[0,0,0],head:[0,0,0],handR:[.03,.45,.19],handL:[.03,.45,-.19],elbowR:[-.45,-.6,.7],elbowL:[-.45,-.6,-.7],footR:[-.02,0,.085,-12],footL:[.03,0,-.085,12],heelR:0,heelL:0,wristR:0,wristL:0,tremble:0}
-const LIMIT={hips:.8,hipsTurn:400,chest:80,head:80,handR:2.5,handL:2.5,elbowR:2,elbowL:2,footR:400,footL:400,heelR:80,heelL:80,wristR:90,wristL:90,tremble:3}
+const LIMIT={hips:3,hipsTurn:400,chest:80,head:80,handR:2.5,handL:2.5,elbowR:2,elbowL:2,footR:400,footL:400,heelR:80,heelL:80,wristR:90,wristL:90,tremble:3}
 const LEAD={hips:.055,hipsTurn:.055,chest:.03,footR:.03,footL:.03,heelR:.03,heelL:.03} // The force comes from the floor.
 const JOINTS=['hips','waist','neck','shoulderR','elbowR','wristR','shoulderL','elbowL','wristL','hipR','kneeR','ankleR','hipL','kneeL','ankleL']
 const POINTS=['hips','chest','head','shoulderR','elbowR','handR','shoulderL','elbowL','handL','kneeR','footR','kneeL','footL']
@@ -32,10 +32,12 @@ function read(body,duration,fail){
   const num=x=>typeof x==='number'&&Number.isFinite(x),plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
   const known=(o,keys,w)=>{for(const k of Object.keys(o))if(!keys.includes(k))fail(w,'unknown field "'+k+'". Use '+keys.join(', '))}
   if(!plain(body))fail('body','expected an object')
-  known(body,['note','poses','jolts','flow'],'body')
+  known(body,['note','poses','jolts','flow','settle'],'body')
   if(!Array.isArray(body.poses)||body.poses.length<3||body.poses.length>40)fail('body.poses','from 3 to 40 poses: prepare, act, recover')
   const flow=body.flow??1
   if(!num(flow)||flow<0||flow>2)fail('body.flow','from 0 (all at once) to 2')
+  const settle=body.settle??1
+  if(!num(settle)||settle<0||settle>2)fail('body.settle','from 0 (stops dead) to 2')
   const tracks=Object.fromEntries(Object.entries(REST).map(([k,v])=>[k,[[0,v,'smooth']]]))
   let last=-1,before=0
   body.poses.forEach((p,i)=>{
@@ -64,7 +66,7 @@ function read(body,duration,fail){
     if(j.power!==undefined&&!(num(j.power)&&j.power>0&&j.power<=3))fail(w+'.power','above 0 and up to 3')
     return {at:j.at,push:mul(unit(j.push),j.power??1)}
   })
-  return {tracks,jolts,flow,end:last}
+  return {tracks,jolts,flow,settle,end:last}
 }
 
 // A smooth curve through all keys that never passes beyond them. The speed goes on through a pose.
@@ -105,11 +107,26 @@ function limb(from,to,a,b,pole,leg){
   return {joint,end,upper:basis(sub(joint,from)),lower:basis(sub(end,joint))}
 }
 
+// Nothing with weight stops dead. After a blow the hand, the trunk and the hips go on a little, come back and rest.
+const LOOSE={handR:[3.2,.36,.075],handL:[2.9,.36,.06],chest:[2.7,.36,9],hipsTurn:[2.3,.4,7],hips:[2.2,.45,.035]} // Swings per second, how fast it dies, the most.
+function loose(b){
+  const out={}
+  if(b.settle)for(const [k,[hz,soft,most]] of Object.entries(LOOSE)){
+    const l=b.lists[k];out[k]=[]
+    for(let i=1;i<l.length;i++)if(l[i][2]==='in'){
+      const v=mul(sub(l[i][1],l[i-1][1]),2.4/(l[i][0]-l[i-1][0])/(2*Math.PI*hz)),n=len(v)
+      if(n>1e-6)out[k].push([l[i][0],mul(v,most*(1-Math.exp(-n/most))/n*b.settle)])
+    }
+  }
+  return out
+}
+
 // Everything at one moment: where the points are and how each part is turned.
 function pose(b,t){
   const at=k=>{
     const keys=b.lists[k]
-    return curve(keys,t+(LEAD[k]??0)*b.flow)
+    const now=t+(LEAD[k]??0)*b.flow,v=curve(keys,now)
+    return (b.after[k]??[]).reduce((v,[when,far])=>add(v,mul(far,swing(now-when,LOOSE[k][0],LOOSE[k][1]))),v)
   }
   const T=at('tremble')[0],shake=(s,k)=>mul([noise(t,s),noise(t,s+9),noise(t,s+17)],T*k)
   const shock=(hz,soft,late)=>b.jolts.reduce((v,j)=>add(v,mul(j.push,swing(t-j.at-late,hz,soft))),[0,0,0])
@@ -146,6 +163,7 @@ function pose(b,t){
   }
   return {points:p,turns:out}
 }
+const HELD={hips:'hips',chest:'chest',head:'head',...Object.fromEntries(['R','L'].flatMap(S=>[['shoulder','upper'],['elbow','lower'],['hand','hand'],['knee','shin'],['foot','foot']].map(([a,b])=>[a+S,b+S])))}
 const PARENT={waist:['hips','chest'],neck:['chest','head'],shoulderR:['chest','upperR'],elbowR:['upperR','lowerR'],wristR:['lowerR','handR'],shoulderL:['chest','upperL'],elbowL:['upperL','lowerL'],wristL:['lowerL','handL'],hipR:['hips','thighR'],kneeR:['thighR','shinR'],ankleR:['shinR','footR'],hipL:['hips','thighL'],kneeL:['thighL','shinL'],ankleL:['shinL','footL']}
 
 // Few keys: only the moments that a straight line between the others would miss.
@@ -163,6 +181,7 @@ const angle=(a,b)=>2*Math.acos(Math.min(1,Math.abs(dot(a,b))))/D,line=(a,b,k)=>a
 function bake(body,duration,fail){
   const b=read(body,duration,fail)
   b.lists=Object.fromEntries(Object.entries(b.tracks).map(([k,l])=>[k,l.map(([t,v,e])=>[t,[v].flat(),e])]))
+  b.after=loose(b)
   const end=Math.min(duration,b.end),count=Math.max(2,Math.round(end*60)),times=Array.from({length:count+1},(_,i)=>end*i/count)
   const all=times.map(t=>pose(b,t)),r=(n,k)=>Math.round(n*k)/k
   const spin=list=>{for(let i=1;i<list.length;i++)if(dot(list[i][1],list[i-1][1])<0)list[i][1]=mul(list[i][1],-1);return thin(list,1,angle,blend).map(([t,q])=>[r(t,1e3),q.map(x=>r(x,1e3))])}
@@ -180,7 +199,9 @@ function bake(body,duration,fail){
   const move=path(p=>sub(p.points.hips,[0,SIZE.hips,0]),.0015)
   const lift=thin(all.map((p,i)=>[times[i],[low(p)]]),.004,(a,c)=>Math.abs(a[0]-c[0]),line).map(([t,v])=>[r(t,1e3),r(v[0],1e4)])
   for(const k of POINTS)points[k]=path(p=>p.points[k],.005)
-  return {data:{end:r(end,1e4),move,...(lift.some(k=>k[1]>.004)&&{lift}),joints,six,points},at:t=>pose(b,Math.min(Math.max(t,0),end)),warn:check(b,all,times)}
+  // How a part of the body is turned, for what it holds.
+  const turns=k=>spin(all.map((p,i)=>[times[i],p.turns[HELD[k]]]))
+  return {turns,held:HELD,data:{end:r(end,1e4),move,...(lift.some(k=>k[1]>.004)&&{lift}),joints,six,points},at:t=>pose(b,Math.min(Math.max(t,0),end)),warn:check(b,all,times)}
 }
 // What the eye would notice: a hand that cannot get there, a foot that slides, a body that stands still.
 function check(b,all,times){

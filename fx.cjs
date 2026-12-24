@@ -2,9 +2,9 @@
 // Effects from a reference image. One recipe describes the pieces and the timeline; Blender builds the
 // pieces and the preview, and the same compiled timeline drives Roblox and Godot.
 const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process')
-const bodies=require('./fx-body.cjs')
-const HERE=path.join(__dirname,'fx'),SHAPES=['core','shell','halo','ribbon','orbit','arc','slash','hoop','ring','flare','burst','tail','bow','rock','crystal','kite','cracks','crescent','disc','bolt','flame','puff','beam','seal','cluster','swirl','thread','blaze','prism','shard','dust']
-const SOLID=new Set(['core','rock','crystal','cluster','prism','shard']),EASES=['linear','in','out','inout','back','step'],ANCHORS=['cast','ball','hit','path','ground'],FACES=['none','camera','x','y']
+const bodies=require('./fx-body.cjs'),models=require('./fx-scene.cjs')
+const HERE=path.join(__dirname,'fx'),SHAPES=[...models.SHAPES,'core','shell','halo','ribbon','orbit','arc','slash','hoop','ring','flare','burst','tail','bow','rock','crystal','kite','cracks','crescent','disc','bolt','flame','puff','beam','seal','cluster','swirl','thread','blaze','prism','shard','dust']
+const SOLID=new Set([...models.SOLID,'core','rock','crystal','cluster','prism','shard']),EASES=['linear','in','out','inout','back','step'],ANCHORS=['cast','ball','hit','path','ground'],FACES=['none','camera','x','y']
 const PALETTE={white:'#f4fdfe',pale:'#b5f5fd',cyan:'#68dffc',sky:'#42c6fc',blue:'#2ca8fa',deep:'#1d70e5',glow:'#1869b7',gap:'#1d62ab',band:'#528edc',bandLight:'#66abee',bandDark:'#4172ba',bandPale:'#8ec8f3',rockLit:'#5d6b94',rockDark:'#273452',crack:'#0b1020',background:'#151c29',floor:'#28364f'}
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
 const num=x=>typeof x==='number'&&Number.isFinite(x)
@@ -16,7 +16,7 @@ function random(seed){let a=(seed*2654435761)>>>0;return ()=>{a=(a+0x6D2B79F5)>>
 let signatures
 function options(shape){
   if(!signatures){
-    const text=fs.readFileSync(path.join(__dirname,'blender','fx_shapes.py'),'utf8').replace(/\r/g,'')
+    const text=['fx_shapes.py','fx_models.py'].map(f=>fs.readFileSync(path.join(__dirname,'blender',f),'utf8').replace(/\r/g,'')).join('\n\n')
     signatures=Object.fromEntries(SHAPES.map(s=>{
       const m=text.match(new RegExp('^def '+s+'\\(pal(?:, )?([\\s\\S]*?)\\):\\n(?:    \"\"\"([\\s\\S]*?)\"\"\")?','m')),line=m[1].replace(/\s+/g,' ')
       const kinds=Object.fromEntries([...line.matchAll(/(\w+)=(\(\(|'|True|False|-?[\d.]+)/g)].map(([,k,v])=>[k,v==='(('?'rows':v==="'"?'color':/^[TF]/.test(v)?'flag':v.includes('.')?'number':'count']))
@@ -32,7 +32,7 @@ function compile(r,{empty=false}={}){
   const fail=(where,why)=>{throw Error('Recipe '+where+': '+why)}
   const known=(o,keys,where)=>{for(const k of Object.keys(o))if(!keys.includes(k))fail(where,'unknown field "'+k+'". Use '+keys.join(', '))}
   if(!plain(r))fail('file','expected a JSON object')
-  known(r,['name','note','duration','path','palette','pieces','actors','cues','shots','cuts','body'],'top level')
+  known(r,['name','note','duration','path','palette','pieces','actors','cues','shots','cuts','body','camera','screen'],'top level')
   for(const k of ['actors','cues','shots'])if(r[k]!==undefined&&!Array.isArray(r[k]))fail(k,'expected a list')
   const colors=(o,where)=>{if(o===undefined)return;if(!plain(o))fail(where,'expected colors by name');known(o,Object.keys(PALETTE),where)}
   let body
@@ -70,7 +70,9 @@ function compile(r,{empty=false}={}){
   for(const [name,p] of Object.entries(r.pieces))each(()=>{
     if(!/^[A-Za-z][A-Za-z0-9]{0,30}$/.test(name))fail('pieces.'+name,'names use letters and digits only')
     if(!plain(p)||!SHAPES.includes(p.shape))fail('pieces.'+name,'shape must be one of '+SHAPES.join(', '))
-    const {shape,palette:own,versions=1,...params}=p
+    let {shape,palette:own,versions=1,flow,...params}=p
+    const light=flow===undefined?null:models.flow(flow,'pieces.'+name+'.flow',{fail,known,color:(v,w)=>hex(color(v,w))})
+    if(shape==='trail')params=models.trail(params,'pieces.'+name,{fail,body,duration:r.duration})
     if(!Number.isInteger(versions)||versions<1||versions>8||versions>1&&!('seed' in options(shape).kinds))fail('pieces.'+name+'.versions','2 to 8 drawings of a shape that has a seed')
     const {kinds}=options(shape)
     known(params,Object.keys(kinds),'pieces.'+name)
@@ -85,7 +87,7 @@ function compile(r,{empty=false}={}){
     }
     colors(own,'pieces.'+name+'.palette')
     for(const [k,v] of Object.entries(own??{}))color(v,'pieces.'+name+'.palette.'+k)
-    for(let k=0;k<versions;k++)pieces[name+(k?'V'+k:'')]={shape,params:k?{...params,seed:(params.seed??1)+k}:params,solid:SOLID.has(shape),add:shape==='halo',...(own&&{palette:Object.fromEntries(Object.entries(own).map(([k,v])=>[k,color(v)]))})}
+    for(let k=0;k<versions;k++)pieces[name+(k?'V'+k:'')]={shape,params:k?{...params,seed:(params.seed??1)+k}:params,solid:SOLID.has(shape)&&!light?.cut,add:shape==='halo',...(models.BACK.has(shape)&&{back:true}),...(light&&{flow:light}),...(own&&{palette:Object.fromEntries(Object.entries(own).map(([k,v])=>[k,color(v)]))})}
   })
 
   const keys=(v,where,size,d,t0,t1)=>{
@@ -108,8 +110,9 @@ function compile(r,{empty=false}={}){
   r.actors.forEach((a,n)=>each(()=>{
     const w='actors['+n+']'+(typeof a?.piece==='string'?' '+a.piece:'')
     if(!plain(a))fail(w,'expected an object')
-    known(a,['piece','note','at','anchor','along','face','pos','shift','rot','spin','scale','alpha','wipe','erase','tint','vel','drag','gravity','bias','stretch','scatter','to','every'],w)
+    known(a,['piece','note','at','anchor','along','face','pos','shift','rot','spin','scale','alpha','wipe','erase','tint','vel','drag','gravity','bias','stretch','scatter','to','every','hold'],w)
     if(typeof a.piece!=='string'||!Object.hasOwn(r.pieces,a.piece))fail(w,'unknown piece '+JSON.stringify(a.piece)+'. Pieces: '+Object.keys(r.pieces).join(', '))
+    a=models.trailActor(a,pieces[a.piece]??{},r.duration)
     const at=a.at??[0,r.duration]
     if(!Array.isArray(at)||at.length!==2||!at.every(num)||at[0]<0||at[1]<=at[0]||at[1]>r.duration+1e-6)fail(w+'.at','expected [start, end] inside 0 to '+r.duration)
     if(a.anchor!==undefined&&!anchors.includes(a.anchor))fail(w+'.anchor','must be '+anchors.join(', ')+(body?'':'. Parts such as handR need a body'))
@@ -120,6 +123,7 @@ function compile(r,{empty=false}={}){
     if(a.anchor==='path'&&a.along===undefined||a.along!==undefined&&!(['path','ground'].includes(a.anchor)&&num(a.along)&&a.along>=0&&a.along<=1))fail(w+'.along','anchor "path" needs along from 0 (cast) to 1 (hit). "ground" may have it, to stay on the floor there')
     // In the game the shot has no fixed place before it leaves the hand.
     if(route.from)for(const k of ['anchor','to'])if(ANCHORS.includes(a[k]??(k==='anchor'?'cast':'hit'))&&a[k]!=='hit'&&!(k==='to'&&a.to===undefined)&&a.at?.[0]<route.time[0]-1e-6)fail(w+'.'+k,'the shot leaves at '+route.time[0]+'s, and before that '+(a[k]??'cast')+' has no place. Use '+route.from+', another part of the body, or feet (where the character stands)')
+    if(a.hold!==undefined&&!(a.hold===true&&body&&bodies.POINTS.includes(a.anchor)&&!a.face&&!a.to&&!a.stretch))fail(w+'.hold','true for a piece held by a part of the body: anchor '+bodies.POINTS.join(', ')+', without face, to and stretch')
     if(a.stretch!==undefined&&typeof a.stretch!=='boolean')fail(w+'.stretch','expected true or false')
     if(a.stretch&&a.face==='camera')fail(w+'.stretch','use face x or none')
     if(a.drag<0)fail(w+'.drag','must not be negative')
@@ -140,7 +144,7 @@ function compile(r,{empty=false}={}){
       }
     }
     const base={piece:a.piece,at,anchor:a.anchor??'cast',...(a.to&&{to:a.to}),...(a.along!==undefined&&{along:a.along}),face:a.face??'none',pos:slide?slide[0][1]:vec(a.pos,w+'.pos',[0,0,0]),shift:vec(a.shift,w+'.shift',[0,0,0]),
-      rot:roll?roll[0][1]:vec(a.rot,w+'.rot',[0,0,0]),spin:vec(a.spin,w+'.spin',[0,0,0]),vel:vec(a.vel,w+'.vel',[0,0,0]),gravity:a.gravity??0,bias:a.bias??0,...(a.drag&&{drag:a.drag}),...(a.stretch&&{stretch:true}),...(slide&&{slide}),...(roll&&{roll}),
+      rot:roll?roll[0][1]:vec(a.rot,w+'.rot',[0,0,0]),spin:vec(a.spin,w+'.spin',[0,0,0]),vel:vec(a.vel,w+'.vel',[0,0,0]),gravity:a.gravity??0,bias:a.bias??0,...(a.drag&&{drag:a.drag}),...(a.stretch&&{stretch:true}),...(a.hold&&{hold:true}),...(slide&&{slide}),...(roll&&{roll}),
       scale:keys(a.scale,w+'.scale',3,[1,1,1],...at),alpha:keys(a.alpha,w+'.alpha',1,1,...at),tint:keys(a.tint,w+'.tint','color',[1,1,1],...at)}
     let mirror=''
     for(const [i,q] of ['x','y','z'].entries()){
@@ -212,6 +216,10 @@ function compile(r,{empty=false}={}){
     shots.push({name:s.name,time:s.time,look:vec(s.look,w+'.look',[0,.5,0]),height:s.height,pitch:s.pitch??5,yaw:s.yaw??0,size,floor:s.floor??false,...(s.ref&&{ref:s.ref}),...(s.ignore&&{ignore:s.ignore}),...(s.only&&{only:s.only})})
   }))
   each(()=>{if(new Set(shots.map(s=>s.name)).size!==shots.length)fail('shots','names repeat')})
+  const scene={fail,known,num,keys,vec,color:(v,w)=>hex(color(v,w)),anchors,body,route,duration:r.duration,cues,ANCHORS}
+  let camera,screen
+  each(()=>{if(r.camera!==undefined)camera=models.camera(r.camera,scene)})
+  each(()=>{if(r.screen!==undefined)screen=models.screen(r.screen,scene)})
   const cuts=r.cuts??6
   each(()=>{if(!Number.isInteger(cuts)||cuts<2||cuts>12)fail('cuts','from 2 to 12')})
   if(wrong.length)throw Error(wrong.slice(0,12).join('\n')+(wrong.length>12?'\n'+(wrong.length-12)+' more':''))
@@ -239,10 +247,10 @@ function compile(r,{empty=false}={}){
   for(const name of Object.keys(pieces))if(!used.has(name))delete pieces[name]
   for(const name of wiped)pieces[name].cuts=cuts
   for(const s of shots)if(s.only)s.only=Object.keys(pieces).filter(p=>s.only.includes(base(p)))
-  const made={format:1,name:r.name,duration:r.duration,path:route,palette,pieces,actors,cues,shots,...(body&&{body:body.data}),...(unused.length&&{unused})}
+  const made={format:1,name:r.name,duration:r.duration,path:route,palette,pieces,actors,cues,shots,...(body&&{body:body.data}),...(camera&&{camera}),...(screen&&{screen}),...(unused.length&&{unused})}
   if(body){ // Only the parts that some piece holds on to.
-    const held=new Set(actors.flatMap(a=>[a.anchor,a.to]).concat(route.from))
-    made.body={...body.data,points:Object.fromEntries(Object.entries(body.data.points).filter(([k])=>held.has(k)))}
+    const held=new Set(actors.flatMap(a=>[a.anchor,a.to]).concat(route.from,(camera?.shots??[]).map(s=>s.on),(screen??[]).map(s=>s.on))),grip=new Set(actors.filter(a=>a.hold).map(a=>a.anchor))
+    made.body={...body.data,...(grip.size&&{turns:Object.fromEntries([...grip].map(k=>[k,body.turns(k)]))}),points:Object.fromEntries(Object.entries(body.data.points).filter(([k])=>held.has(k)))}
   }
   if(body)Object.defineProperty(made,'live',{value:body})
   return made

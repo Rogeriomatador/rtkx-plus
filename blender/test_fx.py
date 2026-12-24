@@ -18,8 +18,9 @@ class Effects(unittest.TestCase):
         for name in fx_shapes.SHAPES:
             self.assertIn(name, SOURCE)
             with self.subTest(shape=name):
-                v, f, c, u = fx_shapes.make(name, DEFAULTS, {})
+                v, f, c, u, w = fx_shapes.make(name, DEFAULTS, {})
                 self.assertTrue(np.isfinite(v).all() and np.isfinite(c).all() and np.isfinite(u).all())
+                self.assertTrue(len(w) == len(v) and w.min() >= 0 and w.max() <= 1)
                 self.assertTrue(len(f) and f.min() >= 0 and f.max() < len(v) and len(f) <= 20000)
                 self.assertTrue(c.min() >= 0 and c.max() <= 1 and u.min() >= 0 and u.max() <= 1)
 

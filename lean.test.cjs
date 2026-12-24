@@ -221,7 +221,7 @@ test('JSON trees are read as rows of the file',async t=>{
   assert.match(await p.ask({file:'tree.json',rows:'1-3'}),/:1-3\n\[\n  \{\n    "fullPath": "A\.B",$/)
   assert.match(await p.ask({file:'tree.json',find:'className'}),/ 1 hits\n4 /)
 })
-test('Windows alternate names never open a blocked file',{skip:process.platform!=='win32'},async t=>{
+if(process.platform==='win32')test('Windows alternate names never open a blocked file',async t=>{
   const p=await project(t,{'.env':'SECRET=1\n','credentials.json':'SECRET\n','node_modules/p/i.js':'SECRET\n','ok.js':'x\n'})
   for(const file of ['.env::$DATA','credentials.json::$DATA','credentials.json.','credentials.json ','CREDEN~1.JSO','node_modules::$INDEX_ALLOCATION/p/i.js','ok.js::$DATA']){
     assert.doesNotMatch(await p.fail({file}),/SECRET/,file)

@@ -16,35 +16,37 @@
 <a class="button" href="#instalar">Instalar RTKX Plus</a></div>
 <section id="instalar"><div class="tag">WINDOWS · LINUX · MACOS　 /　 NODE.JS 24+</div>
 <h2>Instale em dois comandos</h2>
-<pre>npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.9/rtkx-plus-local-0.7.0-beta.9.tgz
+<pre>npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.10/rtkx-plus-local-0.7.0-beta.10.tgz
 rtkx install</pre>
 <p>No PowerShell, use <code>npm.cmd</code> e <code>rtkx.cmd</code>. O segundo comando cadastra o RTKX Plus no Claude Code, no Codex e no Cursor e testa a conexão. Depois feche e abra o cliente e diga “Conecte ao RTKX Plus”.</p>
 <footer>Ele pode ler os arquivos de texto do projeto aberto em cada sessão, exceto segredos e pastas geradas. Para limitar, use <code>rtkx install --root PASTA</code>. Para desfazer, <code>rtkx uninstall</code>. Pré-lançamento.</footer></section>
-<section id="habilidades"><div class="tag">0.7.0-BETA.9　 /　 ROBLOX · GODOT 4 · BLENDER</div>
+<section id="habilidades"><div class="tag">0.7.0-BETA.10　 /　 ROBLOX · GODOT 4 · BLENDER</div>
 <h2>De uma ideia para uma habilidade</h2>
 <p>Mande a imagem, ou só a ideia. A IA cria as peças no Blender, compara com a imagem e gera a animação do corpo inteiro, o efeito e os scripts, com tempo de espera, alcance e dano na hora do impacto.</p>
 <img src="personagem.jpg" width="1806" height="606" alt="Um raio arremessado e um salto com golpe de fogo, do preparo ao impacto">
 <p>Diga “um raio em que o personagem levanta o braço e arremessa”. O corpo todo participa, e cada pedido ganha movimentos próprios.</p>
 <img src="habilidades.jpg" width="1806" height="606" alt="Quatro efeitos no aviso, no impacto e no fim: raio, explosão, espinhos de gelo e feixe roxo">
+<img src="cena.jpg" width="1440" height="540" alt="Corte do Eclipse: o lugar muda, o relógio se monta, o silêncio, o golpe e a volta">
+<p>Golpes finais podem ter cutscene: câmera, quadros de impacto, título, brilho que corre e um lugar próprio. Só quem usa a habilidade vê a cena, e a mesma tecla pula.</p>
 <pre>rtkx skill --fx
 rtkx fx new MeuRaio raio.json lightning-strike
 rtkx fx build raio.json --out saida --engine all</pre>
-<footer>As imagens são exemplos incluídos, vistos no Blender. Precisa do Blender 5. Testado no Windows com a Godot 4.7.2 e no Roblox Studio, em um lugar de teste com um jogador. Ainda não testado: o importador de FBX do Studio, vários jogadores e celular. O resultado chega perto de um desenho, mas não fica idêntico. <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.9/GUIDE.md#criar-habilidades">Guia ↗</a></footer></section>
-<section id="cofre"><div class="tag">0.7.0-BETA.9　 /　 DEMONSTRAÇÃO COM DADOS FICTÍCIOS</div>
+<footer>As imagens são exemplos incluídos, vistos no Blender. Precisa do Blender 5. Testado no Windows com a Godot 4.7.2 e no Roblox Studio, em um lugar de teste com um jogador. Ainda não testado: o importador de FBX do Studio, a cena em um jogo publicado, vários jogadores e celular. O resultado chega perto de um desenho, mas não fica idêntico. <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.10/GUIDE.md#criar-habilidades">Guia ↗</a></footer></section>
+<section id="cofre"><div class="tag">0.7.0-BETA.10　 /　 DEMONSTRAÇÃO COM DADOS FICTÍCIOS</div>
 <h2>Um cofre que você lê e a IA consulta</h2>
 <p>Notas, pessoas, conversas e decisões em arquivos .md no seu computador, que também abrem no Obsidian. Clique nos nomes para seguir as ligações.</p>
 <div id="demo"><div id="demoList" role="group" aria-label="Notas"></div><article id="demoPage" aria-live="polite"></article></div>
 <h3>O que a IA recebe quando você pergunta</h3>
 <div id="demoAsk" role="group" aria-label="Perguntas"></div>
 <pre id="demoAnswer" aria-live="polite"></pre><p id="demoCost" class="plus"></p>
-<footer>Trechos e contagem gerados pela busca real do RTKX Plus. A busca é por palavras e tolera um erro de letra. A IA pode enviar sinônimos. Notas de uma linha não economizam. Os trechos consultados entram na conversa com a IA. <a href="https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.9">Baixar a beta.9 ↗</a> · <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.9/GUIDE.md#cofre">Guia ↗</a></footer></section>
-<section id="economia"><div class="tag">0.7.0-BETA.9　 /　 23 TAREFAS SINTÉTICAS</div>
+<footer>Trechos e contagem gerados pela busca real do RTKX Plus. A busca é por palavras e tolera um erro de letra. A IA pode enviar sinônimos. Notas de uma linha não economizam. Os trechos consultados entram na conversa com a IA. <a href="https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.10">Baixar a beta.10 ↗</a> · <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.10/GUIDE.md#cofre">Guia ↗</a></footer></section>
+<section id="economia"><div class="tag">0.7.0-BETA.10　 /　 23 TAREFAS SINTÉTICAS</div>
 <div class="bar"><h2>Quanto economiza, e quando não</h2>
 <label>Mostrar <select id="outcome"><option value="all">Todas as tarefas</option><option value="win">Economiza</option><option value="tie">Empata</option><option value="loss">Custa mais</option></select></label></div>
 <div id="savingsMetrics" aria-live="polite"></div>
 <div id="savingsRows"></div>
 <p id="savingsNote">Leitura direta em azul, RTKX Plus em verde. Em arquivos pequenos ou num único intervalo curto, ler direto custa menos.</p>
-<footer>o200k_base · Pedidos e respostas medidos em casos sintéticos fixos. Reproduza com <code>rtkx token-bench</code>. Não estima a fatura. <a href="data/adaptive07.json">Dados JSON</a> · <a href="https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.9">Beta.9 ↗</a></footer></section>
+<footer>o200k_base · Pedidos e respostas medidos em casos sintéticos fixos. Reproduza com <code>rtkx token-bench</code>. Não estima a fatura. <a href="data/adaptive07.json">Dados JSON</a> · <a href="https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.10">Beta.9 ↗</a></footer></section>
 <section id="current"><div class="tag">0.5.0 → 0.6.0　 /　 MCP</div>
 <div class="bar"><h2>Registros verificados</h2>
 <label>Comparar <select id="scenario"><option value="total">Sessão completa</option><option value="tree">Árvore do Studio</option><option value="blender">Cena do Blender</option><option value="function">Função Luau</option><option value="startup">Ferramentas e instruções</option><option value="legacy">Seis buscas pontuais</option></select></label></div>

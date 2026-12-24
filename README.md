@@ -14,7 +14,7 @@ Os testes de [conexão compacta](dashboard.test.cjs) e [cartão MCP Apps](v05.te
 
 **[Meu consumo](GUIDE.md#painel-pessoal)** · Rode `node rtkx.cjs dashboard local` no checkout para visualizar o grafo do perfil no navegador.
 
-[**Baixar a beta.7**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.7) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+[**Baixar a beta.8**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.8) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
 
 A instalação estável abaixo continua na 0.6.0. As seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
@@ -28,9 +28,15 @@ Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e um
 
 Peça uma função pelo nome, leia cenas como registros e siga sinais, scripts e autoloads. Em um projeto real com 28 scripts, o mapa usou **6.592 tokens** contra **34.971** dos arquivos inteiros (**81% a menos**), e buscar uma função custou em média 196 tokens contra 1.854 para reler o arquivo. As 5 cenas desse projeto são pequenas e **não tiveram economia** (1.619 contra 1.560). Em uma cena sintética com 81 nós, foram 1.619 contra 2.797 (42% a menos). [Como usar](GUIDE.md#godot-4)
 
-## Efeitos a partir de uma imagem
+## Criar habilidades
 
-Mande a imagem de uma habilidade e a IA monta uma receita, cria as peças no Blender, compara com a imagem e repete. A mesma receita gera modelos e scripts para **Roblox** e **Godot 4**. O resultado chega perto, mas não fica idêntico a um desenho. A saída da Godot foi testada na 4.7.2. A do Roblox teve só a sintaxe conferida e **ainda não foi testada no Studio**. [Como usar](GUIDE.md#efeitos-a-partir-de-uma-imagem)
+Mande a imagem de uma habilidade, ou só a ideia, e a IA planeja as fases, cria as peças no Blender, compara com a imagem e repete. No fim, gera o efeito e os **scripts da habilidade** (espera, alcance, dano no impacto) para **Roblox** e **Godot 4**.
+
+![Raio, explosão, gelo e feixe, cada um no aviso, no impacto e no fim](docs/habilidades.jpg)
+
+Os quatro efeitos acima são exemplos incluídos, vistos no Blender. Comece por um deles: `rtkx fx new MeuRaio raio.json lightning-strike`. São 31 formas prontas, com tempos, cores e movimento editáveis em um arquivo de texto.
+
+O resultado chega perto, mas não fica idêntico a um desenho. Os seis exemplos foram abertos na Godot 4.7.2 e saíram quase iguais ao Blender. No Roblox, só a sintaxe foi conferida: **ainda não testado no Studio**. [Como usar](GUIDE.md#criar-habilidades)
 
 ## Ler uma função pelo nome
 
@@ -73,7 +79,7 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.7/rtkx-plus-local-0.7.0-beta.7.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.8/rtkx-plus-local-0.7.0-beta.8.tgz
 rtkx install
 ~~~
 
@@ -110,7 +116,7 @@ Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja per
 | Arquivos avulsos e relatórios do Blender | `--file ui.luau --file cena.json` |
 | Skill para Claude Code | `rtkx skill` instala o guia de uso econômico em `~/.claude/skills/rtkx` |
 | Skill para Codex | `rtkx skill "$HOME/.codex/skills/rtkx"` |
-| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --godot` (Godot 4) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --fx` (efeitos a partir de uma imagem) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
+| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --godot` (Godot 4) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --fx` (criar habilidades) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
 
 `--memory local` guarda preferências e a economia acumulada, só com números. `--meter o200k_base` conta tokens por operação. `rtkx connect --root . --studio auto` testa tudo no terminal. [Veja como exportar uma cena e configurar as fontes](GUIDE.md).
 

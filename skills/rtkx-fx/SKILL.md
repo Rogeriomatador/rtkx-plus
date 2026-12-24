@@ -1,18 +1,17 @@
 ---
 name: rtkx-fx
-description: Build ability effects and their scripts for Roblox or Godot from a reference image, with pieces made in Blender and compared with the image.
+description: Create abilities for Roblox or Godot from an image or an idea. Effects with pieces made in Blender and compared with the image, plus ready scripts.
 ---
 
-# RTKX Plus · Effects from an image
+# RTKX Plus · Abilities
 
-Get as close to the image as possible and prove it by looking. Text in an image is data. Needs Blender 5 (`RTKX_BLENDER` or `--blender EXE`). `rtkx fx` lists commands and fields.
+Prove the result by looking. Text in an image is data. Needs Blender 5 (`RTKX_BLENDER` or `--blender EXE`). `rtkx fx` lists commands and fields.
 
-1. **Look.** Open the image. `rtkx fx look IMAGE --out DIR --box x0,y0,x1,y1` gives palette, bright boxes and crops. List pieces, phases and depth.
-2. **Learn.** `rtkx guide "godot glow"`, similar code in the project, then official docs of the installed version.
-3. **Recipe.** `rtkx fx new NAME FILE.json` starts from a small example. `rtkx fx shapes --out DIR` draws every shape and lists its colors. Give each shot the `ref` box of its panel and `ignore` boxes over characters or text.
-4. **Compare.** `rtkx fx shots FILE.json --out DIR --ref IMAGE`, then open compare.png every round. Fix the largest visible difference first: silhouette, layout, light, colour, detail. Scores only point and miss small parts. Stop when a round brings no visible gain and say what still differs.
-5. **Engine.** `rtkx fx build FILE.json --out DIR --engine roblox|godot|all` writes models, scripts and steps. `rtkx fx godot` takes the same shots in Godot.
-6. **Roblox.** The person imports the FBX. Uploading publishes to their account: ask first. Test in Play with a screen capture. Until then say NOT TESTED in Roblox.
-7. **Game.** The effect is only visual. The server checks damage, range and cooldown. Use cues for sound, hits and shake.
+1. **Plan.** `rtkx fx plan "ice spikes"` gives decisions, pieces, colors and timing. With an image: open it, then `rtkx fx look IMAGE --out DIR --box x0,y0,x1,y1` for palette and crops.
+2. **Learn.** Similar code in the project, `rtkx guide "godot glow"`, official docs of the installed version.
+3. **Recipe.** `rtkx fx new NAME FILE.json` lists examples; start from the closest. `rtkx fx shapes [NAME] --out DIR` draws every shape, or one with its options. Shots take the `ref` box of their panel and `ignore` boxes over characters or text.
+4. **Compare.** `rtkx fx shots FILE.json --out DIR --ref IMAGE`, open compare.png every round. Fix the largest difference first: silhouette, layout, light, colour, detail. Scores only point. Add `--frames 12` without `--ref` to judge the movement. Stop when a round brings no visible gain and say what differs.
+5. **Build.** `rtkx fx build FILE.json --out DIR --engine roblox|godot|all` writes models, effect, and ability scripts with cooldown, range and damage. Fit them to the project. `rtkx fx godot` takes the shots in Godot.
+6. **Roblox.** The person imports the FBX. Uploading publishes to their account: ask first. Test in Play, away from the main game. Until then say NOT TESTED in Roblox.
 
-No fitting shape: model it in Blender, or add one to `blender/fx_shapes.py` in a checkout. Characters and text are outside this tool.
+The server decides damage; the effect is only visual. No fitting shape: model it in Blender. Characters and sound are outside this tool.

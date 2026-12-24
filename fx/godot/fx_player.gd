@@ -53,8 +53,8 @@ static func _load(folder: String) -> Dictionary:
 	for a in fx.actors:
 		for key in ["pos", "shift", "rot", "spin", "vel"]:
 			a[key] = _vec(a[key])
-		for key in ["scale", "tint"]:
-			for k in a[key]:
+		for key in ["scale", "tint", "slide", "roll"]:
+			for k in a.get(key, []):
 				k[1] = _vec(k[1])
 	_library[folder] = fx
 	return fx
@@ -167,14 +167,24 @@ func _release(index: int) -> void:
 func _pose(node: MeshInstance3D, a: Dictionary, t: float, eye: Vector3) -> void:
 	var age: float = t - a.at[0]
 	var moved: float = minf(age, a.land) if a.has("land") else age
-	var p: Vector3 = _anchor(a, t) + a.pos + a.vel * moved
+	var drag: float = a.get("drag", 0.0)
+	var far := (1.0 - exp(-drag * moved)) / drag if drag > 0.0 else moved
+	var p: Vector3 = _anchor(a, t) + (sample(a.slide, t) if a.has("slide") else a.pos) + a.vel * far
 	p.y -= 0.5 * a.gravity * moved * moved
 	var to := eye - p
 	var frame := _face(a.face, to)
-	p += frame * (a.shift as Vector3) + to.normalized() * a.bias * BIAS
-	var turn: Vector3 = (a.rot + a.spin * moved) * (PI / 180.0)
 	var size: Vector3 = sample(a.scale, t)
-	size = Vector3(maxf(size.x, 0.00001), maxf(size.y, 0.00001), maxf(size.z, 0.00001))  # Never a flat matrix.
+	if a.has("stretch"):  # The recipe has one distance; the game has another.
+		var plan: Vector3 = _fx.path.hit - _fx.path.cast
+		var real := _hit - _cast
+		if plan.length() > 0.001 and real.length() > 0.001:
+			size.x *= real.length() / plan.length()
+			frame = Basis(Vector3.BACK, atan2(real.y, real.x) - atan2(plan.y, plan.x)) * frame
+	p += frame * (a.shift as Vector3) + to.normalized() * a.bias * BIAS
+	var turn: Vector3 = ((sample(a.roll, t) if a.has("roll") else a.rot) + a.spin * moved) * (PI / 180.0)
+	for i in 3:  # Never a flat matrix. A negative size mirrors.
+		if absf(size[i]) < 0.00001:
+			size[i] = 0.00001
 	var basis := frame * Basis.from_euler(turn, EULER_ORDER_XYZ) * Basis.from_scale(size)
 	node.transform = Transform3D(basis, p)
 	node.sorting_offset = a.bias * BIAS

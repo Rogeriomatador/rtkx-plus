@@ -1,6 +1,6 @@
 # Changelog
 
-## Não publicado · Definição em uma chamada e aviso de versão
+## 0.7.0-beta.8 · Habilidades, definição em uma chamada e modo leve
 
 ### Novo
 - **Definição pelo nome em uma chamada, em qualquer linguagem do outline.** `capture` com `view:"auto"` e `query:"nome"` devolve o código exato. `file` é opcional com `--root`: o servidor procura no projeto. `query` aceita até 8 nomes e `Classe.metodo`. No terminal: `rtkx symbol PASTA nome`. Antes isso só existia para Luau e Godot, com o arquivo informado.
@@ -9,8 +9,13 @@
 - **Aviso de versão nova** no `connect`, no máximo uma consulta por dia ao GitHub. Quem usa a estável só é avisado de estáveis. `rtkx update --off`, `RTKX_NO_UPDATE_CHECK=1` ou `CI` desligam.
 - **`rtkx update`** confere o SHA-256 e instala. `--check` só mostra. `--to VERSÃO` volta a uma versão anterior.
 
-### Efeitos a partir de uma imagem
-- **`rtkx fx`** mede uma imagem, cria as peças no Blender em segundo plano, compara o resultado com a imagem e gera modelos e scripts para Roblox e Godot 4. Inclui 19 formas, dois exemplos e a skill opcional `rtkx skill --fx`.
+### Criar habilidades a partir de uma imagem ou de uma ideia
+- **`rtkx fx`** mede uma imagem, cria as peças no Blender em segundo plano, compara o resultado com a imagem e gera modelos e scripts para Roblox e Godot 4. São 31 formas, incluindo raio, chama, explosão, fumaça, feixe, círculo mágico, cristais, fios e poeira.
+- **`rtkx fx plan "raio azul"`** mostra o que decidir antes de desenhar e dá peças, cores, tempos e erros comuns de nove elementos.
+- **Scripts da habilidade prontos:** tempo de espera, alcance, parede no caminho e dano na hora do impacto. No Roblox, o servidor confere cada pedido. Gerar de novo não substitui os seus ajustes.
+- **`rtkx fx shots --frames 12`** mostra o movimento inteiro em uma imagem, com o tempo e a fase em cada quadro. A câmera se ajusta ao efeito.
+- Posição e rotação aceitam tempos, `drag` freia o que foi atirado e `stretch` leva o feixe até o alvo real.
+- Seis exemplos prontos (raio, explosão, gelo, feixe, orbe e corte): `rtkx fx new` lista. Skill opcional: `rtkx skill --fx`.
 - Testado com Blender 5.3 e Godot 4.7.2 no Windows. Os scripts do Roblox passaram só pela verificação de sintaxe: **não testados no Studio**.
 - `rtkx guide` ganhou 17 fichas de Roblox, Godot, Blender e pesquisa. A busca aceita palavras sem acento e sinônimos, e não mistura fichas de outro motor.
 

@@ -1,6 +1,6 @@
 {
   "name": "AzureOrb",
-  "note": "1 unit = height of the character. x is the direction of the shot, y is up. Times in seconds.",
+  "note": "Full ability in five phases: a blue energy orb charges, forms, flies, bursts on the floor and fades. x is the direction of the shot, y is up. Times in seconds.",
   "duration": 3.0,
   "path": {"cast": [0, 0.62, 0], "hit": [4, 0, 0], "time": [1.1, 1.65], "arc": 0.38},
   "palette": {"white": "#f4fdfe", "pale": "#b5f5fd", "cyan": "#68dffc", "sky": "#42c6fc", "blue": "#2ca8fa", "deep": "#1d70e5", "glow": "#1869b7", "gap": "#1d62ab", "band": "#528edc", "bandLight": "#66abee", "bandDark": "#4172ba", "bandPale": "#8ec8f3", "rockLit": "#5d6b94", "rockDark": "#273452", "crack": "#0b1020", "background": "#151c29", "floor": "#28364f"},

@@ -171,7 +171,7 @@ def halo(pal, inner=.0, power=2.2, strength=.6, color='glow'):
     r = np.linspace(inner, 1, 12)
     a = np.arange(48) / 48 * TAU
     al = strength * (1 - (r - inner) / (1 - inner)) ** power
-    c = np.concatenate([np.broadcast_to(rgb(pal[color]), (12, 48, 3)), np.broadcast_to(al[:, None, None], (12, 48, 1))], -1)
+    c = np.concatenate([np.broadcast_to(paint(pal, color)[:3], (12, 48, 3)), np.broadcast_to(al[:, None, None], (12, 48, 1))], -1)
     m = Mesh()
     m.grid(polar(r[:, None], a[None]), c, close=True)
     return m
@@ -205,7 +205,7 @@ def patches(pal, names, alphas, count, seed):
 
 
 def ribbon(pal, turns=2., pitch=.87, width=.26, cone=0., steps=110, seed=2, bright=False):
-    """Band wound round the y axis with radius 1, translucent with pale borders."""
+    """Band wound round the y axis with radius 1, translucent with pale borders. Centred on y = 0, turns * pitch high, starting at +x. cone: how much narrower the top is."""
     u = np.linspace(0, 1, steps)
     a = u * turns * TAU
     r = 1 - cone * u
@@ -337,7 +337,7 @@ def ring(pal, width=.05, glow=.25, broken=0, seed=1):
         keep = np.sin((a[:-1]) * broken + np.random.default_rng(seed).uniform(0, 6)) > -.35
     r = np.array([1 - width / 2, 1 - width / 6, 1 + width / 6, 1 + width / 2])
     c = np.stack([np.stack([paint(pal, x, 1. if k else 0.) for x in ('sky', 'white', 'cyan')]) for k in keep])
-    m.cells(flat(r[None], a[:, None], .002), c)
+    m.cells(flat(r[None], a[:, None], .002), c, a[:, None] / TAU)
     if glow:
         r = np.array([1 - width * 5, 1 - width / 2, 1 + width / 2, 1 + width * 5])
         m.grid(flat(r[None], a[:, None]), np.stack([paint(pal, 'glow', x) for x in (0, glow, glow, 0)])[None])
@@ -369,8 +369,8 @@ def spike(m, pal, deg, length, width, z=0., only=None, tones=('sky', 'cyan', 'wh
             m.cells(q, paint(pal, name))
 
 
-def flare(pal, long=((90, 1.), (270, .96), (180, .86), (0, .88)), diagonal=((44, 1.05), (222, 1.), (136, .9), (318, .88)), short=8, width=.24, glow=.6, broken=2):
-    """Star of light. The first broken diagonals end in a loose needle."""
+def flare(pal, long=((90, 1.), (270, .96), (180, .86), (0, .88)), diagonal=((44, 1.05), (222, 1.), (136, .9), (318, .88)), short=8, width=.24, glow=.6, heart=.17, broken=2):
+    """Star of light. The first broken diagonals end in a loose needle. heart: radius of the white middle, 0 for none. A thin glint: short 0, diagonal [], heart 0, width 0.08."""
     m = Mesh()
     if glow:
         r = np.linspace(0, .62, 9)
@@ -383,14 +383,15 @@ def flare(pal, long=((90, 1.), (270, .96), (180, .86), (0, .88)), diagonal=((44,
         spike(m, pal, d, n, width * .6, 0, tones=('blue', 'cyan', 'white'), broken=i < broken)
     for d, n in long:
         spike(m, pal, d, n, width * (.78 if d % 180 == 0 else 1), .01, tones=('blue', 'cyan', 'white'), concave=.2)
-    a = np.linspace(0, TAU, 25)[:-1]
-    m.poly(polar(np.full(24, .17), a, .025), paint(pal, 'white'))
+    if heart:
+        a = np.linspace(0, TAU, 25)[:-1]
+        m.poly(polar(np.full(24, heart), a, .025), paint(pal, 'white'))
     return m
 
 
 def burst(pal, rays=((90, 1., .24), (127, 1., .22), (58, .99, .16), (76, .83, .2), (25, .8, .18), (107, .68, .24), (59, .63, .26), (136, .6, .24), (150, .62, .2), (40, .55, .24), (12, .55, .18), (168, .55, .18), (3, .5, .16), (177, .5, .16)),
           back=((98, .92), (83, .9), (118, .82), (46, .9), (142, .78), (66, .95), (160, .7), (18, .74)), glow=.55, broken=3):
-    """Fan of uneven spikes standing on the floor, height 1. Turn it to the camera round y. broken: the ray with a loose needle, 0 for none."""
+    """Fan of uneven spikes standing on the floor, height 1. Turn it to the camera round y. rays: rows of angle, length, width; angles go round to 360, so it can be a full star. broken: the ray with a loose needle, 0 for none."""
     m = Mesh()
     if glow:
         r, a = np.linspace(0, 1.05, 10), np.linspace(0, math.pi, 33)
@@ -484,6 +485,12 @@ def rock(pal, aspect=.45, seed=1, edge=True):
         c = dark + (lit - dark) * np.clip(np.floor((s * .5 + .5) * 5) / 4, 0, 1)
         return np.append(c + (rgb(pal['cyan']) * .1 if edge and s > .82 else 0), 1)
     solid(m, v, faces, tone)
+    if edge:  # A pale line where the light touches a corner.
+        color = np.append(np.clip(lit * .55 + rgb(pal['cyan']) * .45, 0, 1), 1)
+        for i in range(3):
+            j = max(range(k), key=lambda j: rows[i][j][1] + rows[i][j][2] * .6 + rows[i + 1][j][1] + rows[i + 1][j][2] * .6)
+            p, q = rows[i][j], rows[i + 1][j]
+            m.poly(np.stack([p, q, q + [0, -.03, .02], p + [0, -.03, .02]]) + [0, .004, .012], color)
     return m
 
 
@@ -576,8 +583,389 @@ def disc(pal, color='cyan', edge='sky', rim=.12):
     return m
 
 
-SHAPES = {f.__name__: f for f in (core, shell, halo, ribbon, orbit, arc, slash, hoop, ring, flare, burst, tail, bow, rock, crystal, kite, cracks, crescent, disc)}
-SOLID = {'core', 'rock', 'crystal'}
+# --- elements ---------------------------------------------------------------
+
+def normals(c):
+    return unit(np.cross([0, 0, 1.], np.gradient(c, axis=0)))
+
+
+def bolt(pal, forks=3, bends=9, width=.05, jag=.09, glow=.45, edge=0., start=1., taper_end=.35, uneven=.32, points=((0., 0.), (1., 0.)), seed=1):
+    """Lightning from the origin to x = 1, drawn from the start. jag: how far it leaves the line. forks: side branches. edge: dark outline as a part of the width. start and taper_end: width at each end, 0 for a point. uneven: long and short legs, 0 to 0.48. points: rows of x (0 to 1) and y of every corner, to copy a drawn bolt; replaces bends and jag. Stretch it by scale [length, r, r]."""
+    rng = np.random.default_rng(seed)
+    m = Mesh()
+    lines = []
+
+    def path(start, angle, length, n, bend):
+        t = np.concatenate([[0], np.sort((np.arange(1, n) + rng.uniform(-uneven, uneven, n - 1)) / n), [1]])
+        off = rng.uniform(.45, 1., n + 1) * np.where(np.arange(n + 1) % 2, 1, -1) * bend
+        off[[0, -1]] = 0
+        d, s = np.array([math.cos(angle), math.sin(angle), 0]), np.array([-math.sin(angle), math.cos(angle), 0])
+        return start + d * (t * length)[:, None] + s * off[:, None], t
+    if len(points) > 2:
+        main = np.array([[x, y, 0.] for x, y in points])
+        t = np.clip(main[:, 0], 0, 1)
+    else:
+        main, t = path(np.zeros(3), 0., 1., max(2, bends), jag)
+    grow = np.minimum(1, start + (1 - start) * np.clip(t / .15, 0, 1))
+    lines.append((main, width * (1 - (1 - taper_end) * t) * grow + .0005, t))
+    for i in range(forks if len(t) > 3 else 0):
+        at = int(np.clip(round((i + rng.uniform(.6, 1.2)) / max(forks, 1) * (len(t) - 3)), 1, len(t) - 2))
+        side = 1 if main[at][1] > 0 else -1  # A fork leaves from the outside of a bend.
+        n = rng.uniform(.16, .34)
+        q, k = path(main[at], side * rng.uniform(.45, .95), n, 4, jag * .4)
+        lines.append((q, width * .6 * (1 - k) + .001, np.clip(t[at] + k * n, 0, 1)))
+        if i % 2 == 0:
+            q2, k2 = path(q[2], side * rng.uniform(-.2, .25), n * .5, 3, jag * .25)
+            lines.append((q2, width * .34 * (1 - k2) + .001, np.clip(t[at] + n * (.5 + k2 * .5), 0, 1)))
+
+    def joined(c, w, color, z, u):
+        # Mitred corners keep the zigzag sharp and without holes.
+        d = unit(np.diff(c, axis=0))
+        s = np.stack([-d[:, 1], d[:, 0], d[:, 2]], -1)
+        a, b = np.concatenate([s[:1], s]), np.concatenate([s, s[-1:]])
+        mid = unit(a + b)
+        mid = mid / np.maximum((mid * b).sum(1, keepdims=True), .45)
+        half = mid * w[:, None] / 2
+        return np.stack([c - half, c + half], 1) + [0, 0, z]
+    if glow:
+        for c, w, u in lines:
+            # The light follows a rounded copy of the line, so it has no corners.
+            k = np.linspace(0, 1, 28)
+            at = np.linspace(0, 1, len(c))
+            q = np.stack([np.interp(k, at, c[:, i]) for i in range(3)], -1)
+            for _ in range(5 + int(w.max() * 260)):  # A wide line needs a straighter light, or it folds.
+                q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
+            side = np.linspace(-1, 1, 9)
+            reach = (np.interp(k, at, w) * 1.2 + width * 1.7 * taper(k, .12, .12, .5))[:, None] * side
+            m.grid(q[:, None] + normals(q)[:, None] * reach[..., None] + [0, 0, -.01],
+                   np.stack([paint(pal, 'glow', glow * (1 - abs(x)) ** 1.8) for x in side])[None], np.interp(k, at, u)[:, None])
+    for i, (name, k) in enumerate(((('deep', 1 + edge),) if edge else ()) + (('sky', 1.), ('cyan', .7), ('white', .42))):
+        for c, w, u in lines:
+            m.cells(joined(c, w * k, name, i * .004, u), paint(pal, name), np.stack([u, u], 1))
+    return m
+
+
+def flame(pal, tongues=7, spread=.42, width=.3, sway=.12, lean=0., glow=.4, seed=1):
+    """Fire standing on the floor, height 1: curved tongues that melt into one body, dark edge to light heart. lean: tips blown to +x."""
+    rng = np.random.default_rng(seed)
+    m = Mesh()
+    k = 18
+    t = np.linspace(0, 1, k)
+    if glow:
+        r, a = np.linspace(0, 1, 9), np.arange(36) / 36 * TAU
+        c = np.stack([paint(pal, 'glow', glow * (1 - x) ** 1.8) for x in r])
+        m.grid(polar(r[:, None], a[None], -.02) * [spread * 2.1, .8, 1] + [0, .38, 0], np.broadcast_to(c[:, None], (9, 36, 4)), close=True)
+    items = []
+    for i in range(tongues):
+        x = (i / max(tongues - 1, 1) - .5) * 2 if tongues > 1 else 0.
+        # The middle is tall; neighbours differ, so the outline never looks like a comb.
+        h = (1 - .62 * abs(x) ** 1.3) * (1. if i % 2 == (tongues // 2) % 2 else rng.uniform(.58, .8)) * rng.uniform(.92, 1.)
+        if i == tongues // 2:
+            x, h = x * .4, 1.  # Always one of full height.
+        phase = rng.uniform(0, TAU)
+        bend = sway * h * np.sin(t * 4.2 + phase) * t + lean * h * t ** 1.8 - x * spread * .25 * t ** 2
+        items.append((x * spread, h, bend, width * rng.uniform(.85, 1.15) * (1 - .25 * abs(x))))
+    for j, (name, tall, wide) in enumerate((('deep', 1., 1.), ('sky', .8, .8), ('cyan', .58, .6), ('white', .36, .4))):
+        if tongues > 2:  # A low foot joins the tongues.
+            m.poly(polar(np.ones(25), np.linspace(0, math.pi, 25), j * .006 - .001) * [spread * (.75 + .25 * tall) + width * .2 * wide, .07 * wide, 1], paint(pal, name))
+        for x, h, bend, w in items:
+            body = (1 - t) ** .85 * (1 + .75 * np.sin(np.clip(t * 1.7, 0, 1) * math.pi))
+            c = np.stack([x * (.75 + .25 * tall) + bend * tall, t * h * tall, np.zeros(k)], -1)
+            strip(m, c + [0, 0, j * .006], np.tile([1., 0, 0], (k, 1)), w * wide * body + .001, [(0, 1, lambda v, name=name: paint(pal, name))], u=t * h * tall)
+    return m
+
+
+def puff(pal, lobes=9, flat=.0, dark='bandDark', mid='band', light='bandLight', shine='bandPale', shade=.16, merge=False, variety=.5, rim=0., rim_color='cyan', seed=1):
+    """Cartoon smoke of radius about 1: round lobes with a dark side below and light above. flat: 0 a ball, 1 a low cloud on the floor. merge: one soft mass instead of separate balls. variety: 0 equal lobes to 1 very different. rim: colored light under the cloud. erase breaks it up lobe by lobe. Name the four colors or give the piece its own palette."""
+    rng = np.random.default_rng(seed)
+    m = Mesh()
+    balls = [(0., 0., .62)]
+    for i in range(lobes):
+        a = (i + rng.uniform(-.25, .25)) / max(lobes, 1) * TAU
+        r = .36 + (rng.uniform(0, 1) * 2 - 1) * .2 * variety
+        d = 1 - r
+        balls.append((math.cos(a) * d, math.sin(a) * d, r))
+    t = np.arange(28) / 28 * TAU
+    squash = 1 - .55 * flat
+    balls = balls[1:] + balls[:1]
+    # Each lobe has its own place in the order used by wipe and erase; the middle goes halfway.
+    n = len(balls)
+    label = np.append(np.random.default_rng(seed + 99).permutation(n - 1) / max(n - 2, 1) * .9 + .05, .55)
+    if rim:
+        for (x, y, r), k in zip(balls, label):
+            m.poly(polar(np.full(28, r + rim), t) * [1, squash, 1] + [x + rim * .3, y * squash + flat * .45 - rim * .7, -.006], paint(pal, rim_color), k)
+    m.poly(polar(np.full(28, .7), t) * [1, squash, 1] + [0, flat * .45, 0], paint(pal, dark), label[-1])
+    order = sorted(range(len(balls)), key=lambda i: -balls[i][1])  # Lower lobes stand in front.
+    tones = ((dark, 1., 0.), (mid, .9, .5), (light, .64, 1.5), (shine, .26, 2.5))
+    layers = [(place, i, j) for place, i in enumerate(order) for j in range(4)]
+    if merge:  # One tone of the whole cloud at a time, so the lobes flow into each other.
+        layers.sort(key=lambda q: (q[2], q[0]))
+    for depth, (place, i, j) in enumerate(layers):
+        x, y, r = balls[i]
+        name, k, up = tones[j]
+        if j == 3 and (y < .1 or r < .34) or j == 2 and y < -.45:
+            continue  # Only the upper lobes catch the light.
+        if merge:
+            up, k = up * .8, k * (1, 1.02, 1.12, 1.)[j]
+        c = np.array([x - shade * up * r * .7, y * squash + shade * up * r + flat * .45, depth * .0025])
+        m.poly(polar(np.full(28, r * k), t) * [1, squash, 1] + c, paint(pal, name), label[i])
+    if flat:  # Nothing goes below the floor.
+        for v in m.v:
+            v[:, 1] = np.maximum(v[:, 1], 0)
+    return m
+
+
+def beam(pal, width=.16, wave=.3, waves=6, head=.0, tail=.12, glow=.5, core=.42, seed=1):
+    """Ray from the origin to x = 1 in flat bands with a living edge. width: total height for length 1. wave: how rough the edge is. head and tail: length of the taper at each end, 0 for a straight cut."""
+    rng = np.random.default_rng(seed)
+    n = 96
+    u = np.linspace(0, 1, n)
+    ends = np.ones(n)
+    if tail:
+        ends = ends * np.sin(np.clip(u / tail, 0, 1) * math.pi / 2) ** .7
+    if head:
+        ends = ends * np.sin(np.clip((1 - u) / head, 0, 1) * math.pi / 2) ** .7
+
+    def edge(rough, k):
+        # Pointed crests, like drawn energy, not a sine.
+        x = u * waves * k + rng.uniform(0, 1)
+        saw = np.abs((x % 1) - .72) / .72
+        return 1 + rough * (np.clip(1 - saw, 0, 1) ** 1.6 * 2 - .6) * (.6 + .4 * np.sin(u * 9 + rng.uniform(0, 6)))
+    m = Mesh()
+    if glow:
+        s = np.linspace(-1, 1, 13)
+        p = np.stack([np.broadcast_to(u[:, None], (n, 13)), s * (width * 1.15 * (.2 + .8 * ends))[:, None], np.full((n, 13), -.01)], -1)
+        fade = np.minimum(np.clip(u / .06, 0, 1), np.clip((1 - u) / .06, 0, 1))
+        c = np.stack([np.stack([paint(pal, 'glow', glow * f * (1 - abs(a)) ** 1.7) for a in s]) for f in fade])
+        m.grid(p, c, u[:, None])
+    for j, (name, k, rough) in enumerate((('deep', 1., 1.), ('sky', .8, .8), ('cyan', .62, .5), ('white', core, .2))):
+        up, down = (edge(wave * 1.6 * rough, 1 + j * .4) * ends * width / 2 * k for _ in range(2))
+        z = np.full(n, j * .006)
+        m.cells(np.stack([np.stack([u, -down, z], -1), np.stack([u, up, z], -1)], 1), paint(pal, name), np.stack([u, u], 1))
+    return m
+
+
+def seal(pal, points=6, rings=3, glyphs=12, line=.018, glow=.3, seed=1):
+    """Magic circle of radius 1 on the floor: rings, star with points, ticks and invented signs. Use rot [90, 0, 0] to stand it up."""
+    rng = np.random.default_rng(seed)
+    m = Mesh()
+    n = 96
+    a = np.linspace(0, TAU, n + 1)
+
+    def lay(p):
+        return np.stack([p[..., 0], p[..., 2], p[..., 1]], -1)
+
+    def ringed(r, w, name, z):
+        m.cells(lay(polar(np.array([r - w / 2, r + w / 2])[None], a[:, None], z)), paint(pal, name), np.stack([a, a], 1) / TAU)
+
+    def stroke(p, q, w, name, z, u):
+        p, q = np.array(p, float), np.array(q, float)
+        d = q - p
+        d = d / max(np.linalg.norm(d), 1e-9)
+        s = np.array([-d[1], d[0]]) * w / 2
+        c = np.array([p - s, p + s, q + s, q - s])
+        m.poly(lay(np.concatenate([c, np.full((4, 1), z)], 1)), paint(pal, name), u)
+    if glow:
+        r = np.linspace(.0, 1.18, 14)
+        c = np.stack([paint(pal, 'glow', glow * (.35 + .65 * math.exp(-((x - .9) / .16) ** 2)) * min(1, (1.18 - x) / .2)) for x in r])
+        m.grid(lay(polar(r[:, None], a[None], 0)), np.broadcast_to(c[:, None], (14, n + 1, 4)))
+    radii = [1., .8, .5, .3, .62][:max(rings, 1)]
+    for i, r in enumerate(radii):
+        ringed(r, line * (2.2 if i == 0 else 1.5), 'sky', .002)
+        ringed(r, line * (1. if i == 0 else .7), 'white', .004)
+    inner = radii[1] if len(radii) > 1 else .8
+    if points >= 3:
+        step = 2 if points > 4 else 1
+        at = [np.array([math.cos(i / points * TAU + math.pi / 2), math.sin(i / points * TAU + math.pi / 2)]) * inner for i in range(points)]
+        for i in range(points):
+            for w, name, z in ((1.6, 'sky', .002), (.7, 'white', .004)):
+                stroke(at[i], at[(i + step) % points], line * w, name, z, i / points)
+    for i in range(glyphs):
+        b = (i + .5) / glyphs * TAU
+        d, s = np.array([math.cos(b), math.sin(b)]), np.array([-math.sin(b), math.cos(b)])
+        mid, h = d * (1 + inner) / 2, (1 - inner) * .27
+        spots = [mid + d * h * y + s * h * x for x, y in ((-1, -1), (-1, 1), (0, 0), (1, 1), (1, -1), (0, 1))]
+        order = rng.permutation(6)[:4]
+        for p, q in zip(order[:-1], order[1:]):
+            stroke(spots[p], spots[q], line * .9, 'cyan', .003, i / glyphs)
+    return m
+
+
+def cluster(pal, count=9, spread=.55, lean=38., thick=.17, edge=.05, streaks=1, cut=0., seed=1):
+    """Sharp crystals bursting from the floor, height 1, leaning outward. Solid, with baked light. cut: 0 whole, or the part left of each broken crystal. For one straight crystal use prism."""
+    rng = np.random.default_rng(seed)
+    m = Mesh()
+    for i in range(count):
+        far = (i / max(count - 1, 1)) ** .7  # The first is the tall one in the middle.
+        a = i * 2.399 + rng.uniform(-.3, .3)
+        h = (1 - .62 * far) * rng.uniform(.88, 1.)
+        w = thick * (.55 + .45 * h) * rng.uniform(.85, 1.15)
+        tilt = math.radians(lean) * far * rng.uniform(.75, 1.15) + (.06 if i == 0 and lean else 0)
+        up = np.array([math.sin(tilt) * math.cos(a), math.cos(tilt), math.sin(tilt) * math.sin(a)])
+        x = unit(np.cross(up, [.3, .1, 1.]))
+        base = np.array([math.cos(a), 0, math.sin(a) * .7]) * spread * far * .8 - up * .08
+        gem(m, pal, base, up, x, h, w, 5, rng.uniform(.62, .78), rng, 1., edge, streaks, cut * rng.uniform(.6, 1.) if cut else 0)
+    return m
+
+
+def swirl(pal, turns=1.1, width=.2, open=.25, arms=1, glow=.25, soft=1., seed=1):
+    """Curled stroke of wind, water or dark energy, radius 1, thick outside and thin at the curl. open: radius where the curl ends. arms: strokes round the centre. soft: opacity."""
+    rng = np.random.default_rng(seed)
+    m = Mesh()
+    n = max(24, int(60 * turns))
+    u = np.linspace(0, 1, n)
+    for i in range(arms):
+        grow = 1. if i == 0 else rng.uniform(.78, .98)
+        a = i / max(arms, 1) * TAU + u * turns * TAU
+        r = (1 - (1 - open) * u ** .85) * grow
+        c = polar(r, a)
+        s = normals(c)
+        w = width * grow * np.sin(np.clip(u / .35, 0, 1) * math.pi / 2) * (1 - u) ** .7 + .002
+        if glow:
+            k = np.array([-1., -.4, .4, 1.])
+            m.grid(c[:, None] + s[:, None] * (k * (w * 1.3 + .02)[:, None])[..., None] + [0, 0, -.01], np.stack([paint(pal, 'glow', x) for x in (0, glow, glow, 0)])[None], u[:, None])
+        for j, (name, v0, v1) in enumerate((('deep', 0, 1), ('sky', .12, .84), ('cyan', .3, .7), ('white', .42, .6))):
+            strip(m, c + [0, 0, j * .004], -s, w, [(v0, v1, lambda x, name=name: paint(pal, name, soft))], u=u)
+    return m
+
+
+# --- more pieces ------------------------------------------------------------
+
+def thread(pal, bend=.2, wave=0., sway=.08, width=.035, peak=.4, glow=.35, core=.45):
+    """Tapered curve, length 1 along x, centred. bend: height of the arc. wave: number of S turns, each as high as sway. peak: where it is widest."""
+    n = 40
+    u = np.linspace(0, 1, n)
+    y = bend * (1 - (2 * u - 1) ** 2) + (sway * np.sin(u * wave * TAU) * taper(u, .25, .25) if wave else 0)
+    c = np.stack([u - .5, y, np.zeros(n)], -1)
+    s = normals(c)
+    peak = min(max(peak, .05), .95)
+    w = width * np.sin(np.clip(np.where(u < peak, u / peak, (1 - u) / (1 - peak)), 0, 1) * math.pi / 2) ** .9 + .0008
+    m = Mesh()
+    if glow:
+        k = np.linspace(-1, 1, 7)
+        m.grid(c[:, None] + s[:, None] * (k * (w * 1.6 + width * .7 * taper(u, .2, .2))[:, None])[..., None] + [0, 0, -.01],
+               np.stack([paint(pal, 'glow', glow * (1 - abs(x)) ** 1.6) for x in k])[None], u[:, None])
+    for j, (name, part) in enumerate((('sky', 1.), ('cyan', .5 + core * .4), ('white', core))):
+        strip(m, c + [0, 0, j * .003], s, w * part, [(0, 1, lambda x, name=name: paint(pal, name))], u=u)
+    return m
+
+
+def blaze(pal, tongues=((95, 1., .44, -18), (64, .86, .4, 16), (124, .84, .42, -18), (40, .72, .34, 16), (147, .7, .34, -14), (80, .7, .3, 24), (110, .66, .3, 20), (18, .5, .2, 10), (163, .5, .2, -10)), heart=.16, glow=.45, floor=True):
+    """Explosion of curved flames from one centre, height 1, in five bands that melt together. tongues: rows of angle, length, width, curl in degrees. floor: cut at y = 0, false for flames all round."""
+    m = Mesh()
+    k = 20
+    t = np.linspace(0, 1, k)
+    if glow:
+        r, a = np.linspace(0, 1.1, 10), np.linspace(0, math.pi if floor else TAU, 41)
+        c = np.stack([paint(pal, 'glow', glow * (1 - x / 1.1) ** 1.8) for x in r])
+        m.grid(polar(r[:, None], a[None], -.02), np.broadcast_to(c[:, None], (10, 41, 4)))
+    for j, (name, tall, wide) in enumerate((('gap', 1., 1.), ('deep', .93, .84), ('sky', .8, .66), ('cyan', .62, .48), ('white', .43, .28))):
+        for deg, length, width, curl in tongues:
+            a = np.radians(deg + curl * (np.sin(t * 4.4) * .5 + t ** 2 * 1.1 - .2))  # An S, never a straight spike.
+            c = polar(t * length * tall, a, j * .006)
+            body = (1 - t) ** .8 * (1 + .55 * np.sin(np.clip(t * 1.5, 0, 1) * math.pi)) * (.72 + .28 * np.clip(t * 4, 0, 1))
+            strip(m, c, normals(c), width * wide * body + .001, [(0, 1, lambda x, name=name: paint(pal, name))], u=t * length * tall)
+    if heart:
+        a = np.arange(28) / 28 * TAU
+        m.poly(polar(np.full(28, heart), a, .031) * [1.35, .8, 1], paint(pal, 'white'))
+    if floor:
+        for v in m.v:
+            v[:, 1] = np.maximum(v[:, 1], 0)
+    return m
+
+
+def gem(m, pal, base, up, x, h, w, sides, shoulder, rng, wobble=1., edge=.05, streaks=1, cut=0., taper_foot=.72):
+    """One crystal with flat baked light, a bright line on its lit edges and slanted reflections."""
+    y = np.cross(up, x)
+    b = (np.arange(sides) + .5 * (sides % 2) + rng.uniform(-.16, .16, sides) * wobble) / sides * TAU
+    rows = [base + up * (at * h) + (x * np.cos(b)[:, None] + y * np.sin(b)[:, None]) * w * r * (1 + rng.uniform(-.1, .1, sides) * wobble)[:, None] / 1.6
+            for at, r in ((0, taper_foot), (shoulder, 1.))]
+    tones = ['bandDark', 'deep', 'blue', 'sky', 'cyan', 'pale', 'white']
+
+    def tone(s, p):
+        q = (s * .5 + .5) * .75 + .3 * np.clip(np.dot(p - base, up) / max(h, 1e-6), 0, 1) * min(1, h + .3)
+        return paint(pal, tones[int(np.clip(q * 6.6, 0, 6))])
+    if cut:
+        # Broken top: a slanted white face.
+        slope = up * h * .16
+        rows[1] = rows[0] + (rows[1] - rows[0]) * cut / shoulder + np.cos(b + rng.uniform(0, 6))[:, None] * slope
+        v = np.concatenate(rows)
+        faces = [[j, (j + 1) % sides, sides + (j + 1) % sides, sides + j] for j in range(sides)]
+        solid(m, v, faces, tone)
+        mid = rows[1].mean(0)
+        for j in range(sides):
+            m.poly(np.stack([mid, rows[1][j], rows[1][(j + 1) % sides]]), paint(pal, 'white' if j % 3 else 'pale'))
+    else:
+        tip = base + up * h * (1 + .06 * wobble) + x * w * rng.uniform(-.2, .2) * wobble
+        v = np.concatenate([*rows, [tip]])
+        faces = [[j, (j + 1) % sides, sides + (j + 1) % sides, sides + j] for j in range(sides)] + [[sides + j, sides + (j + 1) % sides, 2 * sides] for j in range(sides)]
+        solid(m, v, faces, tone)
+    axis = lambda p: p - (base + up * np.dot(p - base, up))
+    for j in range(sides):
+        a, c = rows[0][j], rows[1][j]
+        d, e = rows[0][(j + 1) % sides], rows[1][(j + 1) % sides]
+        n = unit(np.cross(c - a, d - a))
+        if np.dot(n, axis((a + d) / 2)) < 0:
+            n = -n
+        lit = float(np.dot(n, unit(np.array([-.45, .35, .8]))))
+        lift = n * .004
+        if edge and lit > .1:  # A line on the left side of each lit face.
+            left, right = (0, 1) if np.dot(np.cross([0, 1., 0], n), d - a) > 0 else (1, 0)
+            ends = ((a, c), (d, e))
+            p, q = ends[left], ends[right]
+            m.poly(np.stack([p[0], p[0] + (q[0] - p[0]) * edge * 2, p[1] + (q[1] - p[1]) * edge * 2, p[1]]) + lift, paint(pal, 'white'))
+        for i in range(streaks if lit > .1 else 0):
+            at, size = rng.uniform(.25, .72), rng.uniform(.05, .13)
+            f = lambda s, r: a + (d - a) * r + ((c - a) + ((e - d) - (c - a)) * r) * s
+            m.poly(np.stack([f(at, .14), f(at + .1, .92), f(at + .1 + size, .92), f(at + size, .14)]) + lift, paint(pal, 'pale' if i % 2 else 'cyan'))
+
+
+def prism(pal, sides=6, aspect=.26, tip=.28, edge=.05, streaks=2, cut=0., rough=0., seed=1):
+    """One upright crystal on the floor, height 1, tip exactly above the foot. tip: part taken by the point. edge: bright line. streaks: slanted reflections. cut: 0 whole, or the height where it is broken. rough: 0 regular to 1 natural."""
+    m = Mesh()
+    gem(m, pal, np.zeros(3), np.array([0, 1., 0]), np.array([1., 0, 0]), 1., aspect * .8, max(3, sides), 1 - min(max(tip, .02), .9), np.random.default_rng(seed), rough, edge, streaks, min(cut, .95))
+    return m
+
+
+def shard(pal, sides=5, aspect=.42, skew=.3, edge=.06, seed=1):
+    """Broken splinter, length 1 along x: one long point, one blunt torn end, uneven faces with a bright edge."""
+    rng = np.random.default_rng(seed)
+    sides = max(3, sides)
+    a = (np.arange(sides) + rng.uniform(-.25, .25, sides)) / sides * TAU
+    r = aspect / 2 * rng.uniform(.75, 1.15, sides)
+    mid = np.stack([rng.uniform(-.2, .12, sides), r * np.cos(a) + skew * aspect * .3, r * np.sin(a) * .7], -1)
+    end = np.stack([-.5 + rng.uniform(0, .22, sides), r * .5 * np.cos(a), r * .5 * np.sin(a) * .7], -1)
+    v = np.concatenate([end, mid, [[.5, -skew * aspect * .5, 0]]])
+    k = sides
+    faces = [[j, (j + 1) % k, k + (j + 1) % k, k + j] for j in range(k)] + [[k + j, k + (j + 1) % k, 2 * k] for j in range(k)] + [list(range(k))]
+    m = Mesh()
+    solid(m, v, faces, lambda s, p: paint(pal, ['deep', 'blue', 'sky', 'cyan', 'pale'][int(np.clip((s + 1) * 2.5, 0, 4))]))
+    if edge:
+        front = max(range(k), key=lambda j: mid[j][2] + mid[j][1] * .5)
+        for p, q in ((mid[front], v[-1]), (end[front], mid[front])):
+            d = unit(np.cross(q - p, [0, 0, 1.])) * edge * aspect
+            m.poly(np.stack([p - d, p + d, q + d * .2, q - d * .2]) + [0, 0, .006], paint(pal, 'white'))
+    return m
+
+
+def dust(pal, count=40, spread=1., inner=.1, tall=1., size=.05, aspect=.45, seed=1):
+    """Many loose sparks in one piece, inside radius spread. tall: 1 round, 0.2 a low band. erase removes them one by one. Cheaper than scatter; use two or three with other timing."""
+    rng = np.random.default_rng(seed)
+    m = Mesh()
+    for i in range(count):
+        a, r = rng.uniform(0, TAU), spread * math.sqrt(rng.uniform((inner / max(spread, 1e-6)) ** 2 if inner < spread else 0, 1))
+        c = np.array([r * math.cos(a), r * math.sin(a) * tall, rng.uniform(-.1, .1) * spread])
+        k = size * (.35 + rng.uniform(0, 1) ** 2.2 * 1.1)
+        d = rng.uniform(-.5, .5) + (0 if i % 3 else math.pi / 2)
+        x, y = np.array([math.cos(d), math.sin(d), 0]), np.array([-math.sin(d), math.cos(d), 0])
+        m.poly(np.stack([c + x * k, c + y * k * aspect, c - x * k, c - y * k * aspect]), paint(pal, ['white', 'cyan', 'sky'][i % 3]), (i + .5) / count)
+    return m
+
+
+SHAPES = {f.__name__: f for f in (core, shell, halo, ribbon, orbit, arc, slash, hoop, ring, flare, burst, tail, bow, rock, crystal, kite, cracks, crescent, disc, bolt, flame, puff, beam, seal, cluster, swirl, thread, blaze, prism, shard, dust)}
+# Shapes drawn without a direction get one here, so that wipe and erase work on every piece.
+ALONG = {'disc': 'x', 'kite': 'x', 'rock': 'x', 'crystal': 'x', 'shard': 'x', 'core': 'r', 'shell': 'r', 'halo': 'r', 'flare': 'r', 'burst': 'r', 'cracks': 'r', 'cluster': 'y', 'prism': 'y', 'hoop': 'y'}
+SOLID = {'core', 'rock', 'crystal', 'cluster', 'prism', 'shard'}
 
 
 def make(shape, pal, params):
@@ -589,6 +977,10 @@ def make(shape, pal, params):
     try:
         with np.errstate(all='ignore'):
             data = SHAPES[shape](pal, **params).arrays()
+            if shape in ALONG and len(data[0]):
+                v = data[0]
+                d = np.linalg.norm(v, axis=1) if ALONG[shape] == 'r' else v[:, 'xy'.index(ALONG[shape])]
+                data = (*data[:3], (d - d.min()) / max(np.ptp(d), 1e-9))
     except Exception as e:
         raise ValueError('%s cannot be built with these options (%s)' % (shape, e)) from None
     if not len(data[1]) or not all(np.isfinite(x).all() for x in data):

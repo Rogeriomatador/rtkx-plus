@@ -46,6 +46,33 @@ test('mistakes in a recipe name the place',()=>{
   bad(shot({floor:'#1a141a'}),/true or false/)
   bad(shot({ref:[0,0,4480,450]}),/ref.*4480/)
   bad(null,/./)
+  bad(small({shift:[[0,[0,0,0]],[1,[1,0,0]]]}),/does not take keys.*pos/)
+  bad(small({pos:[[0,[0,0,0]],[1,[1,0,0]]],gravity:3}),/gravity/)
+  bad(small({scale:[[0,1],[1,-1]]}),/changes sign/)
+  bad(small({stretch:true,face:'camera'}),/stretch/)
+  bad(small({drag:-1}),/drag/)
+  const both=small({typo:1});both.actors.push({piece:'nope'})
+  bad(both,/typo[\s\S]*\n[\s\S]*unknown piece/)
+})
+test('position and rotation take keys, scatter keeps them, and unused pieces are only reported',t=>{
+  const a=fx.compile(small({pos:[[0,[0,0,0]],[1,[2,0,0],'out']],rot:[[0,[0,0,10]],[1,[0,0,90]]],scatter:{count:3,angle:[0,0],radius:.5}})).actors
+  assert.equal(a.length,3)
+  for(const x of a){assert.deepEqual([x.slide[0][1],x.slide[1][1],x.slide[1][2]],[[.5,0,0],[2.5,0,0],'out']);assert.deepEqual(x.roll.map(k=>k[1][2]),[10,90])}
+  const lost=fx.compile(small({scatter:{count:8,area:[4,2,0],turn:false}})).actors
+  assert.ok(new Set(lost.map(x=>x.pos[0])).size===8&&lost.every(x=>Math.abs(x.pos[0])<=2&&x.rot[2]===0))
+  const spare=small({},{pieces:{ball:{shape:'core'},other:{shape:'ring'}}}),file=path.join(temp(t),'a.json')
+  fs.writeFileSync(file,JSON.stringify(spare))
+  assert.match(fx.command(['check',file]),/Not used by any actor: other/)
+  assert.deepEqual(Object.keys(fx.compile(spare).pieces),['ball'])
+})
+test('a negative scale becomes a mirrored piece with positive sizes',()=>{
+  const a=fx.compile(small({scale:[[0,[-1,1,1]],[1,[-2,2,1]]]},{shots:[{name:'one',time:.5,height:1,only:['ball']}]}))
+  assert.deepEqual([Object.keys(a.pieces),a.pieces.ball_x.mirror,a.actors[0].scale[1][1],a.shots[0].only],[['ball_x'],'x',[2,2,1],['ball_x']])
+})
+test('drag slows a thrown piece, and it still lands on the floor',()=>{
+  const land=drag=>fx.compile(small({vel:[3,2,0],gravity:4,...(drag&&{drag})})).actors[0].land
+  const free=land(0),slow=land(3),y=.6-.03+2*(1-Math.exp(-3*slow))/3-2*slow*slow
+  assert.ok(slow<free&&Math.abs(y)<.001,String(y))
 })
 test('keys are sampled with their ease',()=>{
   const k=[[0,0,'linear'],[1,10,'linear'],[2,20,'in'],[3,0,'step']]
@@ -70,6 +97,13 @@ test('command checks arguments before running a program',t=>{
   assert.equal(JSON.parse(fs.readFileSync(file)).name,'MyOrb')
   assert.match(fx.command(['new','Big',path.join(dir,'b.json'),'azure-orb']),/Created/)
   assert.throws(()=>fx.command(['new','X',path.join(dir,'c.json'),'other']),/Examples/)
+  for(const name of fs.readdirSync(path.join(fx.HERE,'examples'))){
+    const recipe=JSON.parse(fs.readFileSync(path.join(fx.HERE,'examples',name),'utf8'))
+    assert.ok(recipe.note.length>20&&fx.compile(recipe).shots.length,name)
+    assert.ok(fx.command(['new']).includes('  '+name.slice(0,-5)+': '))
+  }
+  assert.throws(()=>fx.command(['shots',file,'--out',dir,'--frames','2']),/4 to 36/)
+  assert.throws(()=>fx.command(['check',file,'--frames','8']),/fx shots/)
   assert.throws(()=>fx.command(['new','MyOrb',file]),/exists/)
   assert.match(fx.command(['check',file]),/^MyOrb: \d+ pieces/)
   assert.match(fx.command(['shapes','tail']),/^tail\(spikes=.*Colors: white/)
@@ -86,6 +120,30 @@ test('command checks arguments before running a program',t=>{
   fs.writeFileSync(file,'{')
   assert.throws(()=>fx.command(['check',file]),/not valid JSON/)
 })
+test('the plan names pieces and colors that exist, and finds the element in both languages',()=>{
+  const all=JSON.parse(fs.readFileSync(path.join(fx.HERE,'elements.json'),'utf8'))
+  for(const [name,e] of Object.entries(all)){
+    for(const [key,color] of Object.entries(e.palette))assert.ok(fx.PALETTE[key]&&/^#[0-9a-f]{6}$/.test(color),name+' '+key)
+    assert.ok(fx.SHAPES.filter(s=>new RegExp('\\b'+s+'\\b').test(e.pieces)).length>=4,name)
+  }
+  for(const [name,e] of Object.entries(all))if(e.example)assert.ok(fs.existsSync(path.join(fx.HERE,'examples',e.example+'.json')),name)
+  assert.match(fx.command(['plan','um','trovão','azul']),/\nlightning\n/)
+  assert.match(fx.command(['plan','ice spikes']),/\nice\n/)
+  assert.match(fx.command(['plan']),/Elements: fire/)
+})
+test('ability scripts carry the name and the moment of the hit, with valid Luau',async()=>{
+  const {Parser,Language}=require('web-tree-sitter')
+  await Parser.init()
+  const parser=new Parser();parser.setLanguage(await Language.load(path.join(__dirname,'vendor','tree-sitter-luau.wasm')))
+  const orb=fx.compile(example())
+  for(const side of ['server','client']){
+    const text=fx.ability('roblox/Ability.'+side+'.luau',orb).toString()
+    assert.equal(parser.parse(text).rootNode.hasError,false)
+    assert.match(text,/AzureOrbCast/);assert.doesNotMatch(text,/__[A-Z]+__/)
+  }
+  assert.match(fx.ability('roblox/Ability.server.luau',orb).toString(),/HIT_TIME = 1\.65 .*Impact/)
+  assert.match(fx.ability('godot/ability.gd',fx.compile(small({at:[0,2]},{duration:2}))).toString(),/hit_time := 1\.0 /)
+})
 test('guide search accepts text without accents, synonyms and keeps to the engine',()=>{
   const ids=(q,n=3)=>require('./guide.cjs').guide(q,n).split('\n\n').map(x=>x.split('\n')[0])
   assert.ok(ids('explosao no roblox').includes('vfx-emitter'))
@@ -101,7 +159,10 @@ if(process.env.RTKX_BLENDER){
     fs.writeFileSync(file,JSON.stringify(small({wipe:[[0,0],[1,1]]},{pieces:{ball:{shape:'slash'}}})))
     assert.match(fx.command(['build',file,'--out',out]),/triangles/)
     assert.deepEqual(fs.readdirSync(out).sort(),['Tiny-LEIAME.md','godot','roblox'])
-    assert.deepEqual(fs.readdirSync(path.join(out,'roblox')).sort(),['FxPlayer.luau','Tiny-pieces.fbx','Tiny.luau'])
+    assert.deepEqual(fs.readdirSync(path.join(out,'roblox')).sort(),['FxPlayer.luau','Tiny-pieces.fbx','Tiny.luau','TinyAbility.client.luau','TinyAbility.server.luau'])
+    fs.writeFileSync(path.join(out,'roblox','TinyAbility.server.luau'),'mine')
+    assert.match(fx.command(['build',file,'--out',out]),/server\.luau  kept/)
+    assert.equal(fs.readFileSync(path.join(out,'roblox','TinyAbility.server.luau'),'utf8'),'mine')
     fs.writeFileSync(file,JSON.stringify(small({},{pieces:{ball:{shape:'halo',inner:1}}})))
     assert.throws(()=>fx.command(['build',file,'--out',out]),/pieces\.ball: halo/)
     assert.match(fx.command(['shapes','--out',out]),/shapes\.png/)

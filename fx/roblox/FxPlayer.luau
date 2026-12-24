@@ -19,7 +19,7 @@ export type Key = { any }
 export type Actor = {
 	piece: string, at: { number }, anchor: string, along: number?, face: string,
 	pos: Vector3, shift: Vector3, rot: Vector3, spin: Vector3, vel: Vector3,
-	gravity: number, land: number?, bias: number,
+	gravity: number, land: number?, bias: number, drag: number?, stretch: boolean?, slide: { Key }?, roll: { Key }?,
 	scale: { Key }, alpha: { Key }, tint: { Key }, wipe: { Key }?, erase: { Key }?,
 }
 export type Part = { name: string, u0: number, u1: number, center: Vector3, size: Vector3 }
@@ -143,15 +143,27 @@ end
 function FxPlayer.pose(effect: Effect, hit: Vector3, a: Actor, t: number, eye: Vector3): (CFrame, Vector3)
 	local age = t - a.at[1]
 	local moved = if a.land then math.min(age, a.land) else age
-	local p = anchor(effect, hit, a, t) + a.pos + a.vel * moved - Vector3.new(0, 0.5 * a.gravity * moved * moved, 0)
+	local drag = a.drag or 0
+	local far = if drag > 0 then (1 - math.exp(-drag * moved)) / drag else moved
+	local place: Vector3 = if a.slide then sample(a.slide, t) else a.pos
+	local p = anchor(effect, hit, a, t) + place + a.vel * far - Vector3.new(0, 0.5 * a.gravity * moved * moved, 0)
 	local to = eye - p
 	local frame = facing(a.face, to)
+	local scale: Vector3 = sample(a.scale, t)
+	if a.stretch then -- The recipe has one distance; the game has another.
+		local plan = effect.path.hit - effect.path.cast
+		if plan.Magnitude > 1e-3 and hit.Magnitude > 1e-3 then
+			scale *= Vector3.new(hit.Magnitude / plan.Magnitude, 1, 1)
+			frame = CFrame.Angles(0, 0, math.atan2(hit.Y, hit.X) - math.atan2(plan.Y, plan.X)) * frame
+		end
+	end
 	p += frame * a.shift
 	if to.Magnitude > 1e-4 then
 		p += to.Unit * a.bias * BIAS
 	end
-	local turn = a.rot + a.spin * moved
-	return CFrame.new(p) * frame * CFrame.Angles(math.rad(turn.X), math.rad(turn.Y), math.rad(turn.Z)), sample(a.scale, t)
+	local base: Vector3 = if a.roll then sample(a.roll, t) else a.rot
+	local turn = base + a.spin * moved
+	return CFrame.new(p) * frame * CFrame.Angles(math.rad(turn.X), math.rad(turn.Y), math.rad(turn.Z)), scale
 end
 
 local function template(effect: Effect, name: string): MeshPart?

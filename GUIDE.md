@@ -1,4 +1,4 @@
-# RTKX Plus 0.7.0-beta.7
+# RTKX Plus 0.7.0-beta.8
 
 ## Godot 4
 
@@ -19,25 +19,35 @@ O RTKX lê os arquivos de texto do projeto no disco. Ele não se conecta ao edit
 - Cenas pequenas voltam inteiras, pois compactá-las custaria mais.
 - Para medir o seu projeto: `node scripts/godot-bench.cjs PASTA`. O resultado contém só totais.
 
-## Efeitos a partir de uma imagem
+## Criar habilidades
 
-`rtkx fx` ajuda a IA a recriar um efeito de habilidade a partir de uma imagem. O Blender cria as peças sem abrir a janela, e a mesma receita gera os scripts para Roblox e Godot 4. Precisa do Blender 5. Indique o programa com `--blender ARQUIVO` ou `RTKX_BLENDER`.
+`rtkx fx` ajuda a IA a criar uma habilidade a partir de uma imagem ou de uma ideia em texto. O Blender cria as peças sem abrir a janela, e a mesma receita gera os modelos, o efeito e os scripts da habilidade para Roblox e Godot 4. Precisa do Blender 5. Indique o programa com `--blender ARQUIVO` ou `RTKX_BLENDER`.
+
+Instale o passo a passo para a IA com `rtkx skill --fx` e peça, por exemplo, “crie esta habilidade para a Godot” com a imagem junto. Pelo terminal:
 
 ~~~text
+rtkx fx plan "lança de gelo"
 rtkx fx look imagem.png --out saida --box 0,0,600,500
-rtkx fx new AzureOrb orbe.json
-rtkx fx shots orbe.json --out saida --ref imagem.png
-rtkx fx build orbe.json --out saida --engine all
-rtkx fx godot orbe.json --out saida --godot C:/Godot/godot_console.exe --ref imagem.png
+rtkx fx new
+rtkx fx new LancaDeGelo gelo.json ice-spikes
+rtkx fx shots gelo.json --out saida --ref imagem.png
+rtkx fx shots gelo.json --out saida --frames 12
+rtkx fx build gelo.json --out saida --engine all
+rtkx fx godot gelo.json --out saida --godot C:/Godot/godot_console.exe --ref imagem.png
 ~~~
 
-- `look` mede paleta, áreas claras e recortes. `shots` cria `compare.png`, com a referência em cima e o resultado embaixo.
+- `plan` mostra o que decidir antes de desenhar (silhueta, camadas, cores, fases) e, para fogo, raio, gelo, vento, água, trevas, luz, terra e energia, as peças, os tempos e os erros comuns. Entende português e inglês.
+- `look` mede paleta, áreas claras e recortes. `shots` cria `compare.png`, com a referência em cima e o resultado embaixo. Com `--frames`, cria `film.png` com o movimento inteiro, o tempo e a fase em cada quadro. `--span 0.5,1` mostra só esse trecho.
 - As notas de `layout`, `tones` e `color` vão de 0 a 1 e só apontam onde olhar. Uma nota maior com aparência pior é pior.
+- `new` sem nome lista os exemplos. `rtkx fx` mostra os campos da receita, e `rtkx fx shapes --out PASTA` desenha as 31 formas, com o nome em cada uma. `rtkx fx shapes bolt --out PASTA` desenha a mesma forma com cada opção mudada.
+- Exemplos: `lightning-strike`, `fire-burst`, `ice-spikes`, `void-beam`, `azure-orb` e `slash`.
+- `pos`, `rot`, `scale`, `alpha`, `tint`, `wipe` e `erase` aceitam tempos, como `[[0, [0,0,0]], [0.3, [1,0,0], "out"]]`. `vel` com `drag` sai rápido e freia. `stretch: true` faz um feixe alcançar o alvo real.
+- `check` mostra os erros de uma vez, até 12.
 - `build` grava os modelos, os scripts e um `NOME-LEIAME.md` com os passos. A cor e a transparência ficam nos vértices, sem texturas.
-- No Roblox, a importação do arquivo `-pieces.fbx` é manual. O brilho somado e o brilho em volta não ficam iguais aos do Blender, porque malhas do Roblox não têm mistura aditiva.
-- O efeito é só visual. Dano, alcance e espera ficam no servidor do jogo.
-- `rtkx fx` sozinho mostra os campos da receita, e `rtkx fx shapes --out PASTA` desenha as 19 formas e lista as cores de cada uma. Personagens, rostos e texto ficam de fora.
-- `rtkx skill --fx` instala o passo a passo para a IA.
+- Os arquivos `Ability` já trazem tempo de espera, alcance, parede no caminho e dano na hora do impacto. Mude os valores no topo. Gerar de novo não os substitui.
+- **Godot:** efeito e habilidade testados na 4.7.2, no Windows. **Roblox:** só a sintaxe foi conferida, ainda **não testado no Studio**. Teste longe do seu jogo principal.
+- No Roblox, a importação do arquivo `-pieces.fbx` é manual e envia as malhas para a sua conta. O brilho não fica igual ao do Blender, porque malhas do Roblox não têm mistura aditiva.
+- Personagens, rostos, texto e sons ficam de fora.
 
 ### Raiz automática
 
@@ -129,7 +139,7 @@ Encontre um objeto no Blender, leia uma função no Studio ou consulte vários t
 Instale Node.js 24 ou superior. No Windows, se necessário use npm.cmd e rtkx.cmd.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.7/rtkx-plus-local-0.7.0-beta.7.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.8/rtkx-plus-local-0.7.0-beta.8.tgz
 rtkx connect
 rtkx guide "roblox ui celular"
 ~~~

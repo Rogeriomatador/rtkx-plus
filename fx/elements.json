@@ -66,5 +66,6 @@
     "pieces": "core with shell and halo (orb), beam with stretch (ray), tail and bow (moving ball), flare and burst (impact), ribbon and orbit (turning bands), slash or crescent (cut), thread, shell (shield), flame around the body (aura)",
     "phases": "charge, form, travel, impact, fade. The example shows all of them",
     "avoid": "the same blue for everything: keep white for the hottest 10 to 20 percent"
-  }
+  },
+  "cinematic": {"words": "cutscene cinematic cinematica cena final ultimate suprema supremo especial dominio dimensao domain expansion tempo time relogio clock eclipse galaxia galaxy cosmos cosmico espaco", "example": "eclipse-cut", "palette": {"white": "#fffaf0", "cyan": "#ffd98a", "sky": "#ff9a4a", "blue": "#c8476a", "deep": "#3a1450", "glow": "#c2345a", "pale": "#ffe9b8"}, "pieces": "sky and ground (a place of its own), one great object behind the character: eclipse, hole, galaxy, planet, gate, dial with gear, hourglass, wing, lotus; ruin, roots or rock around; lathe, plate and sweep for any object that is not in the list; blade with hold, trail and slash for the blow; ring with flow, star glints, dust", "phases": "the world changes from the feet 0.5, the object arrives part by part 2 to 3, silence 0.7, blow, impact frames, second hit 0.7 later, the world comes back 1. Write camera and screen", "avoid": "every piece at once, a camera that never rests, white everywhere, an object chosen by habit: it must come from the idea of the person"}
 }

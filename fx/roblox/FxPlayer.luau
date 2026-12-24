@@ -69,7 +69,7 @@ local warned: { [string]: boolean } = {}
 
 -- Light that runs along a piece: the colors of its vertices change, so it keeps the exact colors and shines in the dark.
 -- The pictures of the light are numbers in the module of the effect. Needs preload, and a game that may edit meshes
--- (Game Settings > Security). Without that the piece shows without the running light.
+-- (Allow Mesh / Image APIs, in Experience Settings > Security). Without that the piece shows without the running light.
 type Live = { mesh: EditableMesh, part: MeshPart, ids: { number }, u: { number }, v: { number }, color: { Color3 }, alpha: { number }, grid: { number }, last: number }
 local lively: { [Instance]: Live | false } = {}
 local grids: { [string]: { number } } = {}

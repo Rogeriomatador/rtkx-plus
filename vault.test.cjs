@@ -60,6 +60,14 @@ test('search returns the answer inside budget, tolerates accents and stays silen
   assert.match(v.read('Longa',{start:line,end:line}),/500 reais/)
   assert.match(v.read('Longa',{budget:200}),/continua: start \d+ de \d+$/)
 })
+test('search finds synonyms, and the word itself still wins',()=>{
+  const v=require('./vault.cjs').vault(null)
+  v.save({title:'Roblox',body:'Os efeitos usam poucas peças.'})
+  v.save({title:'Outro',body:'Nada a ver com isso.'})
+  assert.deepEqual(v.search('vfx').notes,['Roblox'])
+  v.save({title:'Lista',body:'O vfx fica na pasta certa.'})
+  assert.equal(v.search('vfx').notes[0],'Lista')
+})
 test('AI writes append only, refuse secrets and flag notes whose files changed',t=>{
   const root=dir(t),project=path.join(root,'jogo');fs.mkdirSync(project)
   fs.writeFileSync(path.join(project,'a.gd'),'one')

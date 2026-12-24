@@ -66,7 +66,7 @@ test('guide entries have a source, a check and a distinct searchable key',()=>{
   assert.equal(new Set(cards.map(c=>c.id)).size,cards.length)
   for(const card of cards){
     assert.ok(card.check && card.question.endsWith('?') && card.method)
-    assert.ok(['create.roblox.com','docs.blender.org','nodejs.org','developer.mozilla.org','docs.python.org'].includes(new URL(card.source).hostname))
+    assert.ok(['create.roblox.com','docs.blender.org','nodejs.org','developer.mozilla.org','docs.python.org','docs.godotengine.org'].includes(new URL(card.source).hostname))
     assert.ok(require('./guide.cjs').guide(card.id,1).startsWith(card.id+'\n'))
   }
 })

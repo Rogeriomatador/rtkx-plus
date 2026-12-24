@@ -199,9 +199,9 @@ async function auto(d,a,memory,count){
     if(!span){
       const {edges,warnings}=await relations(d)
       const matches=edges.filter(r=>r[2]==='defines'&&r[3]===q)
-      if(warnings.length)throw Error('Missing, ambiguous or partial symbol. Inspect graph or raw.')
       // A short name still finds Module.name, and several matches are listed with their rows.
-      if(matches.length!==1)return require('./symbol.cjs').inFile(d,q)
+      // After a partial parse the end is an estimate, which that reply marks with ~.
+      if(warnings.length||matches.length!==1)return require('./symbol.cjs').inFile(d,q)
       span=[matches[0][0],matches[0][4]]
       memory?.saveSpan(d,q,...span)
     }

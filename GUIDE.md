@@ -19,6 +19,26 @@ O RTKX lê os arquivos de texto do projeto no disco. Ele não se conecta ao edit
 - Cenas pequenas voltam inteiras, pois compactá-las custaria mais.
 - Para medir o seu projeto: `node scripts/godot-bench.cjs PASTA`. O resultado contém só totais.
 
+## Efeitos a partir de uma imagem
+
+`rtkx fx` ajuda a IA a recriar um efeito de habilidade a partir de uma imagem. O Blender cria as peças sem abrir a janela, e a mesma receita gera os scripts para Roblox e Godot 4. Precisa do Blender 5. Indique o programa com `--blender ARQUIVO` ou `RTKX_BLENDER`.
+
+~~~text
+rtkx fx look imagem.png --out saida --box 0,0,600,500
+rtkx fx new AzureOrb orbe.json
+rtkx fx shots orbe.json --out saida --ref imagem.png
+rtkx fx build orbe.json --out saida --engine all
+rtkx fx godot orbe.json --out saida --godot C:/Godot/godot_console.exe --ref imagem.png
+~~~
+
+- `look` mede paleta, áreas claras e recortes. `shots` cria `compare.png`, com a referência em cima e o resultado embaixo.
+- As notas de `layout`, `tones` e `color` vão de 0 a 1 e só apontam onde olhar. Uma nota maior com aparência pior é pior.
+- `build` grava os modelos, os scripts e um `NOME-LEIAME.md` com os passos. A cor e a transparência ficam nos vértices, sem texturas.
+- No Roblox, a importação do arquivo `-pieces.fbx` é manual. O brilho somado e o brilho em volta não ficam iguais aos do Blender, porque malhas do Roblox não têm mistura aditiva.
+- O efeito é só visual. Dano, alcance e espera ficam no servidor do jogo.
+- `rtkx fx` sozinho mostra os campos da receita, e `rtkx fx shapes --out PASTA` desenha as 19 formas e lista as cores de cada uma. Personagens, rostos e texto ficam de fora.
+- `rtkx skill --fx` instala o passo a passo para a IA.
+
 ### Raiz automática
 
 `--root auto` usa a pasta do projeto informada pelo cliente (`CLAUDE_PROJECT_DIR`) ou a pasta de trabalho do servidor. Assim um único cadastro acompanha cada projeto aberto. Isso autoriza a leitura de qualquer projeto em que você abrir uma sessão. Para restringir, mantenha `--root PASTA`.
@@ -56,7 +76,7 @@ O cofre guarda notas, pessoas, conversas e decisões em `~/.rtkx/vault-PERFIL`, 
 {"op":"vault","note":{"title":"Motor do jogo","text":"Confirmado em maio.","append":true}}
 ~~~
 
-A busca é por palavras, sem acentos, com tolerância a sufixos e a um erro de letra. Não entende sinônimos sozinha: a IA pode enviar uma lista em `query`, como `["carro","automóvel"]`. O cofre é um por perfil e vale para todos os projetos. O texto fica no computador, mas os trechos que a IA consulta entram na conversa com ela. Guarde conversas de outras pessoas com o consentimento delas. A detecção de senhas é parcial. As consultas ao cofre contam como gasto e não somam economia no painel.
+A busca é por palavras, sem acentos, com tolerância a sufixos e a um erro de letra. Entende alguns sinônimos de jogos em português e inglês, como efeito e vfx, com peso menor que a palavra exata. Para outros assuntos, a IA pode enviar uma lista em `query`, como `["carro","automóvel"]`. O cofre é um por perfil e vale para todos os projetos. O texto fica no computador, mas os trechos que a IA consulta entram na conversa com ela. Guarde conversas de outras pessoas com o consentimento delas. A detecção de senhas é parcial. As consultas ao cofre contam como gasto e não somam economia no painel.
 
 ## Leitura adaptativa
 
@@ -496,3 +516,21 @@ Range Batch, Context Bundle, Symbol/Dependency Context, Shared Evidence e Virtua
 ### Validação da prévia experimental (stage 22)
 
 Em uma cópia separada, execute `node scripts/release-check.cjs --preflight` para diagnosticar dependências. Com Node 24+, dependências instaladas e `RTKX_CONTEXT_PARSER` apontando para o TypeScript, `npm run release:check` exige uma suíte completa sem falhas e sem skips inesperados. A barreira não publica nem concede permissões. Consulte `research/STABILIZATION-STAGE22.md` para comandos, limitações e critérios de validação.
+
+## Modo lean (opcional)
+
+Inicie com `rtkx config --tools lean --root PASTA` ou `rtkx install --tools lean --root PASTA`. O padrão continua sendo `compact`.
+
+| Pedido | Resposta |
+|---|---|
+| `{"q":"nome"}` | Definição exata. `file` é opcional |
+| `{"q":"nome","find":"texto"}` | Parte da definição: linhas com o texto e blocos em volta |
+| `{"file":"a.luau"}` | Mapa do arquivo ou resumo do log |
+| `{"file":"a.luau","rows":"3-9,20"}` | Linhas exatas |
+| `{"find":"texto","file":"src/**"}` | Busca literal. Sem `file`, no projeto todo |
+| `{"file":"a.luau","since":"@id"}` | `same` se nada mudou |
+| `{"op":"help"}` | As outras operações |
+
+Uma resposta `partial` nunca serve para editar: leia as linhas exatas antes. `INCOMPLETE` significa que há mais resultados.
+
+No modo `compact`, `since` compara com a cópia guardada no servidor. Se dois agentes usam o mesmo servidor, a resposta "sem mudança" pode se referir a um trecho que só o outro recebeu. Nesse caso, leia sem `since`. No `lean`, o `@id` pertence ao trecho entregue.

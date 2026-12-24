@@ -13,7 +13,7 @@ function validate(card){
   if(!/^[a-z0-9][a-z0-9-]{2,48}$/.test(card.id)||!card.question.endsWith('?'))throw Error('Check id and question')
   const url=new URL(card.source)
   if(url.protocol!=='https:'||url.username||url.password||url.port||
-     !['create.roblox.com','docs.blender.org','nodejs.org','developer.mozilla.org','docs.python.org'].includes(url.hostname))
+     !['create.roblox.com','docs.blender.org','nodejs.org','developer.mozilla.org','docs.python.org','docs.godotengine.org'].includes(url.hostname))
     throw Error('Use an approved documentation source')
   return Object.fromEntries(keys.map(k=>[k,card[k]]))
 }

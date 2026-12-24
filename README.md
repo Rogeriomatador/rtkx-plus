@@ -28,6 +28,10 @@ Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e um
 
 Peça uma função pelo nome, leia cenas como registros e siga sinais, scripts e autoloads. Em um projeto real com 28 scripts, o mapa usou **6.592 tokens** contra **34.971** dos arquivos inteiros (**81% a menos**), e buscar uma função custou em média 196 tokens contra 1.854 para reler o arquivo. As 5 cenas desse projeto são pequenas e **não tiveram economia** (1.619 contra 1.560). Em uma cena sintética com 81 nós, foram 1.619 contra 2.797 (42% a menos). [Como usar](GUIDE.md#godot-4)
 
+## Efeitos a partir de uma imagem
+
+Mande a imagem de uma habilidade e a IA monta uma receita, cria as peças no Blender, compara com a imagem e repete. A mesma receita gera modelos e scripts para **Roblox** e **Godot 4**. O resultado chega perto, mas não fica idêntico a um desenho. A saída da Godot foi testada na 4.7.2. A do Roblox teve só a sintaxe conferida e **ainda não foi testada no Studio**. [Como usar](GUIDE.md#efeitos-a-partir-de-uma-imagem)
+
 ## Ler uma função pelo nome
 
 ~~~json
@@ -99,13 +103,14 @@ Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja per
 | Claude Code com CLI | `rtkx setup claude --root PASTA` |
 | Codex com CLI | `rtkx setup codex --root PASTA` |
 | Outro cliente MCP stdio (Cursor, VS Code, Claude Desktop…) | `rtkx config --tools compact --root PASTA` e importe a entrada gerada |
+| Menos tokens por chamada (opcional) | Troque `compact` por `lean`. [Como usar](GUIDE.md#modo-lean-opcional) |
 | Projeto aberto no cliente (beta.5) | `--root auto` acompanha a pasta de cada sessão, exceto a pasta pessoal e a raiz do disco |
 | Projeto inteiro | `--root PASTA` libera todos os arquivos de texto da pasta, exceto segredos e pastas geradas |
 | Roblox Studio em Windows | Abra o projeto com o MCP oficial habilitado e acrescente `--studio auto` |
 | Arquivos avulsos e relatórios do Blender | `--file ui.luau --file cena.json` |
 | Skill para Claude Code | `rtkx skill` instala o guia de uso econômico em `~/.claude/skills/rtkx` |
 | Skill para Codex | `rtkx skill "$HOME/.codex/skills/rtkx"` |
-| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --godot` (Godot 4) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
+| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --godot` (Godot 4) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --fx` (efeitos a partir de uma imagem) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
 
 `--memory local` guarda preferências e a economia acumulada, só com números. `--meter o200k_base` conta tokens por operação. `rtkx connect --root . --studio auto` testa tudo no terminal. [Veja como exportar uma cena e configurar as fontes](GUIDE.md).
 

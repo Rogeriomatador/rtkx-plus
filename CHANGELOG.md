@@ -9,7 +9,32 @@
 - **Aviso de versão nova** no `connect`, no máximo uma consulta por dia ao GitHub. Quem usa a estável só é avisado de estáveis. `rtkx update --off`, `RTKX_NO_UPDATE_CHECK=1` ou `CI` desligam.
 - **`rtkx update`** confere o SHA-256 e instala. `--check` só mostra. `--to VERSÃO` volta a uma versão anterior.
 
+### Efeitos a partir de uma imagem
+- **`rtkx fx`** mede uma imagem, cria as peças no Blender em segundo plano, compara o resultado com a imagem e gera modelos e scripts para Roblox e Godot 4. Inclui 19 formas, dois exemplos e a skill opcional `rtkx skill --fx`.
+- Testado com Blender 5.3 e Godot 4.7.2 no Windows. Os scripts do Roblox passaram só pela verificação de sintaxe: **não testados no Studio**.
+- `rtkx guide` ganhou 17 fichas de Roblox, Godot, Blender e pesquisa. A busca aceita palavras sem acento e sinônimos, e não mistura fichas de outro motor.
+
+### Cofre
+- A busca encontra sinônimos comuns de criação de jogos, como `vfx` e `efeito` ou `lag` e `desempenho`. A palavra exata continua valendo mais.
+
+### Modo `lean` (opcional)
+- `--tools lean` troca a ferramenta por uma de cinco campos: `q`, `file`, `rows`, `find` e `since`. As outras operações continuam em `op`. O padrão continua sendo `compact`.
+- `q` com `find` mostra só as linhas com o texto e os blocos em volta. A resposta diz que é parcial e lista as saídas escondidas. Antes de editar, leia as linhas exatas.
+- Respostas trazem um `@id` curto. Em `since`, o servidor responde `same` se nada mudou.
+- Teste pequeno: seis tarefas, duas rodadas por modo, um modelo. As 36 respostas estavam certas. Totais com o custo fixo: `lean` 2.645 e 2.750 tokens, `compact` 2.920 e 3.672, shell 4.086 e 6.314. O shell gastou menos em listar usos e em uma leitura direta de função. Não conta o reenvio do histórico a cada chamada.
+
+### Segurança
+- No Windows, nomes alternativos como `.env::$DATA`, `credentials.json.` ou o nome curto 8.3 não abrem mais arquivos bloqueados. Vale para todos os modos.
+- Erros de leitura não mostram mais o caminho completo do computador.
+
+### Luau
+- Código dentro de comentários e textos não é mais devolvido como definição. Tipos com várias linhas voltam inteiros, e atributos como `@native` não atrapalham mais a leitura.
+- A busca pelo nome também encontra constantes, tabelas, `require` e funções dentro de tabelas (`Config`, `M.Rates`, `Config.Hero`, `onJoin`). Antes, só funções e tipos. Em 234 arquivos de um jogo real, as 2.590 constantes, tabelas e `require` de nome único no topo dos arquivos passaram de nenhuma para 2.589 no lugar certo. Na restante, um tipo tem o mesmo nome e aparece primeiro.
+- Uma linha que o parser não entende não descarta mais o arquivo: as outras funções voltam com o fim marcado com `~`.
+- Tabelas acima de 16 KiB devolvem a lista das entradas, em vez de um mapa vazio.
+
 ### Corrigido
+- Em JavaScript e TypeScript, `const a=1,b=2` também encontra `b`. Em Python, os atributos de classe são encontrados.
 - O Digest não marca mais linhas como `0 errors` ou `failures: 0`. Se a mesma linha tiver outro sinal de problema, ela continua marcada.
 - Com diagnósticos no log, o Digest acrescenta só 6 linhas comuns. No log do teste, a resposta caiu de 2.338 para 880 tokens. As linhas omitidas continuam disponíveis por `offset` e `recall`.
 

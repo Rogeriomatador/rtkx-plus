@@ -21,7 +21,7 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.8/rtkx-plus-local-0.7.0-beta.8.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.9/rtkx-plus-local-0.7.0-beta.9.tgz
 rtkx install
 ~~~
 
@@ -66,7 +66,7 @@ Basta dizer “um raio em que o personagem levanta o braço e arremessa”. O co
 
 ![Raio, explosão, gelo e feixe, cada um no aviso, no impacto e no fim](docs/habilidades.jpg)
 
-Instale a prévia acima e o [Blender 5](https://www.blender.org/download/), rode `rtkx skill --fx` e peça: “crie esta habilidade para a Godot”. As imagens são exemplos incluídos, vistos no Blender. O resultado chega perto de um desenho, mas não fica idêntico. Testado no Windows com a Godot 4.7.2 e no Roblox Studio, em um lugar de teste com um jogador. **Ainda não testado:** o importador de FBX do Studio, vários jogadores e celular. [Como usar](https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.8/GUIDE.md#criar-habilidades)
+Instale a prévia acima e o [Blender 5](https://www.blender.org/download/), rode `rtkx skill --fx` e peça: “crie esta habilidade para a Godot”. As imagens são exemplos incluídos, vistos no Blender. O resultado chega perto de um desenho, mas não fica idêntico. Testado no Windows com a Godot 4.7.2 e no Roblox Studio, em um lugar de teste com um jogador. **Ainda não testado:** o importador de FBX do Studio, vários jogadores e celular. [Como usar](https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.9/GUIDE.md#criar-habilidades)
 
 ## O que você pode perguntar
 

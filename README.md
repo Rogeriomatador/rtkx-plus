@@ -6,7 +6,7 @@
 
 ### [Ver o vídeo de conexão](https://github.com/Rogeriomatador/rtkx-plus/releases/latest/download/rtkx-connected.mp4) · [Testes no Windows e Linux](https://github.com/Rogeriomatador/rtkx-plus/actions/workflows/check.yml?query=branch%3Artkx%2Ftoken-adaptation-v07)
 
-Com esta versão instalada, peça **Conecte ao RTKX Plus** no chat do seu computador. Com `video: true`, o MCP devolve o vídeo e um link **Abrir painel 3D** exclusivo da conexão. O player depende do cliente. Se o chat bloquear o botão, abra o endereço retornado em `dashboard` no mesmo computador. Mantenha o MCP ligado e evite compartilhar o endereço. Para abrir pelo terminal, use `rtkx dashboard local` com o nome do seu perfil.
+Com esta versão instalada, peça **Conecte ao RTKX Plus** no chat do seu computador. Com `video: true`, o MCP devolve o vídeo e o endereço do painel 3D. A IA mostra o endereço quando você pedir. O player depende do cliente. Se o chat bloquear o botão, abra o endereço retornado em `dashboard` no mesmo computador. Mantenha o MCP ligado e evite compartilhar o endereço. Para abrir pelo terminal, use `rtkx dashboard local` com o nome do seu perfil.
 
 Com `--memory PERFIL`, o painel usa as notas e medições desse perfil. Sem memória, notas e totais duram apenas durante a sessão, sem histórico diário. Use `--meter o200k_base` para medir tokens.
 
@@ -14,7 +14,7 @@ Os testes de [conexão compacta](dashboard.test.cjs) e [cartão MCP Apps](v05.te
 
 **[Meu consumo](GUIDE.md#painel-pessoal)** · Rode `node rtkx.cjs dashboard local` no checkout para visualizar o grafo do perfil no navegador.
 
-[**Baixar a beta.5 com suporte a Godot**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.7) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+[**Baixar a beta.8**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.8) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
 
 A instalação estável abaixo continua na 0.6.0. As seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
@@ -28,14 +28,38 @@ Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e um
 
 Peça uma função pelo nome, leia cenas como registros e siga sinais, scripts e autoloads. Em um projeto real com 28 scripts, o mapa usou **6.592 tokens** contra **34.971** dos arquivos inteiros (**81% a menos**), e buscar uma função custou em média 196 tokens contra 1.854 para reler o arquivo. As 5 cenas desse projeto são pequenas e **não tiveram economia** (1.619 contra 1.560). Em uma cena sintética com 81 nós, foram 1.619 contra 2.797 (42% a menos). [Como usar](GUIDE.md#godot-4)
 
+## Criar habilidades
+
+Mande a imagem de uma habilidade, ou só a ideia, e a IA planeja as fases, cria as peças no Blender, compara com a imagem e repete. No fim, gera o efeito e os **scripts da habilidade** (espera, alcance, dano no impacto) para **Roblox** e **Godot 4**.
+
+![Raio, explosão, gelo e feixe, cada um no aviso, no impacto e no fim](docs/habilidades.jpg)
+
+Os quatro efeitos acima são exemplos incluídos, vistos no Blender. Comece por um deles: `rtkx fx new MeuRaio raio.json lightning-strike`. São 31 formas prontas, com tempos, cores e movimento editáveis em um arquivo de texto.
+
+O resultado chega perto, mas não fica idêntico a um desenho. Os seis exemplos foram abertos na Godot 4.7.2 e saíram quase iguais ao Blender. No Roblox, só a sintaxe foi conferida: **ainda não testado no Studio**. [Como usar](GUIDE.md#criar-habilidades)
+
+## Ler uma função pelo nome
+
+~~~json
+{"op":"capture","view":"auto","query":"NomeDaFuncao"}
+~~~
+
+Uma chamada procura no projeto e devolve o código exato, sem precisar do arquivo. Em 9 definições deste repositório, pedidos e respostas somaram **3.404 tokens**, contra 4.009 de grep seguido da leitura do trecho exato (**15% a menos**) e 5.855 de outline seguido de recall. O teste informa o arquivo nos três casos e não mede respostas do modelo nem a fatura. [Dados](docs/data/symbol.json) · `node scripts/symbol-bench.cjs`
+
+## Em tarefas completas
+
+Com um modelo real resolvendo 4 tarefas curtas, o RTKX gastou **42% menos** ao ler funções pelo nome e **37% menos** ao corrigir um erro, mas **mais que o dobro** ao achar a causa em um log e ao listar usos de um módulo. Na soma, gastou 12% a mais. Depois da correção que essa medição motivou, o log empatou com o `grep`. São só 2 execuções por lado, todas com resposta correta. [Números, limites e o que foi corrigido](research/task-trial/README.md)
+
+**Na prática:** use o RTKX para ler código pelo nome. Para achar uma palavra ou listar usos, `grep` costuma bastar.
+
 ## Quanto economiza
 
-Nas **23 tarefas sintéticas** do `rtkx token-bench` (o200k_base, nesta versão), a leitura direta custaria **21.805 tokens** e o RTKX Plus usou **4.546**: **79,2% a menos** (17.259 tokens).
+Nas **23 tarefas sintéticas** do `rtkx token-bench` (o200k_base, nesta versão), a leitura direta custaria **21.805 tokens** e o RTKX Plus usou **4.675**: **78,6% a menos** (17.130 tokens).
 
 | Resultado | Casos | Exemplo |
 |---|---|---|
-| Economiza | 15 | log de jobs em JSONL: 5.400 → 77 · lista numerada: 2.351 → 44 · instruções para a IA: 1.337 → 600 · skill rtkx: 1.111 → 358 |
-| Empata | 5 | arquivo curto, texto irregular, busca vazia, lista de ferramentas |
+| Economiza | 16 | log de jobs em JSONL: 5.400 → 77 · lista numerada: 2.351 → 44 · instruções para a IA: 1.337 → 681 · skill rtkx: 1.111 → 394 |
+| Empata | 4 | arquivo curto, texto irregular, busca vazia |
 | **Custa mais** | 3 | um único registro: 6 → 30 · um único intervalo: 35 → 61 · revalidar trecho já lido: 307 → 318 |
 
 Por isso a skill manda ler direto arquivos com menos de 6 KiB ou um único intervalo curto. Para reproduzir: `rtkx token-bench`. Dados: [adaptive07.json](docs/data/adaptive07.json) · [Método e limites](RESULTS.md).
@@ -55,11 +79,24 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.7/rtkx-plus-local-0.7.0-beta.7.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.8/rtkx-plus-local-0.7.0-beta.8.tgz
 rtkx install
 ~~~
 
 O segundo comando encontra o Claude Code, o Codex e o Cursor, cadastra esta versão e testa a conexão. Feche e abra o cliente e diga **“Conecte ao RTKX Plus”**. A partir daí, ele pode ler os arquivos de texto do projeto aberto em cada sessão, exceto segredos e pastas geradas. Para limitar a uma pasta, use `rtkx install --root PASTA`. `rtkx install --dry-run` só mostra o que faria, e `rtkx uninstall` desfaz o cadastro.
+
+### Atualizar
+
+Ao conectar, o RTKX consulta a lista de versões no GitHub no máximo uma vez por dia. Se houver uma mais nova, a IA avisa. Nada é instalado sozinho e nenhum dado do projeto é enviado, mas o GitHub recebe o IP, como em qualquer acesso.
+
+| Comando | O que faz |
+|---|---|
+| `rtkx update --check` | Mostra se há versão nova |
+| `rtkx update` | Baixa, confere o SHA-256 e instala |
+| `rtkx update --to 0.7.0-beta.7` | Instala uma versão específica, útil para voltar |
+| `rtkx update --off` | Desliga a consulta diária. `--on` religa |
+
+A beta.7 e as anteriores não têm esse aviso. Quem as usa precisa reinstalar uma vez pelo comando acima. O SHA-256 vem da mesma release: detecta download corrompido, mas não substitui uma assinatura.
 
 A versão estável continua na [0.6.0](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.6.0), sem o cofre e sem `rtkx install`.
 
@@ -72,13 +109,14 @@ Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja per
 | Claude Code com CLI | `rtkx setup claude --root PASTA` |
 | Codex com CLI | `rtkx setup codex --root PASTA` |
 | Outro cliente MCP stdio (Cursor, VS Code, Claude Desktop…) | `rtkx config --tools compact --root PASTA` e importe a entrada gerada |
+| Menos tokens por chamada (opcional) | Troque `compact` por `lean`. [Como usar](GUIDE.md#modo-lean-opcional) |
 | Projeto aberto no cliente (beta.5) | `--root auto` acompanha a pasta de cada sessão, exceto a pasta pessoal e a raiz do disco |
 | Projeto inteiro | `--root PASTA` libera todos os arquivos de texto da pasta, exceto segredos e pastas geradas |
 | Roblox Studio em Windows | Abra o projeto com o MCP oficial habilitado e acrescente `--studio auto` |
 | Arquivos avulsos e relatórios do Blender | `--file ui.luau --file cena.json` |
 | Skill para Claude Code | `rtkx skill` instala o guia de uso econômico em `~/.claude/skills/rtkx` |
 | Skill para Codex | `rtkx skill "$HOME/.codex/skills/rtkx"` |
-| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --godot` (Godot 4) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
+| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --godot` (Godot 4) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --fx` (criar habilidades) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
 
 `--memory local` guarda preferências e a economia acumulada, só com números. `--meter o200k_base` conta tokens por operação. `rtkx connect --root . --studio auto` testa tudo no terminal. [Veja como exportar uma cena e configurar as fontes](GUIDE.md).
 

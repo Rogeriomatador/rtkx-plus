@@ -1,0 +1,341 @@
+{
+ "date": "2026-12-23",
+ "model": "Claude Sonnet, agentes independentes",
+ "encoding": "o200k_base",
+ "commit": "5e8732e",
+ "scope": "Terminal commands and replies plus the optional command list (145 tokens, rtkx arm). Excludes fixed client context, reasoning, final answer, cache and bill.",
+ "before": {
+  "rows": [
+   {
+    "id": "bug-n1",
+    "task": "bug",
+    "arm": "native",
+    "calls": 3,
+    "rtkxCalls": 0,
+    "request": 267,
+    "reply": 4594,
+    "extra": 0,
+    "total": 4861,
+    "correct": true
+   },
+   {
+    "id": "bug-n2",
+    "task": "bug",
+    "arm": "native",
+    "calls": 3,
+    "rtkxCalls": 0,
+    "request": 266,
+    "reply": 2932,
+    "extra": 0,
+    "total": 3198,
+    "correct": true
+   },
+   {
+    "id": "bug-x1",
+    "task": "bug",
+    "arm": "rtkx",
+    "calls": 3,
+    "rtkxCalls": 1,
+    "request": 234,
+    "reply": 1255,
+    "extra": 145,
+    "total": 1634,
+    "correct": true
+   },
+   {
+    "id": "bug-x2",
+    "task": "bug",
+    "arm": "rtkx",
+    "calls": 4,
+    "rtkxCalls": 1,
+    "request": 332,
+    "reply": 2950,
+    "extra": 145,
+    "total": 3427,
+    "correct": true
+   },
+   {
+    "id": "log-n1",
+    "task": "log",
+    "arm": "native",
+    "calls": 2,
+    "rtkxCalls": 0,
+    "request": 92,
+    "reply": 732,
+    "extra": 0,
+    "total": 824,
+    "correct": true
+   },
+   {
+    "id": "log-n2",
+    "task": "log",
+    "arm": "native",
+    "calls": 1,
+    "rtkxCalls": 0,
+    "request": 42,
+    "reply": 1327,
+    "extra": 0,
+    "total": 1369,
+    "correct": true
+   },
+   {
+    "id": "log-x1",
+    "task": "log",
+    "arm": "rtkx",
+    "calls": 1,
+    "rtkxCalls": 1,
+    "request": 21,
+    "reply": 2338,
+    "extra": 145,
+    "total": 2504,
+    "correct": true
+   },
+   {
+    "id": "log-x2",
+    "task": "log",
+    "arm": "rtkx",
+    "calls": 1,
+    "rtkxCalls": 1,
+    "request": 21,
+    "reply": 2340,
+    "extra": 145,
+    "total": 2506,
+    "correct": true
+   },
+   {
+    "id": "usages-n1",
+    "task": "usages",
+    "arm": "native",
+    "calls": 2,
+    "rtkxCalls": 0,
+    "request": 79,
+    "reply": 625,
+    "extra": 0,
+    "total": 704,
+    "correct": true
+   },
+   {
+    "id": "usages-n2",
+    "task": "usages",
+    "arm": "native",
+    "calls": 3,
+    "rtkxCalls": 0,
+    "request": 278,
+    "reply": 2839,
+    "extra": 0,
+    "total": 3117,
+    "correct": true
+   },
+   {
+    "id": "usages-x1",
+    "task": "usages",
+    "arm": "rtkx",
+    "calls": 2,
+    "rtkxCalls": 0,
+    "request": 110,
+    "reply": 8542,
+    "extra": 145,
+    "total": 8797,
+    "correct": true
+   },
+   {
+    "id": "usages-x2",
+    "task": "usages",
+    "arm": "rtkx",
+    "calls": 1,
+    "rtkxCalls": 0,
+    "request": 26,
+    "reply": 98,
+    "extra": 145,
+    "total": 269,
+    "correct": true
+   },
+   {
+    "id": "values-n1",
+    "task": "values",
+    "arm": "native",
+    "calls": 2,
+    "rtkxCalls": 0,
+    "request": 130,
+    "reply": 2674,
+    "extra": 0,
+    "total": 2804,
+    "correct": true
+   },
+   {
+    "id": "values-n2",
+    "task": "values",
+    "arm": "native",
+    "calls": 2,
+    "rtkxCalls": 0,
+    "request": 121,
+    "reply": 3302,
+    "extra": 0,
+    "total": 3423,
+    "correct": true
+   },
+   {
+    "id": "values-x1",
+    "task": "values",
+    "arm": "rtkx",
+    "calls": 1,
+    "rtkxCalls": 1,
+    "request": 34,
+    "reply": 1635,
+    "extra": 145,
+    "total": 1814,
+    "correct": true
+   },
+   {
+    "id": "values-x2",
+    "task": "values",
+    "arm": "rtkx",
+    "calls": 1,
+    "rtkxCalls": 1,
+    "request": 34,
+    "reply": 1635,
+    "extra": 145,
+    "total": 1814,
+    "correct": true
+   }
+  ],
+  "table": [
+   {
+    "task": "bug",
+    "native": {
+     "runs": 2,
+     "correct": 2,
+     "tokens": 4030,
+     "range": [
+      3198,
+      4861
+     ],
+     "calls": 3
+    },
+    "rtkx": {
+     "runs": 2,
+     "correct": 2,
+     "tokens": 2531,
+     "range": [
+      1634,
+      3427
+     ],
+     "calls": 3.5
+    }
+   },
+   {
+    "task": "log",
+    "native": {
+     "runs": 2,
+     "correct": 2,
+     "tokens": 1097,
+     "range": [
+      824,
+      1369
+     ],
+     "calls": 1.5
+    },
+    "rtkx": {
+     "runs": 2,
+     "correct": 2,
+     "tokens": 2505,
+     "range": [
+      2504,
+      2506
+     ],
+     "calls": 1
+    }
+   },
+   {
+    "task": "usages",
+    "native": {
+     "runs": 2,
+     "correct": 2,
+     "tokens": 1911,
+     "range": [
+      704,
+      3117
+     ],
+     "calls": 2.5
+    },
+    "rtkx": {
+     "runs": 2,
+     "correct": 2,
+     "tokens": 4533,
+     "range": [
+      269,
+      8797
+     ],
+     "calls": 1.5
+    }
+   },
+   {
+    "task": "values",
+    "native": {
+     "runs": 2,
+     "correct": 2,
+     "tokens": 3114,
+     "range": [
+      2804,
+      3423
+     ],
+     "calls": 2
+    },
+    "rtkx": {
+     "runs": 2,
+     "correct": 2,
+     "tokens": 1814,
+     "range": [
+      1814,
+      1814
+     ],
+     "calls": 1
+    }
+   }
+  ]
+ },
+ "logAfterDigestFix": {
+  "rows": [
+   {
+    "id": "log-x1",
+    "task": "log",
+    "arm": "rtkx",
+    "calls": 1,
+    "rtkxCalls": 1,
+    "request": 22,
+    "reply": 882,
+    "extra": 145,
+    "total": 1049,
+    "correct": true
+   },
+   {
+    "id": "log-x2",
+    "task": "log",
+    "arm": "rtkx",
+    "calls": 1,
+    "rtkxCalls": 1,
+    "request": 22,
+    "reply": 880,
+    "extra": 145,
+    "total": 1047,
+    "correct": true
+   }
+  ],
+  "table": [
+   {
+    "task": "log",
+    "native": null,
+    "rtkx": {
+     "runs": 2,
+     "correct": 2,
+     "tokens": 1048,
+     "range": [
+      1047,
+      1049
+     ],
+     "calls": 1
+    }
+   }
+  ]
+ }
+}

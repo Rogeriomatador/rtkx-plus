@@ -1,6 +1,11 @@
-# RTKX Plus 0.7.0-beta.7
+# RTKX Plus 0.7.0-beta.8
 
 Prévia experimental para testes locais. A versão estável continua na 0.6.0.
+
+### Criar habilidades
+
+- De uma imagem ou de uma ideia para o efeito e os scripts, em Roblox e Godot 4, com peças feitas no Blender. Comece pelos seis exemplos. Veja o [guia](GUIDE.md#criar-habilidades).
+- Testado no Windows com Blender 5.3 e Godot 4.7.2. **Roblox Studio, Linux, macOS e celular: não testados.**
 
 ### Cofre
 
@@ -39,7 +44,7 @@ npm pack --ignore-scripts
 Para testar o arquivo de distribuição em uma pasta vazia, copie o pacote para ela e execute
 
 ~~~sh
-npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.7.tgz
+npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.8.tgz
 node node_modules/rtkx-plus-local/rtkx.cjs --version
 ~~~
 

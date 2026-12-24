@@ -3,6 +3,8 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const {createHash,randomUUID}=require('node:crypto')
 const {tokenCount}=require('./token-counter.cjs')
+const {others}=require('./synonyms.cjs')
+const SAME=.6 // A synonym counts less than the word itself.
 const TYPES={nota:'Notas',pessoa:'Pessoas',conversa:'Conversas',decisao:'Decisões'}
 const MAX_BODY=2097152,MAX_NOTES=5000
 const hash=s=>createHash('sha256').update(s).digest('hex').slice(0,12)
@@ -249,12 +251,16 @@ function vault(dir,legacy){
       const exact=new Set([...vocabulary].filter(w=>w===t||t.length>=4&&w.startsWith(t)))
       if(exact.size||t.length<4)return exact
       const full=words(query).find(w=>w.startsWith(t))
+      if(others(full).some(w=>vocabulary.has(w)))return exact // A known word, not a typing error.
       return new Set([...vocabulary].filter(w=>near(w,full)))
     })
+    const full=wanted.map(t=>words(query).find(w=>w===t)??words(query).find(w=>w.startsWith(t)))
+    const alike=full.map((w,k)=>new Set(others(w).filter(x=>vocabulary.has(x)&&!forms[k].has(x))))
     const data=index.map(({n,c})=>{
       const lines=new Map()
-      forms.forEach((set,k)=>{for(const w of set)for(const i of c.index.where.get(w)||[]){if(!lines.has(i))lines.set(i,new Set());lines.get(i).add(k)}})
-      return {n,lines,title:forms.map(set=>c.index.title.some(w=>set.has(w)))}
+      const mark=(sets,weight)=>sets.forEach((set,k)=>{for(const w of set)for(const i of c.index.where.get(w)||[]){if(!lines.has(i))lines.set(i,new Map());if(!lines.get(i).has(k))lines.get(i).set(k,weight)}})
+      mark(forms,1);mark(alike,SAME)
+      return {n,lines,title:forms.map((set,k)=>c.index.title.some(w=>set.has(w))?1:c.index.title.some(w=>alike[k].has(w))?SAME:0)}
     })
     const idf=wanted.map((_,k)=>{
       // Rare lines matter more than rare notes: long chats contain almost every common word.
@@ -262,16 +268,17 @@ function vault(dir,legacy){
       for(const d of data){let any=d.title[k];for(const s of d.lines.values())if(s.has(k)){rows++;any=true}if(any)notes++}
       return Math.log(1+all.length/Math.max(1,notes))+Math.log(1+index.reduce((s,x)=>s+x.c.index.count,0)/Math.max(1,rows))/2
     })
-    const sum=set=>[...set].reduce((s,k)=>s+idf[k],0)
+    const sum=map=>[...map].reduce((s,[k,weight])=>s+idf[k]*weight,0)
     for(const d of data){
       // Words that appear together in one passage beat the same words scattered over a long chat.
       let best=0
       for(const [i,set] of d.lines){
-        const around=new Set([...set,...d.lines.get(i-1)||[],...d.lines.get(i+1)||[]])
+        const around=new Map(set)
+        for(const next of [d.lines.get(i-1),d.lines.get(i+1)])for(const [k,weight] of next||[])around.set(k,Math.max(weight,around.get(k)||0))
         const own=sum(set);d.lines.get(i).score=own*2+sum(around)
         best=Math.max(best,d.lines.get(i).score/3)
       }
-      d.score=best*2+d.title.reduce((s,on,k)=>s+(on?idf[k]:0),0)*1.5
+      d.score=best*2+d.title.reduce((s,on,k)=>s+on*idf[k],0)*1.5
       if(d.score&&project&&d.n.project===project)d.score*=1.25
     }
     const ranked=data.filter(d=>d.score>0).sort((a,b)=>b.score-a.score||b.n.updated.localeCompare(a.n.updated))
@@ -297,7 +304,7 @@ function vault(dir,legacy){
       const show=i=>{
         let text=redact(lines[i]).trim()
         if(text.length>320){
-          const at=Math.max(0,...forms.flatMap(f=>[...f]).map(t=>fold(text).indexOf(t)))
+          const at=Math.max(0,...[...forms,...alike].flatMap(f=>[...f]).map(t=>fold(text).indexOf(t)))
           const from=Math.max(0,Math.min(at-100,text.length-300))
           text=(from?'…':'')+text.slice(from,from+300)+(from+300<text.length?'…':'')
         }

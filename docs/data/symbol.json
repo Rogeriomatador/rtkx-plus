@@ -1,0 +1,93 @@
+{
+  "encoding": "o200k_base",
+  "scope": "Requests and replies for one definition. Excludes model output, cache and answer quality. Files in this repository.",
+  "rows": [
+    {
+      "file": "install.cjs",
+      "name": "save",
+      "whole": 2355,
+      "grepRead": 270,
+      "outlineRecall": 414,
+      "symbol": 242,
+      "project": 250
+    },
+    {
+      "file": "install.cjs",
+      "name": "setToml",
+      "whole": 2355,
+      "grepRead": 620,
+      "outlineRecall": 739,
+      "symbol": 569,
+      "project": 566
+    },
+    {
+      "file": "install.cjs",
+      "name": "stableNode",
+      "whole": 2355,
+      "grepRead": 201,
+      "outlineRecall": 311,
+      "symbol": 140,
+      "project": 137
+    },
+    {
+      "file": "workspace.cjs",
+      "name": "resolve",
+      "whole": 1230,
+      "grepRead": 212,
+      "outlineRecall": 286,
+      "symbol": 119,
+      "project": 128
+    },
+    {
+      "file": "vault.cjs",
+      "name": "aiSave",
+      "whole": 6557,
+      "grepRead": 531,
+      "outlineRecall": 1075,
+      "symbol": 497,
+      "project": 494
+    },
+    {
+      "file": "mcp.cjs",
+      "name": "usage",
+      "whole": 8100,
+      "grepRead": 381,
+      "outlineRecall": 642,
+      "symbol": 289,
+      "project": 206
+    },
+    {
+      "file": "outline.cjs",
+      "name": "digest",
+      "whole": 3113,
+      "grepRead": 988,
+      "outlineRecall": 1203,
+      "symbol": 827,
+      "project": "224 (candidates only)"
+    },
+    {
+      "file": "godot.cjs",
+      "name": "find",
+      "whole": 3279,
+      "grepRead": 303,
+      "outlineRecall": 629,
+      "symbol": 258,
+      "project": 255
+    },
+    {
+      "file": "blender/scene_report.py",
+      "name": "scene_report",
+      "whole": 748,
+      "grepRead": 503,
+      "outlineRecall": 556,
+      "symbol": 463,
+      "project": 459
+    }
+  ],
+  "total": {
+    "whole": 30092,
+    "grepRead": 4009,
+    "outlineRecall": 5855,
+    "symbol": 3404
+  }
+}

@@ -147,14 +147,14 @@ function table(d,a,count,adaptive=false){
 }
 async function auto(d,a,memory,count){
   const q=a.query??''
-  if(typeof q!=='string'||q.length>256)throw Error('Expected a short symbol name')
+  if(!Array.isArray(q)&&(typeof q!=='string'||q.length>256))throw Error('Expected a short symbol name')
   if(d.type!=='lines'){
     if(a.fields){
       // Validate source numbers before projecting a subset as well.
       require('./records.cjs').validateScene(d)
       return require('./evidence.cjs').evidence(d,{...a,view:'group'})
     }
-    if(q||a.prior)throw Error('Use fields for filtered records or receipts')
+    if(q.length||a.prior)throw Error('Use fields for filtered records or receipts')
     return table(d,a,count)
   }
   const raw=()=>d.id+' raw\n'+d.raw
@@ -166,7 +166,7 @@ async function auto(d,a,memory,count){
   if(/\.(jsonl|ndjson)$/i.test(d.label)||(/\.json$/i.test(d.label)&&d.raw.trimStart().startsWith('['))){
     const {objects,records}=require('./records.cjs')
     if(a.fields)return records(d,a)
-    if(!q&&a.prior===undefined){
+    if(!q.length&&a.prior===undefined){
       if(d.bytes<384&&a.limit===undefined&&a.offset===undefined)return raw()
       let source
       // Invalid/non-object data can still be inspected as text. Never normalize it.
@@ -178,7 +178,7 @@ async function auto(d,a,memory,count){
     }
   }
   const godot=require('./godot.cjs')
-  if(godot.isScene(d)&&!q){
+  if(godot.isScene(d)&&!q.length){
     if(a.fields)return require('./records.cjs').records(d,a)
     if(a.prior===undefined){
       if(d.bytes<384&&a.limit===undefined&&a.offset===undefined)return raw()
@@ -191,14 +191,17 @@ async function auto(d,a,memory,count){
     }
   }
   if(a.fields||a.prior)throw Error('Fields and receipts require records')
-  if(q){
-    if(!godot.isGodot(d)&&!/\.luau?\b|script_read/i.test(d.label))throw Error('Auto symbol lookup expects Luau or Godot')
+  if(q.length){
     if(a.limit||a.offset)throw Error('Symbol lookup returns one exact definition')
+    const luau=/\.luau?\b|script_read/i.test(d.label)
+    if(Array.isArray(q)||(!luau&&!godot.isGodot(d)))return require('./symbol.cjs').inFile(d,q)
     let span=godot.isGodot(d)?godot.find(d,q):memory?.span(d,q)
     if(!span){
       const {edges,warnings}=await relations(d)
       const matches=edges.filter(r=>r[2]==='defines'&&r[3]===q)
-      if(warnings.length||matches.length!==1)throw Error('Missing, ambiguous or partial symbol. Inspect graph or raw.')
+      // A short name still finds Module.name, and several matches are listed with their rows.
+      // After a partial parse the end is an estimate, which that reply marks with ~.
+      if(warnings.length||matches.length!==1)return require('./symbol.cjs').inFile(d,q)
       span=[matches[0][0],matches[0][4]]
       memory?.saveSpan(d,q,...span)
     }

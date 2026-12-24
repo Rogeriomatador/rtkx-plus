@@ -1,4 +1,4 @@
-# RTKX Plus 0.7.0-beta.7
+# RTKX Plus 0.7.0-beta.8
 
 ## Godot 4
 
@@ -18,6 +18,45 @@ O RTKX lê os arquivos de texto do projeto no disco. Ele não se conecta ao edit
 - A análise lê o texto. Nós, sinais e chamadas criados em tempo de execução ficam de fora.
 - Cenas pequenas voltam inteiras, pois compactá-las custaria mais.
 - Para medir o seu projeto: `node scripts/godot-bench.cjs PASTA`. O resultado contém só totais.
+
+## Criar habilidades
+
+`rtkx fx` ajuda a IA a criar uma habilidade a partir de uma imagem ou de uma ideia em texto. O Blender cria as peças sem abrir a janela, e a mesma receita gera os modelos, o efeito e os scripts da habilidade para Roblox e Godot 4. O personagem também se move: a mesma receita anima o corpo inteiro. Precisa do Blender 5. Indique o programa com `--blender ARQUIVO` ou `RTKX_BLENDER`.
+
+Instale o passo a passo para a IA com `rtkx skill --fx` e peça, por exemplo, “crie esta habilidade para a Godot” com a imagem junto, ou só a ideia: “um raio em que o personagem levanta o braço e arremessa”. Pelo terminal:
+
+~~~text
+rtkx fx plan "lança de gelo"
+rtkx fx look imagem.png --out saida --box 0,0,600,500
+rtkx fx new
+rtkx fx new LancaDeGelo gelo.json ice-spikes
+rtkx fx shots gelo.json --out saida
+rtkx fx shots gelo.json --out saida --frames 12
+rtkx fx shots gelo.json --out saida --video
+rtkx fx build gelo.json --out saida --engine all
+rtkx fx godot gelo.json --out saida --godot C:/Godot/godot_console.exe
+~~~
+
+Para comparar com a imagem, acrescente a um `shot` da receita a caixa do painel, em pixels, como `"ref": [0, 0, 600, 500]`, e use `rtkx fx shots gelo.json --out saida --ref imagem.png`.
+
+- `plan` mostra o que decidir antes de desenhar (silhueta, camadas, cores, fases) e, para fogo, raio, gelo, vento, água, trevas, luz, terra e energia, as peças, os tempos e os erros comuns. Entende português e inglês.
+- `look` mede paleta, áreas claras e recortes. `shots` com `--ref` cria `compare.png`, com a referência em cima e o resultado embaixo. Com `--frames`, cria `film.png` com o movimento inteiro, o tempo e a fase em cada quadro. `--span 0.5,1` mostra só esse trecho.
+- As notas de `layout`, `tones` e `color` vão de 0 a 1 e só apontam onde olhar. Uma nota maior com aparência pior é pior.
+- `new` sem nome lista os exemplos. `rtkx fx` mostra os campos da receita, e `rtkx fx shapes --out PASTA` desenha as 31 formas, com o nome em cada uma. `rtkx fx shapes bolt --out PASTA` desenha a mesma forma com as opções de número e de sim ou não mudadas.
+- **Corpo inteiro:** em `body.poses`, a receita diz onde quadril, tronco, mãos e pés estão em alguns momentos. O RTKX resolve joelhos e cotovelos, faz o quadril sair antes da mão, mantém os pés plantados e avisa se a mão não alcança, se um pé escorrega ou se parte do corpo fica parada. `jolts` é o tranco que o corpo sente. `--close` mostra só o personagem.
+- **Efeito preso ao corpo:** um ator pode ficar em `handR`, `chest`, `footL` e outras partes, ou ir de uma a outra com `to`. `versions` cria desenhos diferentes da mesma peça e `every` troca entre eles, para o raio nunca parecer parado.
+- **Nada pronto de fábrica:** os exemplos ensinam o formato. Se a receita ainda tiver os movimentos, os tempos ou os desenhos de um exemplo, os comandos avisam. Peça o exemplo pelo nome se for isso que você quer.
+- Exemplos: `thunder-throw` e `meteor-slam` com o corpo, `lightning-strike`, `fire-burst`, `ice-spikes`, `void-beam`, `azure-orb` e `slash`.
+- `pos`, `rot`, `scale`, `alpha`, `tint`, `wipe` e `erase` aceitam tempos, como `[[0, [0,0,0]], [0.3, [1,0,0], "out"]]`. `vel` com `drag` sai rápido e freia. `stretch: true` faz um feixe alcançar o alvo real.
+- `check` mostra os erros de uma vez, até 12.
+- **Onde o efeito aparece:** em `path`, `cast` é a mão e `hit` é o alvo. Com os dois iguais a `[0, 0, 0]`, o efeito inteiro fica no alvo, como um raio que cai do céu.
+- **Quando causa dano:** no aviso (`cues`) chamado `Damage`. Sem ele, em `Impact`, depois `Hit` ou `Strike`, `Burst` ou `Explosion`, no tremor mais forte e, por fim, no meio. O `build` mostra o tempo escolhido.
+- `build` grava os modelos, os scripts e um `NOME-LEIAME.md` com os passos. A cor e a transparência ficam nos vértices, sem texturas.
+- Os arquivos `Ability` já trazem tempo de espera, alcance e dano na hora do impacto. Uma parede no caminho recebe o golpe, e quem está atrás dela não sofre dano. Mude os valores no topo. Gerar de novo não os substitui e avisa se o tempo do dano ficou diferente.
+- **Godot:** efeito, habilidade e corpo testados na 4.7.2, no Windows. O esqueleto precisa dos nomes do perfil Humanoid, do Mixamo ou de ossos terminados em `.L` e `.R`. **Roblox:** efeito, corpo em R15 e R6, golpe e dano testados no Studio, em um lugar de teste com um jogador. **Não testado:** importar o FBX pelo importador, vários jogadores, avatares com proporções diferentes e celular. Teste longe do seu jogo principal.
+- No Roblox, a importação do arquivo `-pieces.fbx` é manual e envia as malhas para a sua conta. O brilho não fica igual ao do Blender, porque malhas do Roblox não têm mistura aditiva.
+- No Roblox, a animação roda por código (`FxBody`), sem enviar animação para a sua conta. No R6, braços e pernas não dobram.
+- Modelos de personagem, dedos, rosto, texto e sons ficam de fora.
 
 ### Raiz automática
 
@@ -56,7 +95,7 @@ O cofre guarda notas, pessoas, conversas e decisões em `~/.rtkx/vault-PERFIL`, 
 {"op":"vault","note":{"title":"Motor do jogo","text":"Confirmado em maio.","append":true}}
 ~~~
 
-A busca é por palavras, sem acentos, com tolerância a sufixos e a um erro de letra. Não entende sinônimos sozinha: a IA pode enviar uma lista em `query`, como `["carro","automóvel"]`. O cofre é um por perfil e vale para todos os projetos. O texto fica no computador, mas os trechos que a IA consulta entram na conversa com ela. Guarde conversas de outras pessoas com o consentimento delas. A detecção de senhas é parcial. As consultas ao cofre contam como gasto e não somam economia no painel.
+A busca é por palavras, sem acentos, com tolerância a sufixos e a um erro de letra. Entende alguns sinônimos de jogos em português e inglês, como efeito e vfx, com peso menor que a palavra exata. Para outros assuntos, a IA pode enviar uma lista em `query`, como `["carro","automóvel"]`. O cofre é um por perfil e vale para todos os projetos. O texto fica no computador, mas os trechos que a IA consulta entram na conversa com ela. Guarde conversas de outras pessoas com o consentimento delas. A detecção de senhas é parcial. As consultas ao cofre contam como gasto e não somam economia no painel.
 
 ## Leitura adaptativa
 
@@ -94,7 +133,7 @@ No MCP, a mesma opção funciona com `capture`, `studio` e `search`.
 {"op":"search","id":"ID","view":"auto","fields":["materials","evaluated.faces"]}
 ~~~
 
-O modo auto seleciona Digest em .log, texto em arquivos curtos e outline em código. A consulta nominal em Luau exige uma definição sintática única. Em caso de ambiguidade ou erro de análise, confira graph e o texto original. Com --memory, a tabela local guarda até 512 intervalos de linhas e chaves HMAC da fonte, nome e conteúdo. A validade é de 30 dias. Uma alteração no conteúdo invalida o intervalo. O ganho do cache é evitar nova análise sintática. Não elimina a leitura da fonte. Use forget-profile para limpar os dados.
+O modo auto seleciona Digest em .log, texto em arquivos curtos e outline em código. Com `query`, devolve a definição com esse nome em qualquer linguagem do outline. Sem `file` e com `--root`, procura no projeto. Aceita até 8 nomes e `Classe.metodo`. Se houver várias, as curtas voltam juntas e as longas viram uma lista com as linhas. `~` indica fim estimado. Não há parser completo: confira o trecho antes de editar. Com --memory, a tabela local guarda até 512 intervalos de linhas e chaves HMAC da fonte, nome e conteúdo. A validade é de 30 dias. Uma alteração no conteúdo invalida o intervalo. O ganho do cache é evitar nova análise sintática. Não elimina a leitura da fonte. Use forget-profile para limpar os dados.
 
 Em relatórios e árvores, campos explícitos acionam group. Sem campos, recebemos records ou columns, o que custar menos entre os candidatos. Com --meter o200k_base o servidor compara tokens para candidatos de até 64 KiB. Sem medidor usa bytes. Cada página tem até 1.000 registros. Use next como offset até acabar e confira warning e header. Cada posição começa em 1 dentro da página. Some offset para recall. Para o texto exato use recall com format raw. A verificação preserva os valores JSON e a ordem dos registros, não a formatação textual.
 
@@ -109,7 +148,7 @@ Encontre um objeto no Blender, leia uma função no Studio ou consulte vários t
 Instale Node.js 24 ou superior. No Windows, se necessário use npm.cmd e rtkx.cmd.
 
 ~~~sh
-npm install -g https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.6.0/rtkx-plus-local-0.6.0.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.8/rtkx-plus-local-0.7.0-beta.8.tgz
 rtkx connect
 rtkx guide "roblox ui celular"
 ~~~
@@ -496,3 +535,21 @@ Range Batch, Context Bundle, Symbol/Dependency Context, Shared Evidence e Virtua
 ### Validação da prévia experimental (stage 22)
 
 Em uma cópia separada, execute `node scripts/release-check.cjs --preflight` para diagnosticar dependências. Com Node 24+, dependências instaladas e `RTKX_CONTEXT_PARSER` apontando para o TypeScript, `npm run release:check` exige uma suíte completa sem falhas e sem skips inesperados. A barreira não publica nem concede permissões. Consulte `research/STABILIZATION-STAGE22.md` para comandos, limitações e critérios de validação.
+
+## Modo lean (opcional)
+
+Inicie com `rtkx config --tools lean --root PASTA` ou `rtkx install --tools lean --root PASTA`. O padrão continua sendo `compact`.
+
+| Pedido | Resposta |
+|---|---|
+| `{"q":"nome"}` | Definição exata. `file` é opcional |
+| `{"q":"nome","find":"texto"}` | Parte da definição: linhas com o texto e blocos em volta |
+| `{"file":"a.luau"}` | Mapa do arquivo ou resumo do log |
+| `{"file":"a.luau","rows":"3-9,20"}` | Linhas exatas |
+| `{"find":"texto","file":"src/**"}` | Busca literal. Sem `file`, no projeto todo |
+| `{"file":"a.luau","since":"@id"}` | `same` se nada mudou |
+| `{"op":"help"}` | As outras operações |
+
+Uma resposta `partial` nunca serve para editar: leia as linhas exatas antes. `INCOMPLETE` significa que há mais resultados.
+
+No modo `compact`, `since` compara com a cópia guardada no servidor. Se dois agentes usam o mesmo servidor, a resposta "sem mudança" pode se referir a um trecho que só o outro recebeu. Nesse caso, leia sem `since`. No `lean`, o `@id` pertence ao trecho entregue.

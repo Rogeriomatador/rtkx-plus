@@ -1,0 +1,19 @@
+{
+  "name": "Slash",
+  "note": "Small starting point: one blade, sparks and a flash. 1 unit = height of the character.",
+  "duration": 0.6,
+  "path": {"cast": [0, 0.6, 0], "hit": [2, 0, 0]},
+  "palette": {"white": "#fffadc", "cyan": "#ffce46", "sky": "#ff700e", "deep": "#ce1c0c", "glow": "#a8220c", "blue": "#ce1c0c", "background": "#0e0c14", "floor": "#1a141a"},
+  "pieces": {
+    "blade": {"shape": "crescent", "teeth": 14, "tooth": 0.1},
+    "flash": {"shape": "halo", "strength": 0.5},
+    "spark": {"shape": "kite", "aspect": 0.2}
+  },
+  "actors": [
+    {"piece": "blade", "at": [0, 0.5], "face": "camera", "rot": [0, 0, -35], "spin": [0, 0, -60], "scale": [[0, 0.55], [0.5, 0.72, "out"]], "wipe": [[0, 0], [0.12, 1, "out"]], "erase": [[0.2, 0], [0.5, 1, "in"]]},
+    {"piece": "flash", "at": [0, 0.35], "face": "camera", "bias": -3, "scale": [[0, 0.4], [0.12, 1, "out"]], "alpha": [[0, 1], [0.35, 0]]},
+    {"piece": "spark", "at": [0.04, 0.6], "face": "camera", "bias": 4, "scale": [[0.04, 0.06], [0.6, 0, "in"]], "scatter": {"count": 18, "seed": 3, "angle": [-40, 130], "radius": [0.7, 0.8], "speed": [0.5, 1.4], "size": [0.5, 1.3], "delay": [0, 0.1]}}
+  ],
+  "cues": [{"at": 0.05, "name": "Hit", "shake": 0.3}],
+  "shots": [{"name": "swing", "time": 0.16, "look": [0, 0.6, 0], "height": 2.4, "pitch": 0, "size": [450, 450]}]
+}

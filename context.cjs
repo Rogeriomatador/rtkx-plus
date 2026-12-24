@@ -81,6 +81,7 @@ class Context {
     this.docs.set(d.id,d)
     return d
   }
+  id(raw,scope){return digest(scope+'\0'+raw)}
   get(id) {
     const d=this.docs.get(id)
     if(!d) throw Error('Snapshot missing or expired. Capture again.')

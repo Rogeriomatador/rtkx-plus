@@ -18,7 +18,8 @@ async function main(){
       return {data:JSON.parse(text),tokens:tokenCount(JSON.stringify(req))+tokenCount(text)}
     }
     // Count every request, including the offset needed to resume the search.
-    const all=await ask({view:'skills'})
+    const all=await ask({view:'skills',limit:10,budgetTokens:2000}) // One page holds every skill.
+    assert.equal(all.data.nextOffset,undefined)
     const capped=await ask({view:'skills',budgetTokens:100})
     assert.deepEqual(capped.data.hits,all.data.hits.slice(0,capped.data.hits.length))
     const recovered=[...capped.data.hits]
@@ -34,7 +35,7 @@ async function main(){
     assert.deepEqual(recovered,all.data.hits)
     emit({all:all.tokens,firstPage:capped.tokens,returned:capped.data.hits.length,matched:all.data.matched,total})
     const names=['rtkx-roblox','rtkx-bench']
-    for(const [i,query] of ['Blender','token audits'].entries()){
+    for(const [i,query] of ['Blender scene','token audits'].entries()){
       const found=await ask({view:'skills',query,limit:1})
       const file=found.data.hits[0]?.file
       assert.equal(file,'skills/'+names[i]+'/SKILL.md')

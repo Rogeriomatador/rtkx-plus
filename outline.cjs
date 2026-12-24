@@ -9,6 +9,7 @@ const patterns=[
   /^(?:export\s+(?:default\s+)?)?(?:abstract\s+)?class\s+[\w$]+/,
   /^(?:export\s+)?(?:declare\s+)?(?:interface|enum|namespace|module)\s+[\w$.]+/,
   /^(?:export\s+)?type\s+[\w$]+\s*(?:<[^>]*>)?\s*=/,
+  /^(?:export\s+)?type\s+function\s+\w+/,
   /^(?:export\s+)?(?:const|let|var|local)\s+[\w$]+\s*(?::[^=]+)?=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*(?::[^=]+)?=>|[\w$]+\s*=>)/,
   /^[\w$]+(?:[.:][\w$]+)+\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>)/,
   /^(?:async\s+)?def\s+\w+|^class\s+\w+/,
@@ -63,27 +64,45 @@ async function outline(d,a={}) {
   if(d.type!=='lines')throw Error('Outline reads text snapshots. Use select or group on records.')
   const {limit=80,offset=0}=a
   if(!Number.isInteger(limit)||limit<1||limit>400||!Number.isInteger(offset)||offset<0)throw Error('Invalid outline page')
+  const {items,ends}=await symbols(d)
+  return render(d,items,ends,limit,offset)
+}
+// `on(name,function(){` opens a block inside its arguments: a call, not a definition.
+function call(s) {
+  if(!/\{\s*$/.test(s)||/^\s*(?:[\w@]+\s+)*(?:function|class|def|func|fn|fun|const|let|var|type|interface)\b|^[^(]*=/.test(s))return false
+  let depth=0
+  for(const c of s){if(c==='(')depth++;else if(c===')')depth--}
+  return depth>0
+}
+async function symbols(d) {
   const godot=require('./godot.cjs')
   if(godot.isGodot(d)){
     let found
     try{found=godot.outlineItems(d)}catch{} // malformed text keeps the generic outline
-    if(found)return render(d,found,' ends=scan',limit,offset)
+    if(found)return {items:found,ends:' ends=scan'}
   }
   const lines=d.rows.map(strip)
-  let exact=null
+  let exact=null,partial=false,values,safe=null
   if(/\.luau?\b|script_read/i.test(d.label)){
     try{
-      const {edges,warnings}=await require('./relations.cjs').relations(d)
-      if(!warnings.length)exact=new Map(edges.filter(e=>e[2]==='defines').map(e=>[e[0],e[4]]))
+      const {edges,warnings,values:found,ends,types,safe:text}=await require('./relations.cjs').relations(d)
+      values=found
+      safe=text
+      partial=!!warnings.length
+      // One unreadable row does not discard the functions that the parser closed. Their ends stay marked ~.
+      exact=new Map([...types,...(partial?ends:edges.filter(e=>e[2]==='defines').map(e=>[e[0],e[4]]))])
     }catch{}
   }
+  const {family,mask,statementEnd,indentEnd}=require('./syntax.cjs')
+  const lang=family(d.label),masked=lang?mask(lines.join('\n'),lang):null
   const items=[]
   lines.forEach((s,i)=>{
     const t=s.trim()
-    if(!symbolic(t))return
-    const heading=/^#{1,6}\s/.test(t)
-    let end=exact?.get(i+1)??blockEnd(lines,i,heading)
-    items.push({row:i+1,indent:heading?t.match(/^#+/)[0].length-1:width(s),text:t,end,exact:exact?.has(i+1)??false})
+    // A name inside a string, template or comment is not a definition.
+    if(!symbolic(safe?safe[i].trim():t)||(masked&&(!symbolic(masked[i].trim())||call(masked[i]))))return
+    const heading=!masked&&/^#{1,6}\s/.test(t)
+    let end=exact?.get(i+1)??(!masked?blockEnd(lines,i,heading):lang==='py'?indentEnd(masked,lines,i):statementEnd(masked,i))
+    items.push({row:i+1,indent:heading?t.match(/^#+/)[0].length-1:width(s),text:t,end,exact:exact?.has(i+1)??false,...((partial||exact&&!exact.has(i+1))&&{guess:true})})
   })
   // Fallback end: up to the next symbol at the same or lower indentation.
   items.forEach((it,k)=>{
@@ -100,7 +119,7 @@ async function outline(d,a={}) {
     it.depth=stack.length
     stack.push(it)
   }
-  return render(d,items,exact?' ends=syntax':' ends=heuristic(~)',limit,offset)
+  return {items,masked,safe:safe??masked,lines,lang,values,partial,ends:exact&&!partial?' ends=syntax':' ends=heuristic(~)'}
 }
 function render(d,items,ends,limit,offset){
   const page=items.slice(offset,offset+limit)
@@ -110,6 +129,8 @@ function render(d,items,ends,limit,offset){
   return [head,...page.map(it=>' '.repeat(Math.min(it.depth,6))+it.row+'-'+it.end+(it.guess?'~':'')+' '+clip(it.text))].join('\n')
 }
 const flag=/\b(?:error|errors|err!|fail(?:ed|ure|s)?|exception|traceback|panic|fatal|assert(?:ion)?|warn(?:ing)?|denied|refused|cannot|unable|undefined|not found|timeout|timed out|segfault|exit code [1-9])\b|[✖✗×❌]|^\s*at\s+\S+\s*\(/i
+// `0 errors` and `no warnings` report success. The rest of the line can still flag it.
+const clean=s=>s.replace(/\b(?:0|no|zero|sem|nenhum(?:a)?)\s+(?:errors?|warnings?|failures?|failed|failing|erros?|avisos?|falhas?)\b|\b(?:errors?|warnings?|failures?|failed|erros?|avisos?|falhas?)\s*[:=]\s*0(?![\d.])/gi,'')
 const template=s=>s.replace(/\x1b\[[0-9;]*[A-Za-z]/g,'').replace(/\b[0-9a-f]{7,}\b/gi,'#').replace(/\d+(?:[.,:]\d+)*/g,'#').replace(/\s+/g,' ').trim()
 // Collapse repeated and near-identical lines (logs, test output, traces). Flagged lines are never dropped.
 function digest(d,a={}) {
@@ -122,13 +143,14 @@ function digest(d,a={}) {
     const s=row.replace(/\r?\n$/,'')
     if(!s.trim()){blank++;return}
     const plain=s.replace(/\x1b\[[0-9;]*m/g,'')
-    if(flag.test(plain)||/^\s*at\s+\S+|\b(?:erros?|avisos?|falhas?|exceção|critical|warns?|stack trace|trace|fatal|crash|severe|\w*(?:Error|Exception))\b/i.test(plain)){
+    const alert=clean(plain)
+    if(flag.test(alert)||/^\s*at\s+\S+|\b(?:erros?|avisos?|falhas?|exceção|critical|warns?|stack trace|trace|fatal|crash|severe|\w*(?:Error|Exception))\b/i.test(alert)){
       groups.push({start:i+1,end:i+1,count:1,text:s,flag:true})
       return
     }
     const key=template(s), last=groups.at(-1)
     if(last&&last.key===key&&last.end===i){last.end=i+1;last.count++;return}
-    groups.push({key,start:i+1,end:i+1,count:1,text:s.trim(),flag:flag.test(s),again:first.get(key)})
+    groups.push({key,start:i+1,end:i+1,count:1,text:s.trim(),flag:flag.test(clean(s)),again:first.get(key)})
     if(!first.has(key))first.set(key,i+1)
   })
   const flagged=groups.filter(g=>g.flag)
@@ -136,8 +158,9 @@ function digest(d,a={}) {
   let omitted=0
   if(groups.length>offset+limit){
     // Keep every flagged group, then the opening and closing groups for context.
-    const keep=new Set(flagged)
-    for(let k=0;keep.size<limit&&k<groups.length;k++){keep.add(groups[k]);if(keep.size<limit)keep.add(groups[groups.length-1-k])}
+    // With diagnostics present, a few ordinary rows are enough to show where the log starts and ends.
+    const keep=new Set(flagged),cap=flagged.length?Math.min(limit,flagged.length+6):limit
+    for(let k=0;keep.size<cap&&k<groups.length;k++){keep.add(groups[k]);if(keep.size<cap)keep.add(groups[groups.length-1-k])}
     chosen=groups.filter(g=>keep.has(g))
     omitted=groups.length-chosen.length
   }
@@ -158,4 +181,4 @@ function digest(d,a={}) {
     return d.id+' digest: no repetition, original '+d.rows.length+' rows'+(flagged.length?' flagged at '+flagged.slice(0,12).map(g=>g.start).join(','):'')+'\n'+d.raw
   return out
 }
-module.exports={outline,digest,symbolic}
+module.exports={outline,digest,symbolic,symbols,render}

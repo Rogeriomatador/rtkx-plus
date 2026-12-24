@@ -73,8 +73,10 @@ function projectFind(ws,query,limit=20,offset=0,cache=null,options={}){
   let matched=0,matchedFiles=0,more=false
   const hits=[],queue=['']
   let entries=0,files=0,bytes=0,skipped=0,reason=null
-  function skip(rel){
+  // onSkip tells a caller in this process which files were left out; the result itself does not change.
+  function skip(rel,binary=false){
     skipped++
+    options.onSkip?.(rel,binary)
     digest?.update(JSON.stringify([rel,null]))
   }
   scan: while(queue.length){
@@ -109,7 +111,7 @@ function projectFind(ws,query,limit=20,offset=0,cache=null,options={}){
           if(used!==size||fs.fstatSync(fd).size!==size){skip(rel);continue}
           data=buf.subarray(0,used)
         }finally{fs.closeSync(fd)}
-        if(data.includes(0)||!isUtf8(data)){skip(rel);continue}
+        if(data.includes(0)||!isUtf8(data)){skip(rel,true);continue}
       }catch{skip(rel);continue}
       const key=cache||digest?searchKey(data,query):undefined
       digest?.update(JSON.stringify([rel,key]))
@@ -166,4 +168,4 @@ function searchPage(ws,args,cache=null){
   if(args.view==='auto')return fitAdaptive(result,budgetTokens)
   return budgetTokens===undefined?{text:JSON.stringify(result)}:fitSearch(result,budgetTokens)
 }
-module.exports={projectFind,searchPage}
+module.exports={projectFind,searchPage,matchRows}

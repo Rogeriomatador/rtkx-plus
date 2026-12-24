@@ -253,6 +253,27 @@ if __name__ == '__main__':
         tiles += [np.zeros_like(tiles[0])] * (-len(tiles) % n)
         save(os.path.join(args[2], 'sheet.png'), np.concatenate([np.concatenate(tiles[i:i + n], 1) for i in range(0, len(tiles), n)]))
         answer = {}
+    elif args[0] == 'video':
+        with open(os.path.join(args[1], 'fx.json'), encoding='utf-8') as f:
+            shots = json.load(f)['shots']
+        s = bpy.context.scene
+        strips = s.sequence_editor_create().strips
+        strip = strips.new_image('film', os.path.join(args[1], 'shot-' + shots[0]['name'] + '.png'), 1, 1)
+        for q in shots[1:]:
+            strip.elements.append('shot-' + q['name'] + '.png')
+        strip.frame_final_duration = len(shots)
+        s.frame_start, s.frame_end, s.render.fps = 1, len(shots), 30
+        s.render.resolution_x, s.render.resolution_y = shots[0]['size']
+        s.render.resolution_percentage = 100
+        s.view_settings.view_transform = 'Standard'
+        im = s.render.image_settings
+        im.media_type = 'VIDEO'
+        im.file_format = 'FFMPEG'
+        s.render.ffmpeg.format, s.render.ffmpeg.codec, s.render.ffmpeg.constant_rate_factor = 'MPEG4', 'H264', 'HIGH'
+        s.render.use_file_extension = False
+        s.render.filepath = os.path.join(args[2], 'video.mp4')
+        bpy.ops.render.render(animation=True)
+        answer = {}
     elif args[0] == 'look':
         answer = look(args[1], args[2], [[int(float(x)) for x in b.split(',')] for b in args[3:]])
     else:

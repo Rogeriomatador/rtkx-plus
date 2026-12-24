@@ -7,40 +7,47 @@
 --   FxPlayer.play(AzureOrb, {
 --       from = hand.Position, to = floorPosition, height = 5,
 --       startedAt = startedAt,                       -- workspace:GetServerTimeNow() on the server
---       onCue = function(name, shake) end,           -- sounds, camera shake
+--       onCue = function(name, shake, place) end,    -- sounds, camera shake
+--       point = body.point,                          -- with a body: see FxBody. from is then the place of the feet
 --       onDone = function(ended) end,                -- always once. ended is false when stopped or replaced:
 --                                                    -- a looping effect must play again only when it is true
 --   })
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local ContentProvider = game:GetService("ContentProvider")
+local TweenService = game:GetService("TweenService")
 
 export type Key = { any }
 export type Actor = {
-	piece: string, at: { number }, anchor: string, along: number?, face: string,
+	piece: string, at: { number }, anchor: string, to: string?, along: number?, face: string,
 	pos: Vector3, shift: Vector3, rot: Vector3, spin: Vector3, vel: Vector3,
 	gravity: number, land: number?, bias: number, drag: number?, stretch: boolean?, slide: { Key }?, roll: { Key }?,
 	scale: { Key }, alpha: { Key }, tint: { Key }, wipe: { Key }?, erase: { Key }?,
 }
-export type Part = { name: string, u0: number, u1: number, center: Vector3, size: Vector3 }
-export type Piece = { solid: boolean, add: boolean, parts: { Part } }
+export type Part = { name: string, u0: number, u1: number, soft: boolean?, layer: number?, center: Vector3, size: Vector3 }
+export type Piece = { solid: boolean, add: boolean, matte: boolean?, parts: { Part } }
 export type Effect = {
 	name: string, duration: number, model: Instance?,
-	path: { cast: Vector3, hit: Vector3, time: { number }, arc: number },
+	path: { cast: Vector3, hit: Vector3, time: { number }, arc: number, from: string? },
+	glow: Vector3?, body: any?,
 	pieces: { [string]: Piece }, actors: { Actor }, cues: { { at: number, name: string, shake: number } },
 }
 export type Options = {
 	from: Vector3, to: Vector3, height: number?, startedAt: number?,
-	onCue: ((string, number) -> ())?, onDone: ((ended: boolean) -> ())?,
+	point: ((string) -> Vector3?)?,
+	onCue: ((string, number, Vector3) -> ())?, onDone: ((ended: boolean) -> ())?,
 }
+-- The places that anchors use: from the hand to the target, and the parts of the body.
+export type Space = { cast: Vector3, hit: Vector3, held: boolean?, point: ((string) -> Vector3?)? }
 type Running = {
-	effect: Effect, root: CFrame, unit: number, hit: Vector3, start: number, cue: number,
+	effect: Effect, root: CFrame, unit: number, space: Space, start: number, cue: number,
 	live: { [number]: { MeshPart } }, options: Options, stopped: boolean, done: boolean,
 }
 
 local FxPlayer = {}
 
 local BIAS = 0.004 -- One layer step toward the camera.
+local AROUND, OVER = 0.14, 0.3 -- How far toward the camera a piece at a real hand goes, and lightning that runs over the body.
 local SOFT = 0.08
 local MAX_RUNNING = 12 -- Older effects end first. Tune on a phone.
 local MAX_SPARE = 40 -- Hidden parts kept for each mesh.
@@ -99,23 +106,30 @@ local function smooth(x: number): number
 	return x * x * (3 - 2 * x)
 end
 
-local function anchor(effect: Effect, hit: Vector3, a: Actor, t: number): Vector3
-	if a.anchor == "cast" then
-		return Vector3.zero
-	elseif a.anchor == "hit" then
+local function anchor(effect: Effect, space: Space, name: string, along: number?, t: number): Vector3
+	local cast, hit = space.cast, space.hit
+	if name == "cast" then
+		return cast
+	elseif name == "hit" then
 		return hit
+	elseif name == "feet" then -- The floor where the character stands.
+		return Vector3.zero
+	end
+	local keys = effect.body and effect.body.points[name]
+	if keys then -- The real hand of this character, or the one of the recipe.
+		return space.point and space.point(name) or sample(keys, t)
 	end
 	local span = effect.path.time
 	local k = 0
-	if a.anchor == "path" then
-		k = a.along or 0
+	if along or name == "path" then
+		k = along or 0
 	elseif t >= span[2] then
 		k = 1
 	elseif t > span[1] then
 		k = (t - span[1]) / (span[2] - span[1])
 	end
-	local p = hit * k
-	return Vector3.new(p.X, if a.anchor == "ground" then hit.Y else p.Y + effect.path.arc * 4 * k * (1 - k), p.Z)
+	local p = cast + (hit - cast) * k
+	return Vector3.new(p.X, if name == "ground" then hit.Y else p.Y + effect.path.arc * 4 * k * (1 - k), p.Z)
 end
 
 local function facing(kind: string, to: Vector3): CFrame
@@ -140,26 +154,44 @@ local function facing(kind: string, to: Vector3): CFrame
 end
 
 -- Where an actor is at time t, in the space of the effect (1 = height of the character).
-function FxPlayer.pose(effect: Effect, hit: Vector3, a: Actor, t: number, eye: Vector3): (CFrame, Vector3)
+function FxPlayer.pose(effect: Effect, space: Space, a: Actor, t: number, eye: Vector3): (CFrame, Vector3)
 	local age = t - a.at[1]
 	local moved = if a.land then math.min(age, a.land) else age
 	local drag = a.drag or 0
 	local far = if drag > 0 then (1 - math.exp(-drag * moved)) / drag else moved
 	local place: Vector3 = if a.slide then sample(a.slide, t) else a.pos
-	local p = anchor(effect, hit, a, math.min(t, a.at[1] + moved)) + place + a.vel * far - Vector3.new(0, 0.5 * a.gravity * moved * moved, 0)
+	local p = anchor(effect, space, a.anchor, a.along, math.min(t, a.at[1] + moved)) + place + a.vel * far - Vector3.new(0, 0.5 * a.gravity * moved * moved, 0)
 	local to = eye - p
 	local frame = facing(a.face, to)
 	local scale: Vector3 = sample(a.scale, t)
 	if a.stretch then -- The recipe has one distance; the game has another.
 		local plan = effect.path.hit - effect.path.cast
-		if plan.Magnitude > 1e-3 and hit.Magnitude > 1e-3 then
-			scale *= Vector3.new(hit.Magnitude / plan.Magnitude, 1, 1)
-			frame = CFrame.Angles(0, 0, math.atan2(hit.Y, hit.X) - math.atan2(plan.Y, plan.X)) * frame
+		local real = space.hit - space.cast
+		if plan.Magnitude > 1e-3 and real.Magnitude > 1e-3 then
+			scale *= Vector3.new(real.Magnitude / plan.Magnitude, 1, 1)
+			frame = CFrame.Angles(0, 0, math.atan2(real.Y, real.X) - math.atan2(plan.Y, plan.X)) * frame
+		end
+	end
+	if a.to then -- Stretched from one anchor to the other, turned to the camera.
+		local span = anchor(effect, space, a.to, nil, t) - p
+		if span.Magnitude > 1e-4 then
+			local x = span.Unit
+			local z = to - x * to:Dot(x)
+			if z.Magnitude < 1e-4 then
+				z = x:Cross(if math.abs(x.Y) < 0.99 then Vector3.yAxis else Vector3.xAxis)
+			end
+			z = z.Unit
+			frame = CFrame.fromMatrix(Vector3.zero, x, z:Cross(x), z)
+			scale *= Vector3.new(span.Magnitude, 1, 1)
 		end
 	end
 	p += frame * a.shift
 	if to.Magnitude > 1e-4 then
-		p += to.Unit * a.bias * BIAS
+		local near = a.bias * BIAS
+		if space.point and a.bias >= 0 and effect.body.points[a.anchor] then -- The body is thick. Do not hide inside it.
+			near += if a.to and effect.body.points[a.to] then OVER else AROUND
+		end
+		p += to.Unit * math.min(near, to.Magnitude / 2)
 	end
 	local base: Vector3 = if a.roll then sample(a.roll, t) else a.rot
 	local turn = base + a.spin * moved
@@ -196,7 +228,7 @@ local function take(effect: Effect, piece: Piece, info: Part): MeshPart?
 	new.CanCollide, new.CanTouch, new.CanQuery = false, false, false
 	new.CastShadow = false
 	new.DoubleSided = true
-	new.Material = if piece.solid and not piece.add then Enum.Material.SmoothPlastic else Enum.Material.Neon
+	new.Material = if (piece.solid or piece.matte) and not piece.add then Enum.Material.SmoothPlastic else Enum.Material.Neon
 	new.Transparency = 1
 	new:SetAttribute("FxSource", info.name)
 	new.Parent = container()
@@ -261,7 +293,7 @@ local function draw(run: Running, t: number, eye: Vector3)
 			parts = new
 			run.live[index] = new
 		end
-		local frame, scale = FxPlayer.pose(effect, run.hit, a, t, eye)
+		local frame, scale = FxPlayer.pose(effect, run.space, a, t, eye)
 		local alpha: number, c: Vector3 = sample(a.alpha, t), sample(a.tint, t)
 		local tint = Color3.new(c.X, c.Y, c.Z)
 		local wipe: number = if a.wipe then sample(a.wipe, t) else 1
@@ -275,10 +307,14 @@ local function draw(run: Running, t: number, eye: Vector3)
 			end
 			part.Size = (info.size * scale * unit):Max(Vector3.one * 0.001)
 			part.Color = tint
-			part.Transparency = if piece.solid then 1 - shown else math.max(1 - shown, SEE_THROUGH)
+			part.Transparency = if info.soft then math.max(1 - shown, SEE_THROUGH) else 1 - shown
 			table.insert(moving, part)
 			local offset = info.center * scale
-			table.insert(frames, run.root * (CFrame.new(frame.Position * unit) * frame.Rotation * CFrame.new(offset * unit)))
+			local place = frame.Position
+			if info.layer then -- The next tone goes a little closer to the camera, or Roblox may draw it first.
+				place += (eye - place).Unit * info.layer * BIAS / 2
+			end
+			table.insert(frames, run.root * (CFrame.new(place * unit) * frame.Rotation * CFrame.new(offset * unit)))
 		end
 	end
 end
@@ -298,7 +334,9 @@ local function step()
 			if onCue then
 				task.defer(function()
 					if not run.stopped then -- An earlier cue may have stopped the effect.
-						onCue(cue.name, cue.shake)
+						local space = run.space
+						local early = cue.at < run.effect.path.time[2]
+						onCue(cue.name, cue.shake, run.root:PointToWorldSpace((if early then space.cast else space.hit) * run.unit))
 					end
 				end)
 			end
@@ -307,6 +345,11 @@ local function step()
 			table.remove(running, i)
 			finish(run, not run.stopped)
 			continue
+		end
+		local from, point = run.effect.path.from, run.space.point
+		if from and point and not run.space.held then -- The shot leaves the real hand, and stays where it left.
+			run.space.cast = point(from) or run.space.cast
+			run.space.held = t >= run.effect.path.time[1]
 		end
 		if camera then
 			draw(run, t, run.root:PointToObjectSpace(camera.CFrame.Position) / run.unit)
@@ -327,10 +370,18 @@ function FxPlayer.play(effect: Effect, options: Options): () -> ()
 	local flat = (options.to - options.from) * Vector3.new(1, 0, 1)
 	local x = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.xAxis
 	-- An effect made in one place stands at the target.
-	local origin = if (effect.path.hit - effect.path.cast).Magnitude < 1e-3 then options.to else options.from
+	local origin = if not effect.body and (effect.path.hit - effect.path.cast).Magnitude < 1e-3 then options.to else options.from
 	local root = CFrame.fromMatrix(origin, x, Vector3.yAxis, x:Cross(Vector3.yAxis))
+	local point = options.point
+	local space: Space = { cast = if effect.body then effect.path.cast else Vector3.zero, hit = root:PointToObjectSpace(options.to) / unit }
+	if point then
+		space.point = function(name: string): Vector3?
+			local place = point(name)
+			return if place then root:PointToObjectSpace(place) / unit else nil
+		end
+	end
 	local run: Running = {
-		effect = effect, root = root, unit = unit, hit = root:PointToObjectSpace(options.to) / unit,
+		effect = effect, root = root, unit = unit, space = space,
 		start = options.startedAt or Workspace:GetServerTimeNow(), cue = 1, live = {}, options = options, stopped = false, done = false,
 	}
 	if #running >= MAX_RUNNING then
@@ -343,6 +394,23 @@ function FxPlayer.play(effect: Effect, options: Options): () -> ()
 	return function()
 		run.stopped = true
 	end
+end
+
+-- A short real light, because glowing parts do not light the world.
+function FxPlayer.flash(effect: Effect, place: Vector3, power: number)
+	local color = effect.glow or Vector3.one
+	local part = Instance.new("Part")
+	part.Anchored, part.Transparency, part.Size = true, 1, Vector3.one * 0.1
+	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
+	part.Position = place + Vector3.yAxis
+	local light = Instance.new("PointLight")
+	light.Color = Color3.new(color.X, color.Y, color.Z)
+	light.Range = 14 + 26 * math.min(power, 1)
+	light.Brightness = 3 + 9 * math.min(power, 1)
+	light.Parent = part
+	part.Parent = container()
+	TweenService:Create(light, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Brightness = 0 }):Play()
+	task.delay(0.4, part.Destroy, part)
 end
 
 -- Loads the meshes before the first cast. Yields.

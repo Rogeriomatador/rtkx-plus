@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 -- Change these for your game.
-local COOLDOWN = 5 -- seconds
+local COOLDOWN = __WAIT__ -- seconds
 local RANGE = 60 -- studs
 local RADIUS = 8 -- studs around the target
 local DAMAGE = 25
@@ -117,7 +117,10 @@ remote.OnServerEvent:Connect(function(player: Player, target: any)
 		point = onFloor(point, RANGE, character) or point
 	end
 
-	remote:FireAllClients(from, point, Workspace:GetServerTimeNow())
+--[[BODY]]	-- The effect of a whole body starts at the feet. The legs of R6 are not in HipHeight.
+--[[BODY]]	local legs = if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else 0
+--[[BODY]]	from = root.Position - Vector3.yAxis * (humanoid.HipHeight + root.Size.Y / 2 + legs)
+	remote:FireAllClients(character, from, point, Workspace:GetServerTimeNow())
 	task.delay(HIT_TIME, strike, character, point)
 end)
 

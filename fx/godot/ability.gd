@@ -4,7 +4,7 @@ extends Node3D
 
 signal struck(body: Node3D)
 
-@export var cooldown := 5.0
+@export var cooldown := __WAIT__
 @export var reach := 18.0
 @export var radius := 2.4
 @export var damage := 25.0
@@ -15,6 +15,8 @@ signal struck(body: Node3D)
 @export_flags_3d_physics var hit_mask := 1  ## Best: a layer only for characters.
 @export_flags_3d_physics var wall_mask := 1
 @export var caster: CollisionObject3D  ## Never hit by its own ability.
+#[BODY]@export var skeleton: Skeleton3D  ## The skeleton of the character: the whole body plays the ability.
+#[BODY]@export var model: Node3D  ## Optional: this node turns to the target. Its skeleton should face the same way.
 
 var _wait := 0.0
 var _target := Vector3.ZERO
@@ -27,6 +29,8 @@ func _ready() -> void:
 	_fx.top_level = true
 	_fx.cue.connect(_on_cue)
 	add_child(_fx)
+#[BODY]	if skeleton:
+#[BODY]		_fx.attach(skeleton)
 
 
 func _physics_process(delta: float) -> void:
@@ -53,9 +57,24 @@ func cast(target: Vector3) -> bool:
 		_target = wall.position + wall.normal * 0.06
 	if in_place or far and not wall:
 		_target = _on_floor(_target, reach)
-	_fx.play(from, _target, character_height)
+	_play(from)
 	get_tree().create_timer(hit_time, false, true).timeout.connect(_strike.bind(_target))
 	return true
+
+
+#[BODY]func _play(from: Vector3) -> void:
+#[BODY]	if _fx.body == null:
+#[BODY]		_fx.play(from - Vector3.UP * character_height * 0.75, _target, character_height)
+#[BODY]		return
+#[BODY]	if model:
+#[BODY]		var ahead: Vector3 = skeleton.global_transform.basis.orthonormalized() * _fx.body._ahead.x
+#[BODY]		var way := _target - skeleton.global_position
+#[BODY]		if Vector2(way.x, way.z).length() > 0.05:
+#[BODY]			var angle := Vector3(ahead.x, 0, ahead.z).signed_angle_to(Vector3(way.x, 0, way.z), Vector3.UP)
+#[BODY]			create_tween().tween_property(model, "rotation:y", model.rotation.y + angle, 0.12)
+#[BODY]	_fx.play(skeleton.global_position, _target, character_height)
+#[EFFECT]func _play(from: Vector3) -> void:
+#[EFFECT]	_fx.play(from, _target, character_height)
 
 
 func _strike(at: Vector3) -> void:
@@ -111,5 +130,7 @@ func _ignored() -> Array[RID]:
 	return list
 
 
-func _on_cue(_cue_name: String, _shake: float) -> void:
-	pass  # Sounds and camera shake: __CUES__.
+func _on_cue(_cue_name: String, shake: float) -> void:
+	# Sounds and camera shake: __CUES__.
+	if shake > 0.0:
+		_fx.flash(shake)

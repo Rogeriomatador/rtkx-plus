@@ -20,6 +20,12 @@ def sample(keys, t):
     return np.asarray(keys[-1][1], float)
 
 
+def line(keys, t):
+    """Straight between keys [time, value]."""
+    times = [k[0] for k in keys]
+    return np.array([np.interp(t, times, [k[1][i] for k in keys]) for i in range(len(keys[0][1]))])
+
+
 def unit(v):
     n = np.linalg.norm(v)
     return v / n if n > 1e-9 else v
@@ -41,8 +47,12 @@ def anchor(fx, a, t):
         return cast
     if name == 'hit':
         return hit
+    if name == 'feet':  # The floor where the character stands.
+        return np.zeros(3)
+    if name in fx.get('body', {}).get('points', {}):  # A part of the body.
+        return line(fx['body']['points'][name], t)
     start, end = p['time']
-    k = a['along'] if name == 'path' else 0. if t <= start else 1. if t >= end else (t - start) / (end - start)
+    k = a['along'] if 'along' in a else 0. if t <= start else 1. if t >= end else (t - start) / (end - start)
     q = cast + (hit - cast) * k
     q[1] = hit[1] if name == 'ground' else q[1] + p['arc'] * 4 * k * (1 - k)
     return q
@@ -78,10 +88,19 @@ def pose(fx, a, t, eye):
     p[1] -= .5 * a['gravity'] * move * move
     to = eye - p
     f = face(a['face'], to)
+    size = np.maximum(sample(a['scale'], t), 1e-5)
+    if 'to' in a:  # Stretched from one anchor to the other, turned to the camera.
+        span = anchor(fx, {'anchor': a['to']}, t) - p
+        if np.linalg.norm(span) > 1e-4:
+            x = unit(span)
+            z = to - x * (to @ x)
+            z = unit(z) if np.linalg.norm(z) > 1e-4 else unit(np.cross(x, [0, 1, 0]))
+            f = np.stack([x, np.cross(z, x), z], 1)
+            size = size * [np.linalg.norm(span), 1, 1]
     spin = np.array(a['spin']) * move
     p = p + f @ np.array(a['shift']) + unit(to) * a['bias'] * BIAS
     m = np.eye(4)
-    m[:3, :3] = f @ turn((sample(a['roll'], t) if 'roll' in a else np.array(a['rot'])) + spin) @ np.diag(np.maximum(sample(a['scale'], t), 1e-5))
+    m[:3, :3] = f @ turn((sample(a['roll'], t) if 'roll' in a else np.array(a['rot'])) + spin) @ np.diag(size)
     m[:3, 3] = p
     return {'matrix': m, 'alpha': float(sample(a['alpha'], t)), 'tint': sample(a['tint'], t).tolist(),
             'wipe': float(sample(a['wipe'], t)) if 'wipe' in a else 1., 'erase': float(sample(a['erase'], t)) if 'erase' in a else 0.}

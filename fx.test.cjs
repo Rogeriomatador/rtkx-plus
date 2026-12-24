@@ -115,11 +115,60 @@ test('generated Luau and the Roblox player have valid syntax',async()=>{
   const compiled=fx.compile(example())
   const parts=Object.fromEntries(Object.entries(compiled.pieces).map(([name,p])=>[name,Array.from({length:p.cuts??1},(_,i)=>({name:name+'_'+i,u0:0,u1:1,center:[0,0,0],size:[1,2,3]}))]))
   const code=fx.luau(compiled,parts)
-  for(const text of [code,fs.readFileSync(path.join(fx.HERE,'roblox','FxPlayer.luau'),'utf8')])assert.equal(parser.parse(text).rootNode.hasError,false)
+  const thrown=fx.compile(JSON.parse(fs.readFileSync(path.join(fx.HERE,'examples','thunder-throw.json'),'utf8')))
+  const moving=fx.luau(thrown,Object.fromEntries(Object.keys(thrown.pieces).map(k=>[k,[{name:k,u0:0,u1:1,center:[0,0,0],size:[1,2,3]},{name:k+'_glow',u0:0,u1:1,center:[0,0,0],size:[1,2,3],soft:true}]])))
+  assert.match(moving,/body=\{/)
+  assert.match(moving,/soft=true/)
+  assert.doesNotMatch(moving,/undefined|NaN|\[object/)
+  for(const text of [code,moving,...['FxPlayer','FxBody'].map(f=>fs.readFileSync(path.join(fx.HERE,'roblox',f+'.luau'),'utf8'))])assert.equal(parser.parse(text).rootNode.hasError,false)
   assert.match(code,/\["core"\]=\{solid/)
   assert.equal(code.match(/piece="/g).length,compiled.actors.length)
   assert.doesNotMatch(code,/undefined|NaN|\[object/)
 })
+test('the body: planted feet, real force and named mistakes',()=>{
+  const body=(poses,more)=>({name:'Body',duration:1,pieces:{a:{shape:'halo'},b:{shape:'bolt',versions:3}},actors:[{piece:'a',at:[0,1],anchor:'handR'}],body:{poses,...more}})
+  const start={at:0,footR:[-.1,0,.1],footL:[.1,0,-.1]},hit={at:.5,ease:'in',hips:[.1,-.08,0],hipsTurn:[8,0,34],chest:[18,0,26],handR:[.5,.8,.06],handL:[0,.5,-.3]}
+  const poses=[start,{at:.3,hips:[-.1,-.1,0],hipsTurn:[0,0,-40],chest:[-14,0,-30],handR:[-.25,.95,.24],handL:[.36,.84,-.04]},hit,{at:.7,footL:[.3,.1,-.1]},{at:1,footL:[.4,0,-.1],handR:[.2,.45,.2]}]
+  const {live,body:data}=fx.compile(body(poses)),at=live.at
+  // A foot is planted until the pose before the one that moves it.
+  for(const t of [.1,.3,.44])assert.ok(Math.abs(at(t).points.footL[0]-.1)<.02&&at(t).points.footL[1]<.03,'footL at '+t+' '+at(t).points.footL)
+  assert.ok(at(.72).points.footL[1]>.05)
+  const hand=at(.5).points.handR;[.5,.8,.06].forEach((x,i)=>assert.ok(Math.abs(hand[i]-x)<.03))
+  // A blow is fastest when it arrives, and the hips go first.
+  const speed=(p,t)=>Math.hypot(...at(t).points[p].map((x,i)=>x-at(t-.02).points[p][i]))
+  assert.ok(speed('handR',.49)>speed('handR',.36)*2)
+  assert.equal(Object.keys(data.joints).includes('kneeR')&&Object.keys(data.six).length===6,true)
+  for(const keys of Object.values(data.joints))for(const [,q] of keys)assert.ok(Math.abs(Math.hypot(...q)-1)<2e-3)
+  // The shock moves the whole trunk after the blow.
+  const shaken=fx.compile(body(poses,{jolts:[{at:.5,push:[-1,0,0],power:2}]})).live
+  assert.ok(Math.hypot(...shaken.at(.58).points.head.map((x,i)=>x-at(.58).points.head[i]))>.02)
+  const wrong=(change,text)=>{const r=body(structuredClone(poses));change(r);assert.throws(()=>fx.compile(r),text)}
+  wrong(r=>r.body.poses[1].hand=[0,0,0],/body\.poses\[1\].*unknown field "hand"/)
+  wrong(r=>r.body.poses.splice(1),/from 3 to 40/)
+  wrong(r=>r.body.poses[2].at=.2,/growing/)
+  wrong(r=>r.actors[0].every=.05,/every/)
+  wrong(r=>r.pieces.a.versions=3,/versions/)
+  wrong(r=>{r.path={time:[.5,.6],hit:[3,0,0]};r.actors[0].anchor='cast'},/leaves at 0\.5s.*feet/)
+  assert.match(fx.compile(body([{at:0},{at:.4,handR:[.4,.8,.1]},{at:1,handR:[1.4,.8,.1]}])).live.warn.join('\n'),/out of reach[\s\S]*hips stay still/)
+})
+
+test('a piece with versions is redrawn, and lightning goes from one place to another',()=>{
+  const c=fx.compile({name:'Redraw',duration:1,path:{cast:[0,.6,0],hit:[3,0,0]},pieces:{b:{shape:'bolt',versions:3}},actors:[{piece:'b',at:[0,.3],every:.05,to:'hit'}]})
+  assert.equal(Object.keys(c.pieces).length,3)
+  assert.equal(c.actors.length,6)
+  c.actors.forEach((a,i)=>{assert.equal(a.to,'hit');if(i)assert.notEqual(a.piece,c.actors[i-1].piece)})
+  assert.match(fx.luau(c,Object.fromEntries(Object.keys(c.pieces).map(k=>[k,[]]))),/to="hit"/)
+})
+
+test('a recipe that still is an example is named',t=>{
+  const file=path.join(temp(t),'a.json')
+  fx.command(['new','Mine',file,'thunder-throw'])
+  assert.match(fx.command(['check',file]),/Still equal to the example thunder-throw: the movement of the body, the timing/)
+  const r=JSON.parse(fs.readFileSync(file,'utf8'));r.body.poses[2].handR[0]+=.1;r.actors.pop();r.pieces.sky.seed=99
+  fs.writeFileSync(file,JSON.stringify(r))
+  assert.doesNotMatch(fx.command(['check',file]),/Still equal/)
+})
+
 test('command checks arguments before running a program',t=>{
   const dir=temp(t),file=path.join(dir,'a.json')
   assert.match(fx.command(['new','MyOrb',file]),/Created/)
@@ -228,5 +277,24 @@ if(process.env.RTKX_BLENDER&&process.env.RTKX_GODOT){
     const got=JSON.parse(text.match(/RESULT (.*)/)[1])
     for(const [name,ok] of Object.entries(got))assert.equal(ok,true,name+'\n'+text)
     assert.ok(Object.keys(got).length>=12)
+  })
+  test('Godot moves any skeleton as the recipe says',t=>{
+    const dir=temp(t),project=path.join(dir,'game'),recipe=JSON.parse(fs.readFileSync(path.join(fx.HERE,'examples','thunder-throw.json'),'utf8'))
+    fs.mkdirSync(project,{recursive:true})
+    fx.command(['build',path.join(fx.HERE,'examples','thunder-throw.json'),'--out',path.join(dir,'out'),'--engine','godot'])
+    fs.cpSync(path.join(dir,'out','godot','thunder_throw'),path.join(project,'fx'),{recursive:true})
+    fs.writeFileSync(path.join(project,'project.godot'),'config_version=5\n[application]\nconfig/name="Body test"\n')
+    fs.copyFileSync(path.join(__dirname,'scripts','body-test.gd'),path.join(project,'t.gd'))
+    const run=(...a)=>{const r=require('node:child_process').spawnSync(process.env.RTKX_GODOT,['--headless','--path',project,...a],{encoding:'utf8',timeout:120000,windowsHide:true});return r.stdout+r.stderr}
+    run('--import')
+    const text=run('--script','res://t.gd')
+    assert.doesNotMatch(text,/SCRIPT ERROR|Parse Error/)
+    assert.match(text,/ABILITY true[\s\S]*AFTER true/)
+    const live=fx.compile(recipe).live
+    for(const rows of JSON.parse(text.match(/BODY (.*)/)[1]))for(const row of rows){
+      const want=live.at(row.t).points
+      // The hand anchor of Godot is measured from the bone, and the height comes from the feet.
+      for(const [k,p] of Object.entries(row))if(k!=='t'&&k!=='hips'){const far=Math.hypot(...p.map((x,i)=>x-want[k][i]));assert.ok(far<(/chest/.test(k)?.14:.035),k+' at '+row.t+': '+far.toFixed(3)+' '+p.map(x=>x.toFixed(3))+' / '+want[k].map(x=>x.toFixed(3)))}
+    }
   })
 }

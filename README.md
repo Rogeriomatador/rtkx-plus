@@ -16,12 +16,12 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 
 ## Instalação
 
-### Prévia 0.7, com o cofre
+### Prévia 0.7, com habilidades e cofre
 
 Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.7/rtkx-plus-local-0.7.0-beta.7.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.8/rtkx-plus-local-0.7.0-beta.8.tgz
 rtkx install
 ~~~
 
@@ -55,6 +55,18 @@ Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja per
 Abra uma nova sessão no cliente configurado e diga **“Conecte ao RTKX Plus”**. A IA consulta a ferramenta e devolve a versão, o projeto, o estado do Studio e a economia. Em clientes com suporte a MCP Apps, como Claude.ai, Claude Desktop, VS Code Copilot e ChatGPT, o [vídeo de conexão](https://github.com/Rogeriomatador/rtkx-plus/releases/latest/download/rtkx-connected.mp4) toca dentro da própria conversa. Nos demais clientes, como o Claude Code, aparece o link. [Instruções para a IA](AGENTS.md) · [Novidades](CHANGELOG.md)
 
 O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O servidor anuncia suas instruções ao cliente e oferece o prompt `connect-rtkx`. A IA decide quando chamar a ferramenta. Outros servidores e chats remotos não passam automaticamente pelo RTKX Plus.
+
+## Criar habilidades (prévia 0.7)
+
+Mande a imagem de uma habilidade, ou só a ideia. A IA planeja as fases, cria as peças no Blender, compara com a imagem e repete. No fim, gera a **animação do corpo inteiro**, o efeito e os **scripts da habilidade** (espera, alcance, dano no impacto) para **Roblox** e **Godot 4**.
+
+![Um raio arremessado e um salto com golpe de fogo: preparo, força, golpe e impacto](docs/personagem.jpg)
+
+Basta dizer “um raio em que o personagem levanta o braço e arremessa”. O corpo todo participa: agacha, gira o quadril, pisa, solta o golpe e recupera. Cada pedido ganha movimentos próprios.
+
+![Raio, explosão, gelo e feixe, cada um no aviso, no impacto e no fim](docs/habilidades.jpg)
+
+Instale a prévia acima e o [Blender 5](https://www.blender.org/download/), rode `rtkx skill --fx` e peça: “crie esta habilidade para a Godot”. As imagens são exemplos incluídos, vistos no Blender. O resultado chega perto de um desenho, mas não fica idêntico. Testado no Windows com a Godot 4.7.2 e no Roblox Studio, em um lugar de teste com um jogador. **Ainda não testado:** o importador de FBX do Studio, vários jogadores e celular. [Como usar](https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.8/GUIDE.md#criar-habilidades)
 
 ## O que você pode perguntar
 

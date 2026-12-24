@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0-beta.7",
+  "version": "0.7.0-beta.8",
   "encoding": "o200k_base",
   "synthetic": true,
   "instructionsBaseline": "a330b30670b2c6a0bbf66bb5d8eda5ba60bda56f",
@@ -128,15 +128,15 @@
       "id": "compact-tools",
       "scope": "beta2-discovery",
       "baselineTokens": 333,
-      "candidateTokens": 333,
-      "savedTokens": 0
+      "candidateTokens": 331,
+      "savedTokens": 2
     },
     {
       "id": "connect-prompt",
       "scope": "beta2-instructions",
       "baselineTokens": 582,
-      "candidateTokens": 94,
-      "savedTokens": 488
+      "candidateTokens": 108,
+      "savedTokens": 474
     },
     {
       "id": "ranges-fresh",
@@ -227,15 +227,15 @@
       "id": "agents",
       "scope": "beta2-instructions",
       "baselineTokens": 1337,
-      "candidateTokens": 645,
-      "savedTokens": 692
+      "candidateTokens": 681,
+      "savedTokens": 656
     },
     {
       "id": "skill",
       "scope": "beta2-instructions",
       "baselineTokens": 1111,
-      "candidateTokens": 358,
-      "savedTokens": 753
+      "candidateTokens": 394,
+      "savedTokens": 717
     }
   ]
 }

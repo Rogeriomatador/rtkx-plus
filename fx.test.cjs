@@ -224,6 +224,59 @@ test('ability scripts carry the name and the moment of the hit, with valid Luau'
   assert.match(fx.ability('roblox/Ability.server.luau',orb).toString(),/HIT_TIME = 1\.65 .*Impact/)
   assert.match(fx.ability('godot/ability.gd',fx.compile(small({at:[0,2]},{duration:2}))).toString(),/hit_time := 1\.0 /)
 })
+// A small scene: camera, light of the game, trail of the hand, a held piece and light that runs.
+const scene=(more={})=>({name:'Small',duration:2.5,path:{from:'handR',hit:[4,0,0],time:[1,1.2]},
+  body:{poses:[{at:0},{at:.8,handR:[-.1,.9,.2],chest:[-8,0,-14]},{at:1,ease:'in',handR:[.4,.7,0],chest:[12,0,10]},{at:2.5}]},
+  pieces:{blade:{shape:'blade'},cut:{shape:'trail',time:[.85,1.05]},wave:{shape:'ring',flow:{texture:'wisps',cut:true,speed:[2,0]}},sky:{shape:'sky'}},
+  actors:[{piece:'blade',at:[.2,2.4],anchor:'handR',hold:true,scale:.6},{piece:'cut'},{piece:'wave',at:[1,1.8],anchor:'feet'},{piece:'sky',at:[.3,2],anchor:'feet',scale:60}],
+  cues:[{at:1,name:'Impact',shake:1}],
+  camera:[{at:[0,1],yaw:[[0,30],[1,60]],away:2},{at:[1,2],on:'hit',follow:false,away:4}],
+  screen:[{kind:'title',at:[0,1],text:'Olá'},{kind:'dim',at:[.2,2],power:.8,rim:'sky'},{kind:'impact',at:[1,1.1]},{kind:'lines',at:[.9,1.2]},{kind:'flash',at:[1.1,1.4]},{kind:'bars',at:[0,2]}],...more})
+test('a scene: camera, screen, trail, held piece and running light',()=>{
+  const a=fx.compile(scene()),cut=a.actors.find(x=>x.piece==='cut')
+  assert.deepEqual(a.screen.map(s=>s.kind),['dim','impact','lines','flash','bars','title'],'always drawn in the same order')
+  assert.equal(cut.anchor,'feet');assert.equal(cut.at[0],.85);assert.ok(cut.wipe&&cut.erase,'the blow draws the trail and it leaves')
+  assert.ok(a.body.turns.handR.length>1);assert.equal(a.pieces.wave.flow.texture,'wisps_cut');assert.equal(a.pieces.sky.back,true)
+  const bad=(more,re)=>assert.throws(()=>fx.compile(scene(more)),re)
+  bad({camera:[{at:[0,1]},{at:[.5,2]}]},/camera\[1\]\.at/)
+  bad({camera:[{at:[0,1],away:.01}]},/away/)
+  bad({camera:[{at:[0,.9],on:'cast'}]},/leaves at 1s/)
+  bad({screen:[{kind:'blur',at:[0,1]}]},/kind/)
+  bad({screen:[{kind:'impact',at:[0,1],looks:[['#000000']]}]},/looks/)
+  bad({pieces:{...scene().pieces,wave:{shape:'ring',flow:{texture:'wisps',cut:true,speed:[0,1]}}}},/cut/)
+  bad({pieces:{...scene().pieces,cut:{shape:'trail',time:[0,.05]}}},/does not move/)
+})
+test('the camera of a scene looks at its anchor, and the review warns about what hurts',()=>{
+  const {lens,look,advise}=require('./fx-scene.cjs'),a=fx.compile(scene()),place=()=>[1,1,0]
+  const v=look(a,.5,place,fx.sample),q=lens(a,.5,place,fx.sample),z=q.turn[2]
+  assert.ok(Math.abs(Math.hypot(...v.eye.map((x,i)=>x-v.target[i]))-2)<1e-9)
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)assert.ok(Math.abs(q.turn[i].reduce((n,x,k)=>n+x*q.turn[j][k],0)-(i===j?1:0))<1e-9,'the camera is square')
+  assert.ok(z.every((x,i)=>Math.abs(q.eye[i]-v.target[i]-x*2)<1e-9))
+  assert.equal(look(a,2.2,place,fx.sample),null);assert.equal(lens(a,2.2,place,fx.sample).game,true)
+  assert.deepEqual(advise(a,place,fx.sample),[])
+  const flash=at=>({kind:'flash',at:[at,at+.1]})
+  assert.match(advise(fx.compile(scene({screen:[.2,.4,.6,.8].map(flash)})),place,fx.sample).join(),/epilepsy/)
+  assert.match(advise(fx.compile(scene({camera:[{at:[0,1],pitch:-80,away:3}]})),place,fx.sample).join(),/below the floor/)
+})
+test('the Roblox script of a scene is valid, small and keeps the movement',async()=>{
+  const {Parser,Language}=require('web-tree-sitter')
+  await Parser.init()
+  const parser=new Parser();parser.setLanguage(await Language.load(path.join(__dirname,'vendor','tree-sitter-luau.wasm')))
+  const a=fx.compile(JSON.parse(fs.readFileSync(path.join(fx.HERE,'examples','eclipse-cut.json'),'utf8')))
+  const parts=Object.fromEntries(Object.keys(a.pieces).map(k=>[k,[{name:k,u0:0,u1:1,center:[0,0,0],size:[1,2,3]}]])),pictures={streaks:'A'.repeat(8192),wisps_cut:'B'.repeat(8192)}
+  const text=fx.luau(a,parts,pictures)
+  for(const code of [text,fs.readFileSync(path.join(fx.HERE,'roblox','FxCinema.luau'),'utf8')])assert.equal(parser.parse(code).rootNode.hasError,false)
+  assert.doesNotMatch(text,/undefined|NaN|\[object/);assert.match(text,/camera=\{release/);assert.match(text,/hold=true/)
+  assert.ok(text.length<120000,'Studio accepts 199,999 letters: '+text.length)
+  assert.throws(()=>fx.luau(a,parts,{...pictures,streaks:'A'.repeat(200000)}),/199,999/)
+  const CODE='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',number=s=>[...s].reduce((n,c)=>n*64+CODE.indexOf(c),0)
+  const check=(name,keys,count,size,range,near)=>{
+    const s=text.match(new RegExp('\\t'+name+'=[QP]"([^"]+)"'))[1],step=3+count*size
+    assert.equal(s.length/step,keys.length)
+    keys.forEach(([t,v],i)=>{assert.ok(Math.abs(number(s.slice(i*step,i*step+3))/1000-t)<.0011);v.forEach((x,j)=>{const at=i*step+3+j*size;assert.ok(Math.abs((number(s.slice(at,at+size))/(64**size-2)*2-1)*range-x)<near)})})
+  }
+  check('waist',a.body.joints.waist,4,2,1,.0004);check('chest',a.body.points.chest,3,3,32,.0002)
+})
 test('guide search accepts text without accents, synonyms and keeps to the engine',()=>{
   const ids=(q,n=3)=>require('./guide.cjs').guide(q,n).split('\n\n').map(x=>x.split('\n')[0])
   assert.ok(ids('explosao no roblox').includes('vfx-emitter'))
@@ -304,5 +357,17 @@ if(process.env.RTKX_BLENDER&&process.env.RTKX_GODOT){
       // The hand anchor of Godot is measured from the bone, and the height comes from the feet.
       for(const [k,p] of Object.entries(row))if(k!=='t'&&k!=='hips'){const far=Math.hypot(...p.map((x,i)=>x-want[k][i]));assert.ok(far<(/chest/.test(k)?.14:.035),k+' at '+row.t+': '+far.toFixed(3)+' '+p.map(x=>x.toFixed(3))+' / '+want[k].map(x=>x.toFixed(3)))}
     }
+  })
+  test('Godot gives the camera, the light and the sky back whatever happens in a scene',t=>{
+    const dir=temp(t),project=path.join(dir,'game')
+    fs.mkdirSync(project,{recursive:true});fs.writeFileSync(path.join(dir,'a.json'),JSON.stringify(scene()))
+    fx.command(['build',path.join(dir,'a.json'),'--out',path.join(dir,'out'),'--engine','godot'])
+    fs.cpSync(path.join(dir,'out','godot','small'),path.join(project,'fx'),{recursive:true})
+    fs.writeFileSync(path.join(project,'project.godot'),'config_version=5\n[application]\nconfig/name="Scene test"\n')
+    fs.copyFileSync(path.join(__dirname,'scripts','scene-test.gd'),path.join(project,'t.gd'))
+    const run=(...a)=>{const r=require('node:child_process').spawnSync(process.env.RTKX_GODOT,['--headless','--path',project,...a],{encoding:'utf8',timeout:120000,windowsHide:true});return r.stdout+r.stderr}
+    run('--import')
+    const text=run('--script','res://t.gd')
+    assert.doesNotMatch(text,/SCRIPT ERROR|Parse Error|FAIL/,text);assert.match(text,/LIVE 0 bad, scenes left: 0/)
   })
 }

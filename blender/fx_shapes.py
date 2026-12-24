@@ -975,11 +975,47 @@ ALONG = {'disc': 'x', 'kite': 'x', 'rock': 'x', 'crystal': 'x', 'shard': 'x', 'c
 SOLID = {'core', 'rock', 'crystal', 'cluster', 'prism', 'shard'}
 
 
+def finer(data, tile, most=7000):
+    """More vertices for a piece with running light: in Roblox the light is in their colors. Only long edges split."""
+    v, f, c, u, w = data
+    flat = np.stack([u * tile[0], w * tile[1] * .5], 1)
+    p, q = (flat[f[:, i]] - flat[f[:, 0]] for i in (1, 2))
+    size = max(np.sqrt(np.abs(p[:, 0] * q[:, 1] - p[:, 1] * q[:, 0]).sum() * 1.6 / most), 1 / 90)
+    for _ in range(40):
+        sides = np.stack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], 1)
+        long = np.linalg.norm(flat[sides[..., 0]] - flat[sides[..., 1]], axis=2)
+        cut = long > size
+        if not cut.any():
+            break
+        if len(f) + cut.sum() > most:  # Too many: only the longer ones.
+            size *= 1.2
+            continue
+        edge, back = np.unique(np.sort(sides[cut], 1), axis=0, return_inverse=True)
+        mid = np.full(cut.shape, -1)
+        mid[cut] = back.reshape(-1) + len(v)
+        v, c, u, w, flat = (np.concatenate([q, (q[edge[:, 0]] + q[edge[:, 1]]) / 2]) for q in (v, c, u, w, flat))
+        new = [f[~cut.any(1)]]
+        three = cut.all(1)
+        a, b, d = f[three].T
+        x, y, z = mid[three].T
+        new += [np.stack(q, 1) for q in ((a, x, z), (x, b, y), (z, y, d), (x, y, z))]
+        for i in range(3):  # Turned so that the side i comes first.
+            j, k = (i + 1) % 3, (i + 2) % 3
+            one = cut[:, i] & ~cut[:, j] & ~cut[:, k]
+            a, b, d, x = f[one, i], f[one, j], f[one, k], mid[one, i]
+            new += [np.stack(q, 1) for q in ((a, x, d), (x, b, d))]
+            two = cut[:, i] & cut[:, j] & ~cut[:, k]
+            a, b, d, x, y = f[two, i], f[two, j], f[two, k], mid[two, i], mid[two, j]
+            new += [np.stack(q, 1) for q in ((x, b, y), (a, x, y), (a, y, d))]
+        f = np.concatenate(new)
+    return v, f, c, u, w
+
+
 def make(shape, pal, params):
     if shape not in SHAPES:
         raise ValueError('Unknown shape ' + shape + '. Use ' + ', '.join(SHAPES))
     params = dict(params)
-    if 'rays' in params or 'diagonal' in params:
+    if shape in ('flare', 'burst') and ('rays' in params or 'diagonal' in params):
         params.setdefault('broken', 0)  # The loose needle belongs to the built-in lists.
     try:
         with np.errstate(all='ignore'):

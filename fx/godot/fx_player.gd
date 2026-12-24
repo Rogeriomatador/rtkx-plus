@@ -124,7 +124,12 @@ static func _material(solid: bool, add: bool, glow: Color, flow := {}, folder :=
 	material.set_shader_parameter("energy", energy)
 	if flow:
 		var tone := Color(flow.color[0], flow.color[1], flow.color[2]).srgb_to_linear()
-		material.set_shader_parameter("flow_map", load(folder.path_join("flow_%s.png" % flow.texture)))
+		# Imported without smaller copies, a far piece would sparkle.
+		var picture: Image = (load(folder.path_join("flow_%s.png" % flow.texture)) as Texture2D).get_image()
+		if picture.is_compressed():
+			picture.decompress()
+		picture.generate_mipmaps()
+		material.set_shader_parameter("flow_map", ImageTexture.create_from_image(picture))
 		material.set_shader_parameter("flow_move", Vector4(flow.tile[0], flow.tile[1], flow.speed[0], flow.speed[1]))
 		material.set_shader_parameter("flow_color", Vector4(tone.r, tone.g, tone.b, flow.strength))
 	_library[key] = material

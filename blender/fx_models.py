@@ -161,7 +161,7 @@ def sky(pal, stars=260, clouds=.6, horizon=.3, bands=5, seed=1):
 
 
 def ground(pal, lines=1., shine=.6, rays=24, seed=1):
-    """Dark floor of a place of its own, radius 1: anchor feet, pos y 0.01, the scale of the sky. lines: strength of the drawing on it. shine: light in the middle. Wipe opens it from the middle."""
+    """Dark floor of a place of its own, radius 1: anchor feet, pos y 0.02, the scale of the sky. lines: strength of the drawing on it. shine: light in the middle. Wipe opens it from the middle."""
     m = Mesh()
     r = np.concatenate([[0, .004, .012, .024, .04], np.linspace(.06, 1, 26) ** 1.4])
     a = np.linspace(0, TAU, 97)

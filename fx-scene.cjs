@@ -150,7 +150,7 @@ function advise(fx,place,sample,live){
   })
   const total=shots.reduce((n,s)=>n+s.at[1]-s.at[0],0)
   if(total>6)out.push('the camera leaves the player for '+total.toFixed(1)+'s. In a fight keep it below 3s; longer only for a final move')
-  const hard=(fx.screen??[]).filter(s=>s.kind==='flash'&&s.power.some(k=>k[1]>.4)||s.kind==='impact').map(s=>s.at[0]).sort((a,b)=>a-b)
+  const hard=(fx.screen??[]).filter(s=>s.kind==='flash'&&s.power.some(k=>k[1]>.4)||s.kind==='impact').flatMap(s=>s.kind==='flash'?[s.at[0]]:Array.from({length:Math.ceil(Math.min(s.looks.length,Math.ceil((s.at[1]-s.at[0])/s.every))/2)},(_,i)=>s.at[0]+i*2*s.every)).sort((a,b)=>a-b)
   for(let i=3;i<hard.length;i++)if(hard[i]-hard[i-3]<1){out.push('more than three flashes in one second near '+hard[i-3].toFixed(2)+'s: it can hurt people with photosensitive epilepsy');break}
   return out
 }

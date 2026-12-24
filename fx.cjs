@@ -294,22 +294,65 @@ const lua=x=>{
   return '{'+(Array.isArray(x)?x.map(lua).join(','):Object.entries(x).map(([k,v])=>(/^[A-Za-z_]\w*$/.test(k)?k:'['+JSON.stringify(k)+']')+'='+lua(v)).join(','))+'}'
 }
 const v3=v=>v.every(x=>x===0)?'Z':v[0]===v[1]&&v[1]===v[2]?(v[0]===1?'O':'O*'+round(v[0])):'V('+v.map(round).join(',')+')'
+// A Roblox script holds 200,000 letters. The movement of a body is most of them, so its keys are packed:
+// time in 1/1000 s (3 letters), parts of a turn (2 letters each) or of a place (3 letters each).
+const CODE='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+const digits=(x,n)=>{let s='';for(let i=0;i<n;i++){s=CODE[x%64]+s;x=Math.floor(x/64)}return s}
+const pack=(keys,size,range)=>{const top=64**size-1;return '"'+keys.map(([t,v])=>digits(Math.round(t*1000),3)+v.map(x=>digits(Math.round((Math.min(Math.max(x/range,-1),1)+1)/2*(top-1)),size)).join('')).join('')+'"'}
+const TURN=k=>'Q'+pack(k,2,1),PLACE=k=>'P'+pack(k,3,32)
+const UNPACK=`
+local CODE = {}
+for i, code in { string.byte("${CODE}", 1, 64) } do
+	CODE[code] = i - 1
+end
+local function read(text: string, count: number, size: number, range: number): { { number } }
+	local keys, step, top = {}, 3 + count * size, 64 ^ size - 2
+	local function number(from: number, long: number): number
+		local n = 0
+		for i = from, from + long - 1 do
+			n = n * 64 + CODE[text:byte(i)]
+		end
+		return n
+	end
+	for from = 1, #text, step do
+		local key = { number(from, 3) / 1000 }
+		for i = 1, count do
+			key[i + 1] = (number(from + 3 + (i - 1) * size, size) / top * 2 - 1) * range
+		end
+		table.insert(keys, key)
+	end
+	return keys
+end
+local function Q(text: string) -- Turns: time, x, y, z, w.
+	return read(text, 4, 2, 1)
+end
+local function P(text: string) -- Places: time, Vector3.
+	local keys: { any } = read(text, 3, 3, 32)
+	for i, k in keys do
+		keys[i] = { k[1], V(k[2], k[3], k[4]) }
+	end
+	return keys
+end
+`
 function bodyLuau(b){
-  const list=(k,f)=>'{'+k.map(([t,v])=>'{'+t+','+f(v)+'}').join(',')+'}',set=(o,f)=>'{\n'+Object.entries(o).map(([k,v])=>'\t\t\t'+k+'='+list(v,f)+',\n').join('')+'\t\t}'
-  return '\tbody={ends='+b.end+',move='+list(b.move,v3)+(b.turns?',turns={'+Object.entries(b.turns).map(([k,v])=>k+'='+list(v,q=>q.join(','))).join(',')+'}':'')+(b.lift?',lift='+list(b.lift,String):'')+',\n\t\tjoints='+set(b.joints,v=>v.join(','))+',\n\t\tsix='+set(b.six,v=>v.join(','))+',\n\t\tpoints='+set(b.points,v3)+'},\n'
+  const set=(o,f)=>'{\n'+Object.entries(o).map(([k,v])=>'\t\t\t'+k+'='+f(v)+',\n').join('')+'\t\t}'
+  return '\tbody={ends='+b.end+',move='+PLACE(b.move)+(b.turns?',turns='+set(b.turns,TURN):'')+(b.lift?',lift={'+b.lift.map(k=>'{'+k.join(',')+'}').join(',')+'}':'')+',\n\t\tjoints='+set(b.joints,TURN)+',\n\t\tsix='+set(b.six,TURN)+',\n\t\tpoints='+set(b.points,PLACE)+'},\n'
 }
 function luau(fx,parts,textures={}){
-  const keys=(list,f)=>'{'+list.map(k=>'{'+round(k[0])+','+f(k[1])+','+JSON.stringify(k[2])+'}').join(',')+'}'
-  const one=a=>'{piece='+JSON.stringify(a.piece)+',at={'+a.at.join(',')+'},anchor='+JSON.stringify(a.anchor)+(a.to?',to='+JSON.stringify(a.to):'')+(a.along!==undefined?',along='+a.along:'')+',face='+JSON.stringify(a.face)+
-    ',pos='+v3(a.pos)+',shift='+v3(a.shift)+',rot='+v3(a.rot)+',spin='+v3(a.spin)+',vel='+v3(a.vel)+',gravity='+a.gravity+(a.land!==undefined?',land='+a.land:'')+',bias='+a.bias+(a.drag?',drag='+a.drag:'')+(a.stretch?',stretch=true':'')+(a.slide?',slide='+keys(a.slide,v3):'')+(a.roll?',roll='+keys(a.roll,v3):'')+
-    ',scale='+keys(a.scale,v3)+',alpha='+keys(a.alpha,round)+',tint='+keys(a.tint,v3)+(a.wipe?',wipe='+keys(a.wipe,round):'')+(a.erase?',erase='+keys(a.erase,round):'')+(a.hold?',hold=true':'')+'}'
+  const ease=e=>e==='linear'||e===undefined?'L':JSON.stringify(e),still=(k,v)=>v3(v)==='Z'?'':','+k+'='+v3(v),steady=(k,v)=>v?','+k+'='+v:''
+  const keys=(list,f)=>'{'+list.map(k=>'{'+round(k[0])+','+f(k[1])+','+ease(k[2])+'}').join(',')+'}'
+  const one=a=>'A{piece='+JSON.stringify(a.piece)+',at={'+a.at.join(',')+'},anchor='+JSON.stringify(a.anchor)+(a.to?',to='+JSON.stringify(a.to):'')+(a.along!==undefined?',along='+a.along:'')+(a.face==='none'?'':',face='+JSON.stringify(a.face))+
+    still('pos',a.pos)+still('shift',a.shift)+still('rot',a.rot)+still('spin',a.spin)+still('vel',a.vel)+steady('gravity',a.gravity)+(a.land!==undefined?',land='+a.land:'')+steady('bias',a.bias)+(a.drag?',drag='+a.drag:'')+(a.stretch?',stretch=true':'')+(a.slide?',slide='+keys(a.slide,v3):'')+(a.roll?',roll='+keys(a.roll,v3):'')+
+    ',scale='+keys(a.scale,v3)+',alpha='+keys(a.alpha,round)+(a.tint.length===1&&v3(a.tint[0][1])==='O'?'':',tint='+keys(a.tint,v3))+(a.wipe?',wipe='+keys(a.wipe,round):'')+(a.erase?',erase='+keys(a.erase,round):'')+(a.hold?',hold=true':'')+'}'
   const v=q=>v3(q),shot=s=>'\t\t{at={'+s.at.join(',')+'},on='+JSON.stringify(s.on)+',follow='+!!s.follow+',shake='+s.shake+',aim='+keys(s.aim,v3)+['yaw','pitch','away','fov','roll'].map(k=>','+k+'='+keys(s[k],round)).join('')+'}'
   const paint=e=>'\t\t{'+Object.entries(e).map(([k,x])=>k+'='+(k==='power'?keys(x,round):k==='color'||k==='rim'?v(x):k==='looks'?'{'+x.map(p=>'{'+p.map(v).join(',')+'}').join(',')+'}':lua(x))).join(',')+'}'
   const back=p=>p.back||!1,used=[...new Set(Object.values(fx.pieces).flatMap(p=>p.flow?.texture??[]))]
-  return '--!nonstrict\n-- Generated by RTKX Plus from a recipe. Edit the recipe and build again.\n-- Import '+fx.name+'-pieces.fbx and keep the result inside this ModuleScript, named Pieces.\n'+
-    'local V, Z, O = Vector3.new, Vector3.zero, Vector3.one\nreturn {\n\tname='+JSON.stringify(fx.name)+',duration='+fx.duration+',model=script:FindFirstChild("Pieces"),exact=true,\n\tpath={cast='+v3(fx.path.cast)+',hit='+v3(fx.path.hit)+',time='+lua(fx.path.time)+',arc='+fx.path.arc+(fx.path.from?',from='+JSON.stringify(fx.path.from):'')+'},\n\tglow='+v3(hex(fx.palette.glow))+',\n\tpieces={\n'+
+  const text='--!nonstrict\n-- Generated by RTKX Plus from a recipe. Edit the recipe and build again.\n-- Import '+fx.name+'-pieces.fbx and keep the result inside this ModuleScript, named Pieces.\n'+
+    'local V, Z, O, L = Vector3.new, Vector3.zero, Vector3.one, "linear"\nlocal function A(actor: any)\n\tfor name, value in { face = "none", pos = Z, shift = Z, rot = Z, spin = Z, vel = Z, gravity = 0, bias = 0, tint = { { 0, O, L } } } do\n\t\tif actor[name] == nil then\n\t\t\tactor[name] = value\n\t\tend\n\tend\n\treturn actor\nend\n'+(fx.body?UNPACK.trimStart():'')+'return {\n\tname='+JSON.stringify(fx.name)+',duration='+fx.duration+',model=script:FindFirstChild("Pieces"),exact=true,\n\tpath={cast='+v3(fx.path.cast)+',hit='+v3(fx.path.hit)+',time='+lua(fx.path.time)+',arc='+fx.path.arc+(fx.path.from?',from='+JSON.stringify(fx.path.from):'')+'},\n\tglow='+v3(hex(fx.palette.glow))+',\n\tpieces={\n'+
     Object.entries(fx.pieces).map(([name,p])=>'\t\t["'+name+'"]={solid='+p.solid+',add='+p.add+(p.shape==='puff'?',matte=true':'')+(back(p)?',back=true':'')+(p.flow?',flow={texture='+JSON.stringify(p.flow.texture)+',tile={'+p.flow.tile+'},speed={'+p.flow.speed+'},strength='+p.flow.strength+',color='+v3(p.flow.color)+',cut='+!!p.flow.cut+'}':'')+',parts={'+parts[name].map(q=>'{name='+JSON.stringify(q.name)+',u0='+q.u0+',u1='+q.u1+(q.soft?',soft=true':'')+(q.layer?',layer='+q.layer:'')+',center='+v3(q.center)+',size='+v3(q.size)+'}').join(',')+'}},').join('\n')+
     '\n\t},\n\tactors={\n'+fx.actors.map(a=>'\t\t'+one(a)+',').join('\n')+'\n\t},\n\tcues='+lua(fx.cues)+',\n'+(fx.body?bodyLuau(fx.body):'')+(fx.camera?'\tcamera={release='+fx.camera.release+',shots={\n'+fx.camera.shots.map(shot).join(',\n')+'\n\t}},\n':'')+(fx.screen?'\tscreen={\n'+fx.screen.map(paint).join(',\n')+'\n\t},\n':'')+(used.length?'\ttextures={\n'+used.map(t=>'\t\t'+t+'='+JSON.stringify(textures[t])).join(',\n')+'\n\t},\n':'')+'}\n'
+  if(text.length>199000)throw Error('The Roblox script has '+text.length+' letters and Studio accepts 199,999. Make the ability shorter, or use fewer actors and less scatter')
+  return text
 }
 
 const snake=s=>s.replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase()

@@ -8,6 +8,7 @@ except ImportError:
     np = None
 if np is not None:
     import fx_look
+    import fx_models  # noqa: F401  Adds its shapes to the list.
     import fx_shapes
     import fx_time
 
@@ -16,13 +17,32 @@ if np is not None:
 class Effects(unittest.TestCase):
     def test_every_shape_is_a_clean_mesh(self):
         for name in fx_shapes.SHAPES:
-            self.assertIn(name, SOURCE)
+            self.assertIn(repr(name), SOURCE + SCENE)
             with self.subTest(shape=name):
                 v, f, c, u, w = fx_shapes.make(name, DEFAULTS, {})
                 self.assertTrue(np.isfinite(v).all() and np.isfinite(c).all() and np.isfinite(u).all())
                 self.assertTrue(len(w) == len(v) and w.min() >= 0 and w.max() <= 1)
                 self.assertTrue(len(f) and f.min() >= 0 and f.max() < len(v) and len(f) <= 20000)
                 self.assertTrue(c.min() >= 0 and c.max() <= 1 and u.min() >= 0 and u.max() <= 1)
+
+    def test_a_piece_with_running_light_gets_more_vertices_and_no_holes(self):
+        for name in ('ring', 'rock', 'gear'):
+            with self.subTest(shape=name):
+                old = fx_shapes.make(name, DEFAULTS, {})
+                v, f, c, u, w = new = fx_shapes.finer(old, [1, 1])
+                area = lambda q: np.linalg.norm(np.cross(q[0][q[1][:, 1]] - q[0][q[1][:, 0]], q[0][q[1][:, 2]] - q[0][q[1][:, 0]]), axis=1).sum() / 2
+                edges = lambda q: np.unique(np.sort(np.concatenate([q[1][:, [0, 1]], q[1][:, [1, 2]], q[1][:, [2, 0]]]), 1), axis=0, return_counts=True)
+                self.assertTrue(len(old[1]) <= len(f) <= max(7000, len(old[1])))
+                self.assertTrue(name == 'gear' or len(f) > len(old[1]))  # A gear has enough already.
+                self.assertAlmostEqual(area(new), area(old), 6)
+                self.assertEqual(len(v), len(c))
+                self.assertEqual(len(v), len(w))
+                self.assertEqual(len(v), len(u))
+                self.assertLessEqual(edges(new)[1].max(), edges(old)[1].max())
+
+    def test_only_flare_and_burst_lose_the_needle(self):
+        fx_shapes.make('ground', DEFAULTS, {'rays': 28})
+        fx_shapes.make('eclipse', DEFAULTS, {'rays': 11})
 
     def test_palette_returns_the_flat_colours_of_a_dark_picture(self):
         a = np.zeros((200, 300, 3)) + [.06, .05, .08]
@@ -73,6 +93,8 @@ class Effects(unittest.TestCase):
 
 with open(os.path.join(os.path.dirname(__file__), '..', 'fx.cjs'), encoding='utf-8') as f:
     SOURCE = f.read()
+with open(os.path.join(os.path.dirname(__file__), '..', 'fx-scene.cjs'), encoding='utf-8') as f:
+    SCENE = f.read()
 DEFAULTS = dict(re.findall(r"(\w+):'(#[0-9a-f]{6})'", re.search(r'PALETTE=\{(.*?)\}', SOURCE).group(1)))
 
 if __name__ == '__main__':

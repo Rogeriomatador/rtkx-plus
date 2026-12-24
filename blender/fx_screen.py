@@ -14,13 +14,14 @@ def at(fx, t):
     return [{**e, 'now': float(clock.sample(e['power'], t))} for e in fx.get('screen', []) if e['at'][0] <= t < e['at'][1]]
 
 
-def project(p, eye, view, fov):
+def project(p, eye, view, fov, wide=16 / 9):
     """Where a point is seen: x and y from the middle, in halves of the picture height. The middle when it is behind."""
     q = (p - eye) @ view[:3, :3]
     away = -q[2]
     if away < .05:
         return np.zeros(2)
-    return np.array([q[0], q[1]]) / away / math.tan(fov / 2)
+    out = np.array([q[0], q[1]]) / away / math.tan(fov / 2)
+    return out.clip([-wide, -1], [wide, 1])  # Not far outside, or the lines only cross the screen.
 
 
 def chance(i, frame, seed):

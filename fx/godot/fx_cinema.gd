@@ -23,6 +23,7 @@ var _light: Array = []  ## [object, property, value before]
 var _rims: Array = []  ## [mesh, overlay before]
 var _rim: ShaderMaterial
 var _moves := true
+var _leaving := false  ## On its way out of the effect, which may be removed at once.
 
 
 ## camera false: only the screen, for pictures.
@@ -30,7 +31,7 @@ func open(player: FxPlayer, fx: Dictionary, camera := true) -> void:
 	_player = player
 	_fx = fx
 	_moves = camera and fx.has("camera") and not player.reduced
-	_before = player.get_viewport().get_camera_3d()
+	_before = _game_camera()
 	if not fx.has("screen"):
 		return
 	_layer = CanvasLayer.new()
@@ -46,7 +47,16 @@ func open(player: FxPlayer, fx: Dictionary, camera := true) -> void:
 
 
 func _exit_tree() -> void:
-	_restore()
+	if not _leaving:
+		_restore()
+
+
+## The camera of the game, also while the camera of another scene is on its way back.
+func _game_camera() -> Camera3D:
+	var camera := _player.get_viewport().get_camera_3d()
+	if camera and camera.has_meta(&"fx_home"):
+		return camera.get_meta(&"fx_home") if is_instance_valid(camera.get_meta(&"fx_home")) else null
+	return camera
 
 
 func _restore() -> void:
@@ -74,7 +84,7 @@ func close(time := -1.0) -> void:
 		time = _fx.get("camera", {}).get("release", 0.4)
 	if _camera and _camera.current and time > 0.0 and is_instance_valid(_before) and is_inside_tree() and _player.get_parent():
 		# The effect may be removed at once. The way back lives beside it.
-		reparent.call_deferred(_player.get_parent())
+		_move_out.call_deferred(_player.get_parent())
 		var fov := _camera.fov
 		var tween := _player.get_parent().create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_method(func(k: float) -> void:
@@ -85,6 +95,17 @@ func close(time := -1.0) -> void:
 		_calm()
 	else:
 		queue_free()
+
+
+func _move_out(parent: Node) -> void:
+	if not is_inside_tree() or not is_instance_valid(parent) or not parent.is_inside_tree():
+		return
+	var current := _camera and _camera.current
+	_leaving = true
+	reparent(parent)
+	_leaving = false
+	if current:
+		_camera.make_current()
 
 
 func _calm() -> void:
@@ -119,8 +140,8 @@ func _look(t: float) -> void:
 		add_child(_camera)
 	if now != _shot:
 		if _shot < 0:
-			var current := get_viewport().get_camera_3d()
-			_before = current if current != _camera else _before
+			_before = _game_camera()
+			_camera.set_meta(&"fx_home", _before)
 			if _before:
 				_camera.near = _before.near
 				_camera.far = maxf(_before.far, 500.0)
@@ -204,6 +225,7 @@ func _draw_screen(t: float) -> void:
 				if camera:
 					var place := _player.global_transform * _player._place(e.on, -1.0, t)
 					at = camera.unproject_position(place) if not camera.is_position_behind(place) else at
+					at = at.clamp(Vector2.ZERO, size)  # Not far outside, or the lines only cross the screen.
 				_paper.set_shader_parameter("rays", Vector4(power, e.inner, e.count, e.seed))
 				_paper.set_shader_parameter("ray_frame", floorf((t - e.at[0]) / e.every + 0.000001))
 				_paper.set_shader_parameter("ray_color", _tone(e.color))

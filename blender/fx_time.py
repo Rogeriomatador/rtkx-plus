@@ -74,14 +74,14 @@ def pose(fx, a, t, eye):
     age = t - t0
     move = min(age, a['land']) if 'land' in a else age  # A thrown piece rests where it hit the floor.
     drag = a.get('drag', 0)
-    p = anchor(fx, a, t) + (sample(a['slide'], t) if 'slide' in a else np.array(a['pos'])) + np.array(a['vel']) * ((1 - math.exp(-drag * move)) / drag if drag else move)
+    p = anchor(fx, a, min(t, t0 + move)) + (sample(a['slide'], t) if 'slide' in a else np.array(a['pos'])) + np.array(a['vel']) * ((1 - math.exp(-drag * move)) / drag if drag else move)
     p[1] -= .5 * a['gravity'] * move * move
     to = eye - p
     f = face(a['face'], to)
     spin = np.array(a['spin']) * move
     p = p + f @ np.array(a['shift']) + unit(to) * a['bias'] * BIAS
     m = np.eye(4)
-    m[:3, :3] = f @ turn((sample(a['roll'], t) if 'roll' in a else np.array(a['rot'])) + spin) @ np.diag(sample(a['scale'], t))
+    m[:3, :3] = f @ turn((sample(a['roll'], t) if 'roll' in a else np.array(a['rot'])) + spin) @ np.diag(np.maximum(sample(a['scale'], t), 1e-5))
     m[:3, 3] = p
     return {'matrix': m, 'alpha': float(sample(a['alpha'], t)), 'tint': sample(a['tint'], t).tolist(),
             'wipe': float(sample(a['wipe'], t)) if 'wipe' in a else 1., 'erase': float(sample(a['erase'], t)) if 'erase' in a else 0.}

@@ -33,6 +33,8 @@ local function aim(): Vector3?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
+	params.RespectCanCollide = true -- Not on invisible zones.
+	params.IgnoreWater = true
 	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 500, params)
 	return if hit then hit.Position else ray.Origin + ray.Direction * 100
 end

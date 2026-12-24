@@ -81,6 +81,7 @@ static func _material(solid: bool, add: bool, glow: Color) -> ShaderMaterial:
 
 
 ## Start the effect. from: the hand. to: the target on the floor. height: size of the character.
+## An effect made in one place (cast and hit of the recipe are equal) stands at to.
 func play(from: Vector3, to: Vector3, height := 1.8) -> void:
 	aim(from, to, height)
 	time = 0.0
@@ -93,7 +94,8 @@ func aim(from: Vector3, to: Vector3, height := 1.8) -> void:
 	var forward := to - from
 	forward.y = 0.0
 	forward = forward.normalized() if forward.length() > 0.001 else Vector3.RIGHT
-	global_transform = Transform3D(Basis(forward, Vector3.UP, forward.cross(Vector3.UP)).scaled(Vector3.ONE * height), from)
+	var origin := to if _fx.path.cast.distance_to(_fx.path.hit) < 0.001 else from
+	global_transform = Transform3D(Basis(forward, Vector3.UP, forward.cross(Vector3.UP)).scaled(Vector3.ONE * height), origin)
 	_cast = Vector3.ZERO
 	_hit = global_transform.affine_inverse() * to
 
@@ -169,7 +171,7 @@ func _pose(node: MeshInstance3D, a: Dictionary, t: float, eye: Vector3) -> void:
 	var moved: float = minf(age, a.land) if a.has("land") else age
 	var drag: float = a.get("drag", 0.0)
 	var far := (1.0 - exp(-drag * moved)) / drag if drag > 0.0 else moved
-	var p: Vector3 = _anchor(a, t) + (sample(a.slide, t) if a.has("slide") else a.pos) + a.vel * far
+	var p: Vector3 = _anchor(a, minf(t, a.at[0] + moved)) + (sample(a.slide, t) if a.has("slide") else a.pos) + a.vel * far
 	p.y -= 0.5 * a.gravity * moved * moved
 	var to := eye - p
 	var frame := _face(a.face, to)
@@ -182,9 +184,7 @@ func _pose(node: MeshInstance3D, a: Dictionary, t: float, eye: Vector3) -> void:
 			frame = Basis(Vector3.BACK, atan2(real.y, real.x) - atan2(plan.y, plan.x)) * frame
 	p += frame * (a.shift as Vector3) + to.normalized() * a.bias * BIAS
 	var turn: Vector3 = ((sample(a.roll, t) if a.has("roll") else a.rot) + a.spin * moved) * (PI / 180.0)
-	for i in 3:  # Never a flat matrix. A negative size mirrors.
-		if absf(size[i]) < 0.00001:
-			size[i] = 0.00001
+	size = size.max(Vector3.ONE * 0.00001)  # Never a flat matrix. The ease back passes below zero.
 	var basis := frame * Basis.from_euler(turn, EULER_ORDER_XYZ) * Basis.from_scale(size)
 	node.transform = Transform3D(basis, p)
 	node.sorting_offset = a.bias * BIAS

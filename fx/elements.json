@@ -26,7 +26,7 @@
   "wind": {
     "words": "wind vento ar air tornado furacao brisa gale cyclone",
     "palette": {"white": "#f4fff6", "cyan": "#a8f5c4", "sky": "#4fcf93", "blue": "#34a97c", "deep": "#1f8a68", "glow": "#1d7a5a", "pale": "#d8ffe6"},
-    "pieces": "swirl (curls), thread with wave (gusts), crescent without teeth (blades), ribbon with cone (tornado), orbit, dust, kite scatter (leaves)",
+    "pieces": "swirl (curls), thread with wave (gusts), crescent without teeth (blades), ribbon with cone -3 (tornado), orbit, dust, kite scatter (leaves)",
     "phases": "strokes are drawn with wipe and removed with erase, 0.1 to 0.25 s each and overlapping. Always turning the same way",
     "avoid": "strong glow and thick white; strokes that stand still"
   },

@@ -51,8 +51,12 @@ test('mistakes in a recipe name the place',()=>{
   bad(small({scale:[[0,1],[1,-1]]}),/changes sign/)
   bad(small({stretch:true,face:'camera'}),/stretch/)
   bad(small({drag:-1}),/drag/)
-  const both=small({typo:1});both.actors.push({piece:'nope'})
-  bad(both,/typo[\s\S]*\n[\s\S]*unknown piece/)
+  const both=small({typo:1},{cues:[{at:5,name:'Late'}],shots:[{name:'one'}]});both.actors.push({piece:'nope'});both.pieces.bad={shape:'cube'}
+  bad(both,/bad[\s\S]*\n[\s\S]*typo[\s\S]*\n[\s\S]*unknown piece[\s\S]*\n[\s\S]*cues\[0\][\s\S]*\n[\s\S]*shots\[0\]/)
+  for(const hit of [[-1,0,0],[1,0,1]])bad(small({},{path:{cast:[0,0,0],hit}}),/path\.hit.*yaw/)
+  bad(small({scatter:{count:1,size:-1}}),/scatter\.size/);bad(small({scatter:null}),/actors\[0\] ball\.scatter/)
+  bad(small({tint:['#ffffff']}),/unknown color/);bad(small({},{palette:{white:['#ffffff']}}),/palette\.white/);bad(small({},{name:['Tiny']}),/name/)
+  bad(shot({size:512}),/width, height/);bad(small({gravity:-1}),/gravity/)
 })
 test('position and rotation take keys, scatter keeps them, and unused pieces are only reported',t=>{
   const a=fx.compile(small({pos:[[0,[0,0,0]],[1,[2,0,0],'out']],rot:[[0,[0,0,10]],[1,[0,0,90]]],scatter:{count:3,angle:[0,0],radius:.5}})).actors
@@ -73,6 +77,23 @@ test('drag slows a thrown piece, and it still lands on the floor',()=>{
   const land=drag=>fx.compile(small({vel:[3,2,0],gravity:4,...(drag&&{drag})})).actors[0].land
   const free=land(0),slow=land(3),y=.6-.03+2*(1-Math.exp(-3*slow))/3-2*slow*slow
   assert.ok(slow<free&&Math.abs(y)<.001,String(y))
+})
+test('a thrown piece lands from the height of its real anchor',()=>{
+  const land=(actor,path)=>fx.compile(small({gravity:5,pos:[0,.3,0],...actor},{path})).actors[0].land
+  const there=land({anchor:'hit'})
+  assert.ok(Math.abs(there-Math.sqrt(2*.27/5))<.001,String(there))
+  assert.equal(land({anchor:'ball'}),there,'the ball is already at the target');assert.equal(land({anchor:'path',along:1}),there)
+  assert.ok(land({anchor:'ball'},{time:[.8,1]})>there)
+})
+test('every shape names the colors it uses',()=>{
+  for(const line of fx.command(['shapes']).trim().split('\n'))assert.match(line,/Colors: \w+/)
+})
+test('damage comes at the cue that means a hit',()=>{
+  const at=cues=>Number(fx.ability('godot/ability.gd',fx.compile(small({at:[0,2]},{duration:2,cues}))).toString().match(/hit_time := ([\d.]+)/)[1])
+  assert.equal(at([{at:.1,name:'WhiteFlash'},{at:.8,name:'Impact',shake:1}]),.8)
+  assert.equal(at([{at:0,name:'Charge'},{at:1.5,name:'Explosao'}]),1.5)
+  assert.equal(at([{at:.2,name:'Start'},{at:.4,name:'End'}]),1)
+  assert.equal(at([{at:.2,name:'Start'},{at:.4,name:'Quake',shake:.5}]),.4)
 })
 test('keys are sampled with their ease',()=>{
   const k=[[0,0,'linear'],[1,10,'linear'],[2,20,'in'],[3,0,'step']]
@@ -115,6 +136,8 @@ test('command checks arguments before running a program',t=>{
   assert.throws(()=>fx.command(['shots',file,'--out']),/incomplete/)
   assert.throws(()=>fx.command(['look',path.join(dir,'no.png'),'--out',dir]),/not found/)
   assert.throws(()=>fx.command(['build',file,'--out',dir,'--blender','blender.exe']),/absolute/)
+  fs.writeFileSync(path.join(dir,'i.png'),'x');fx.command(['new','Ice',path.join(dir,'ice.json'),'ice-spikes'])
+  assert.throws(()=>fx.command(['shots',path.join(dir,'ice.json'),'--out',dir,'--ref',path.join(dir,'i.png')]),/No shot has "ref".*"ref": \[/)
   assert.throws(()=>fx.command(['build',file,'--out',dir,'--engine','unity']),/roblox, godot/)
   assert.throws(()=>fx.find('blender',undefined,{PATH:'',ProgramFiles:dir}),/RTKX_BLENDER/)
   fs.writeFileSync(file,'{')
@@ -176,5 +199,26 @@ if(process.env.RTKX_BLENDER&&process.env.RTKX_GODOT){
     fs.writeFileSync(file,JSON.stringify(small({},{shots:[{name:'one',time:.5,look:[0,0,0],height:3,size:[128,128]}]})))
     fx.command(['godot',file,'--out',path.join(dir,'out')])
     assert.ok(fs.statSync(path.join(dir,'out','godot-one.png')).size>1000)
+  })
+  // The ability of one effect that stands at the target and of one that leaves the hand, in a small world.
+  test('Godot abilities reach the target, respect walls and wait with the game',t=>{
+    const dir=temp(t),project=path.join(dir,'game')
+    fs.mkdirSync(path.join(project,'fx'),{recursive:true})
+    for(const [name,p] of [['Place',{cast:[0,0,0],hit:[0,0,0]}],['Shot',{cast:[0,.6,0],hit:[3,0,0]}]]){
+      fs.writeFileSync(path.join(dir,'a.json'),JSON.stringify({...small({at:[0,2]},{path:p,cues:[{at:.2,name:'Impact'}]}),name,duration:2}))
+      assert.match(fx.command(['build',path.join(dir,'a.json'),'--out',path.join(dir,'out'),'--engine','godot']),/Damage at 0\.2s, the cue Impact/)
+      fs.cpSync(path.join(dir,'out','godot',name.toLowerCase()),path.join(project,'fx',name.toLowerCase()),{recursive:true})
+    }
+    for(const f of ['fx_player.gd','fx_piece.gdshader','fx_shots.gd'])fs.rmSync(path.join(project,'fx','shot',f))
+    fs.writeFileSync(path.join(project,'project.godot'),'config_version=5\n[application]\nconfig/name="Ability test"\n')
+    fs.writeFileSync(path.join(project,'enemy.gd'),'extends StaticBody3D\nvar taken := 0.0\nfunc take_damage(x: float) -> void: taken += x\n')
+    fs.copyFileSync(path.join(__dirname,'scripts','ability-test.gd'),path.join(project,'t.gd'))
+    const run=(...a)=>{const r=require('node:child_process').spawnSync(process.env.RTKX_GODOT,['--headless','--path',project,...a],{encoding:'utf8',timeout:120000,windowsHide:true});return r.stdout+r.stderr}
+    run('--import')
+    const text=run('--script','res://t.gd')
+    assert.doesNotMatch(text,/SCRIPT ERROR|Parse Error/)
+    const got=JSON.parse(text.match(/RESULT (.*)/)[1])
+    for(const [name,ok] of Object.entries(got))assert.equal(ok,true,name+'\n'+text)
+    assert.ok(Object.keys(got).length>=12)
   })
 }

@@ -20,7 +20,7 @@ function options(shape){
       const m=text.match(new RegExp('^def '+s+'\\(pal(?:, )?([\\s\\S]*?)\\):\\n(?:    \"\"\"([\\s\\S]*?)\"\"\")?','m')),line=m[1].replace(/\s+/g,' ')
       const kinds=Object.fromEntries([...line.matchAll(/(\w+)=(\(\(|'|True|False|-?[\d.]+)/g)].map(([,k,v])=>[k,v==='(('?'rows':v==="'"?'color':/^[TF]/.test(v)?'flag':v.includes('.')?'number':'count']))
       const body=name=>text.slice(text.indexOf('\ndef '+name+'(')).split(/\n(?=\n\n)/)[0]
-      const code=body(s)+(body(s).includes('ramped(')?body('ramped'):''),colors=Object.keys(PALETTE).filter(c=>code.includes("'"+c+"'"))
+      const code=body(s)+['ramped','gem'].filter(f=>body(s).includes(f+'(')).map(body).join(''),colors=Object.keys(PALETTE).filter(c=>code.includes("'"+c+"'"))
       return [s,{line,kinds,colors,note:(m[2]??'').replace(/\s+/g,' ')}]
     }))
   }
@@ -35,18 +35,21 @@ function compile(r){
   for(const k of ['actors','cues','shots'])if(r[k]!==undefined&&!Array.isArray(r[k]))fail(k,'expected a list')
   const colors=(o,where)=>{if(o===undefined)return;if(!plain(o))fail(where,'expected colors by name');known(o,Object.keys(PALETTE),where)}
   colors(r.palette,'palette')
-  if(!/^[A-Z][A-Za-z0-9]{0,39}$/.test(r.name??''))fail('name','use letters and digits, starting with a capital, such as AzureOrb')
+  if(typeof r.name!=='string'||!/^[A-Z][A-Za-z0-9]{0,39}$/.test(r.name))fail('name','use letters and digits, starting with a capital, such as AzureOrb')
   if(r.name.toLowerCase()==='fxplayer')fail('name','FxPlayer is the name of the player script')
   if(!num(r.duration)||r.duration<=0||r.duration>30)fail('duration','seconds from 0 to 30')
   const vec=(v,where,d)=>v===undefined?d:Array.isArray(v)&&v.length===3&&v.every(num)?v:fail(where,Array.isArray(v)&&Array.isArray(v[0])&&/^actors/.test(where)?'this field does not take keys. Keys go in pos, rot, scale, alpha, tint, wipe and erase':'expected [x, y, z]')
   const palette={...PALETTE,...r.palette}
-  for(const [k,v] of Object.entries(palette))if(!/^#[0-9a-f]{6}$/i.test(v))fail('palette.'+k,'expected "#rrggbb"')
-  const color=(v,where)=>(Object.hasOwn(palette,v)?palette[v]:null)??(/^#[0-9a-f]{6}$/i.test(v)?v:fail(where,'unknown color '+JSON.stringify(v)))
+  const code=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)
+  for(const [k,v] of Object.entries(palette))if(!code(v))fail('palette.'+k,'expected "#rrggbb"')
+  const color=(v,where)=>(typeof v==='string'&&Object.hasOwn(palette,v)?palette[v]:null)??(code(v)?v:fail(where,'unknown color '+JSON.stringify(v)))
   const travel=r.path??{}
   known(travel,['cast','hit','time','arc'],'path')
   const route={cast:vec(travel.cast,'path.cast',[0,.6,0]),hit:vec(travel.hit,'path.hit',[3,0,0]),time:travel.time??[0,0],arc:travel.arc??0}
   if(!Array.isArray(route.time)||route.time.length!==2||!route.time.every(num)||route.time[1]<route.time[0])fail('path.time','expected [start, end] in seconds')
   if(!num(route.arc))fail('path.arc','expected a number')
+  // The game turns the effect so that x points to the target. A recipe that shoots elsewhere would look right only here.
+  if(route.hit[0]<route.cast[0]||route.hit[2]!==route.cast[2])fail('path.hit','the shot goes along +x: hit x not below cast x, and the same z. To see it from another side, use the yaw of the shot')
 
   // Every mistake is told at once, so a long recipe does not need one run for each.
   const wrong=[],each=fn=>{try{fn()}catch(e){wrong.push(e.message)}}
@@ -71,7 +74,6 @@ function compile(r){
     for(const [k,v] of Object.entries(own??{}))color(v,'pieces.'+name+'.palette.'+k)
     pieces[name]={shape,params,solid:SOLID.has(shape),add:shape==='halo',...(own&&{palette:Object.fromEntries(Object.entries(own).map(([k,v])=>[k,color(v)]))})}
   })
-  if(wrong.length)throw Error(wrong.slice(0,12).join('\n'))
 
   const keys=(v,where,size,d,t0,t1)=>{
     if(v===undefined)return [[t0,d,'linear']]
@@ -94,7 +96,7 @@ function compile(r){
     const w='actors['+n+']'+(typeof a?.piece==='string'?' '+a.piece:'')
     if(!plain(a))fail(w,'expected an object')
     known(a,['piece','note','at','anchor','along','face','pos','shift','rot','spin','scale','alpha','wipe','erase','tint','vel','drag','gravity','bias','stretch','scatter'],w)
-    if(!Object.hasOwn(pieces,a.piece))fail(w,'unknown piece '+JSON.stringify(a.piece)+'. Pieces: '+Object.keys(pieces).join(', '))
+    if(typeof a.piece!=='string'||!Object.hasOwn(r.pieces,a.piece))fail(w,'unknown piece '+JSON.stringify(a.piece)+'. Pieces: '+Object.keys(r.pieces).join(', '))
     const at=a.at??[0,r.duration]
     if(!Array.isArray(at)||at.length!==2||!at.every(num)||at[0]<0||at[1]<=at[0]||at[1]>r.duration+1e-6)fail(w+'.at','expected [start, end] inside 0 to '+r.duration)
     if(a.anchor!==undefined&&!ANCHORS.includes(a.anchor))fail(w+'.anchor','must be '+ANCHORS.join(', '))
@@ -104,6 +106,7 @@ function compile(r){
     if(a.stretch&&a.face==='camera')fail(w+'.stretch','use face x or none')
     if(a.drag<0)fail(w+'.drag','must not be negative')
     const moves=v=>Array.isArray(v)&&Array.isArray(v[0])
+    if(a.gravity<0)fail(w+'.gravity','must not be negative')
     if(a.gravity&&moves(a.pos))fail(w+'.pos','gravity goes with a fixed pos and vel')
     if(a.spin&&moves(a.rot))fail(w+'.rot','use spin or keys in rot, not both')
     const slide=moves(a.pos)?keys(a.pos,w+'.pos',3,null,...at):null,roll=moves(a.rot)?keys(a.rot,w+'.rot',3,null,...at):null
@@ -125,6 +128,7 @@ function compile(r){
     for(const k of ['wipe','erase'])if(a[k]!==undefined){base[k]=keys(a[k],w+'.'+k,1,0,...at);wiped.add(base.piece)}
     const s=a.scatter
     if(s===undefined){actors.push(base);return}
+    if(!plain(s))fail(w+'.scatter','expected an object')
     known(s,['count','seed','angle','radius','speed','size','delay','depth','spin','life','area','turn'],w+'.scatter')
     if(s.turn!==undefined&&typeof s.turn!=='boolean')fail(w+'.scatter.turn','expected true or false')
     const area=vec(s.area,w+'.scatter.area',[0,0,0])
@@ -133,6 +137,7 @@ function compile(r){
     const pick=q=>q[0]+(q[1]-q[0])*next()
     const angle=range(s.angle,[0,360],'angle'),radius=range(s.radius,[0,0],'radius'),speed=range(s.speed,[0,0],'speed'),size=range(s.size,[1,1],'size'),
       delay=range(s.delay,[0,0],'delay'),depth=range(s.depth,[0,0],'depth'),spin=range(s.spin,[0,0],'spin'),life=range(s.life,[1,1],'life')
+    if(Math.min(...size)<0)fail(w+'.scatter.size','must not be negative. A negative scale mirrors')
     if(Math.min(...delay)<0)fail(w+'.scatter.delay','must not be negative')
     if(Math.min(...life)<=0||Math.max(...life)>1)fail(w+'.scatter.life','a part of the actor time, above 0 and up to 1')
     for(let i=0;i<s.count;i++){
@@ -149,50 +154,61 @@ function compile(r){
         ...(base.wipe&&{wipe:move(base.wipe)}),...(base.erase&&{erase:move(base.erase)})})
     }
   }))
-  if(wrong.length)throw Error(wrong.slice(0,12).join('\n')+(wrong.length>12?'\n'+(wrong.length-12)+' more':''))
-  const height={cast:route.cast[1],ball:route.cast[1],hit:route.hit[1],ground:route.hit[1]}
-  for(const a of actors){
-    if(a.gravity<=0){if(a.gravity<0)fail('actors','gravity must be positive');continue}
-    const v=a.vel[1],h=Math.max(0,(height[a.anchor]??route.cast[1])+a.pos[1]-.03)
-    if(a.drag){
-      let low=0,high=60
-      for(let i=0;i<40;i++){const t=(low+high)/2;if(t<v/a.gravity||h+v*(1-Math.exp(-a.drag*t))/a.drag-a.gravity*t*t/2>0)low=t;else high=t}
-      a.land=round(low)
-    }else a.land=round(Math.max(0,(v+Math.sqrt(v*v+2*a.gravity*h))/a.gravity))
-  }
-  if(actors.length>400)fail('actors',actors.length+' after scatter. The limit is 400')
-  const unused=Object.keys(pieces).filter(name=>!actors.some(a=>a.piece===name)&&!Object.keys(pieces).some(p=>p.startsWith(name+'_')))
-  for(const name of Object.keys(pieces))if(!unused.includes(name)&&!actors.some(a=>a.piece===name))delete pieces[name]
-  for(const name of unused)delete pieces[name]
-  const cuts=r.cuts??6
-  if(!Number.isInteger(cuts)||cuts<2||cuts>12)fail('cuts','from 2 to 12')
-  for(const name of wiped)pieces[name].cuts=cuts
-
-  const cues=(r.cues??[]).map((c,i)=>{
+  const cues=[],shots=[]
+  ;(r.cues??[]).forEach((c,i)=>each(()=>{
     if(!plain(c)||!num(c.at)||typeof c.name!=='string'||!/^[A-Za-z]\w{0,30}$/.test(c.name))fail('cues['+i+']','expected {"at": seconds, "name": "Impact"}')
     known(c,['at','name','shake'],'cues['+i+']')
     if(c.at<0||c.at>r.duration)fail('cues['+i+'].at','outside the effect (0 to '+r.duration+')')
     if(c.shake!==undefined&&!num(c.shake))fail('cues['+i+'].shake','expected a number')
-    return {at:c.at,name:c.name,shake:c.shake??0}
-  }).sort((a,b)=>a.at-b.at)
-  const shots=(r.shots??[]).map((s,i)=>{
-    const w='shots['+i+']'
+    cues.push({at:c.at,name:c.name,shake:c.shake??0})
+  }))
+  cues.sort((a,b)=>a.at-b.at)
+  const base=p=>p.split('_')[0],broken=wrong.length>0
+  ;(r.shots??[]).forEach((s,i)=>each(()=>{
+    let w='shots['+i+']'
     if(!plain(s))fail(w,'expected an object')
+    if(typeof s.name==='string')w+=' '+s.name
     known(s,['name','time','look','height','pitch','yaw','size','floor','ref','ignore','only'],w)
-    if(!/^[a-z][a-z0-9-]{0,30}$/.test(s.name??''))fail(w+'.name','start with a small letter, then small letters, digits and -')
+    if(typeof s.name!=='string'||!/^[a-z][a-z0-9-]{0,30}$/.test(s.name))fail(w+'.name','start with a small letter, then small letters, digits and -')
     if(!num(s.time)||!num(s.height)||s.height<=0)fail(w,'time and height are required')
     if(s.time<0||s.time>=r.duration)fail(w+'.time',s.time+' is outside the effect (0 to '+r.duration+')')
     if(s.floor!==undefined&&typeof s.floor!=='boolean')fail(w+'.floor','expected true or false. The color is palette.floor')
     for(const k of ['pitch','yaw'])if(s[k]!==undefined&&!num(s[k]))fail(w+'.'+k,'expected degrees')
     if(s.ref!==undefined&&!(Array.isArray(s.ref)&&s.ref.length===4&&s.ref.every(num)&&s.ref[2]>s.ref[0]&&s.ref[3]>s.ref[1]))fail(w+'.ref','expected [x0, y0, x1, y1] in reference pixels')
     if(s.ignore!==undefined&&!(s.ref&&Array.isArray(s.ignore)&&s.ignore.every(b=>Array.isArray(b)&&b.length===4&&b.every(num))))fail(w+'.ignore','expected a list of [x0, y0, x1, y1] and a ref')
-    if(s.only!==undefined&&!(Array.isArray(s.only)&&s.only.every(p=>Object.hasOwn(r.pieces,p))))fail(w+'.only','expected a list of pieces')
+    if(s.only!==undefined&&!(Array.isArray(s.only)&&s.only.every(p=>typeof p==='string'&&Object.hasOwn(r.pieces,p))))fail(w+'.only','expected a list of pieces')
     const size=s.size??(s.ref?[s.ref[2]-s.ref[0],s.ref[3]-s.ref[1]]:[640,480])
-    if(!Array.isArray(size)||size.length!==2||!size.every(x=>Number.isInteger(x)&&x>=32&&x<=2048))fail(w+(s.size?'.size':'.ref'),'the picture is '+size.join(' by ')+'. Each side must be a whole number from 32 to 2048 pixels')
-    if(!actors.some(a=>a.at[0]<=s.time&&a.at[1]>s.time&&(!s.only||s.only.includes(a.piece.split('_')[0]))))fail(w,'nothing is visible at '+s.time+'s')
-    return {name:s.name,time:s.time,look:vec(s.look,w+'.look',[0,.5,0]),height:s.height,pitch:s.pitch??5,yaw:s.yaw??0,size,floor:s.floor??false,...(s.ref&&{ref:s.ref}),...(s.ignore&&{ignore:s.ignore}),...(s.only&&{only:Object.keys(pieces).filter(p=>s.only.includes(p.split('_')[0]))})}
-  })
-  if(new Set(shots.map(s=>s.name)).size!==shots.length)fail('shots','names repeat')
+    if(!Array.isArray(size)||size.length!==2)fail(w+'.size','expected [width, height]')
+    if(!size.every(x=>Number.isInteger(x)&&x>=32&&x<=2048))fail(w+(s.size?'.size':'.ref'),'the picture is '+size.join(' by ')+'. Each side must be a whole number from 32 to 2048 pixels')
+    if(!broken&&!actors.some(a=>a.at[0]<=s.time&&a.at[1]>s.time&&(!s.only||s.only.includes(base(a.piece)))))fail(w,'nothing is visible at '+s.time+'s')
+    shots.push({name:s.name,time:s.time,look:vec(s.look,w+'.look',[0,.5,0]),height:s.height,pitch:s.pitch??5,yaw:s.yaw??0,size,floor:s.floor??false,...(s.ref&&{ref:s.ref}),...(s.ignore&&{ignore:s.ignore}),...(s.only&&{only:s.only})})
+  }))
+  each(()=>{if(new Set(shots.map(s=>s.name)).size!==shots.length)fail('shots','names repeat')})
+  const cuts=r.cuts??6
+  each(()=>{if(!Number.isInteger(cuts)||cuts<2||cuts>12)fail('cuts','from 2 to 12')})
+  if(wrong.length)throw Error(wrong.slice(0,12).join('\n')+(wrong.length>12?'\n'+(wrong.length-12)+' more':''))
+
+  // The moment a thrown piece reaches the floor: on the way down, at the height of its real anchor.
+  const {cast,hit,time:[t0,t1],arc}=route
+  const anchorY=(a,t)=>{
+    if(a.anchor==='cast')return cast[1]
+    if(a.anchor==='hit'||a.anchor==='ground')return hit[1]
+    const k=a.anchor==='path'?a.along:t<=t0?0:t>=t1?1:(t-t0)/(t1-t0)
+    return cast[1]+(hit[1]-cast[1])*k+arc*4*k*(1-k)
+  }
+  for(const a of actors)if(a.gravity){
+    const v=a.vel[1],g=a.gravity,far=t=>a.drag?(1-Math.exp(-a.drag*t))/a.drag:t
+    const up=t=>t<v/g||anchorY(a,a.at[0]+t)+a.pos[1]-.03+v*far(t)-g*t*t/2>0
+    let low=0,high=0
+    while(high<60&&up(high)){low=high;high+=1/120}
+    if(high)for(let i=0;i<30;i++){const t=(low+high)/2;if(up(t))low=t;else high=t}
+    a.land=round(high)
+  }
+  if(actors.length>400)fail('actors',actors.length+' after scatter. The limit is 400')
+  const used=new Set(actors.map(a=>a.piece)),unused=Object.keys(pieces).filter(name=>!used.has(name)&&![...used].some(p=>p.startsWith(name+'_')))
+  for(const name of Object.keys(pieces))if(!used.has(name))delete pieces[name]
+  for(const name of wiped)pieces[name].cuts=cuts
+  for(const s of shots)if(s.only)s.only=Object.keys(pieces).filter(p=>s.only.includes(base(p)))
   return {format:1,name:r.name,duration:r.duration,path:route,palette,pieces,actors,cues,shots,...(unused.length&&{unused})}
 }
 
@@ -250,10 +266,10 @@ function blender(exe,script,args){
 const readJson=(file,what)=>{let s;try{s=fs.readFileSync(file,'utf8')}catch{throw Error(what+' not found: '+file)}try{return JSON.parse(s.replace(/^\uFEFF/,''))}catch(e){throw Error(what+' is not valid JSON: '+e.message)}}
 
 function readme(fx,engines){
-  const s=snake(fx.name),out=['# '+fx.name,'','Gerado pelo RTKX Plus. Para mudar o visual, edite a receita e gere de novo. Os arquivos `Ability` são seus: mude dano, alcance e tecla neles. Gerar de novo não os substitui.','','Avisos no tempo: '+(fx.cues.map(c=>c.name+' '+c.at+'s').join(', ')||'nenhum')+'. Duração '+fx.duration+'s.']
-  if(engines.includes('roblox'))out.push('','## Roblox','','1. Em `ReplicatedStorage`, crie a pasta `Fx`. Coloque os ModuleScripts `FxPlayer` e `'+fx.name+'` com o conteúdo dos arquivos `.luau`.','2. No Studio, abra o importador 3D e escolha `'+fx.name+'-pieces.fbx`. Deixe **Ignore Vertex Colors** desligado. Renomeie o modelo importado para `Pieces` e coloque dentro de `'+fx.name+'`.','3. Coloque `'+fx.name+'Ability.server.luau` em `ServerScriptService` (Script) e `'+fx.name+'Ability.client.luau` em `StarterPlayerScripts` (LocalScript). O servidor confere posição, alcance, parede e espera, e só ele causa dano. No topo dos arquivos ficam dano, alcance, tecla (Q) e tempo.','4. Teste em um lugar separado antes de levar ao seu jogo.','','Para usar só o efeito em um sistema que você já tem:','',
+  const s=snake(fx.name),where=inPlace(fx)?'O efeito aparece no chão, no alvo.':'O efeito sai da mão e vai até o alvo.',out=['# '+fx.name,'','Gerado pelo RTKX Plus. Para mudar o visual, edite a receita e gere de novo. Os arquivos `Ability` são seus: mude dano, alcance e tecla neles. Gerar de novo não os substitui.','','Avisos no tempo: '+(fx.cues.map(c=>c.name+' '+c.at+'s').join(', ')||'nenhum')+'. Duração '+fx.duration+'s.']
+  if(engines.includes('roblox'))out.push('','## Roblox','','1. Em `ReplicatedStorage`, crie a pasta `Fx`. Coloque os ModuleScripts `FxPlayer` e `'+fx.name+'` com o conteúdo dos arquivos `.luau`.','2. No Studio, abra o importador 3D e escolha `'+fx.name+'-pieces.fbx`. Deixe **Ignore Vertex Colors** desligado. Renomeie o modelo importado para `Pieces` e coloque dentro de `'+fx.name+'`.','3. Coloque `'+fx.name+'Ability.server.luau` em `ServerScriptService` (Script) e `'+fx.name+'Ability.client.luau` em `StarterPlayerScripts` (LocalScript). O servidor confere posição, alcance, parede e espera, e só ele causa dano. '+where+' No topo dos arquivos ficam dano, alcance, tecla (Q) e tempo.','4. Teste em um lugar separado antes de levar ao seu jogo.','','Para usar só o efeito em um sistema que você já tem:','',
     '```lua','-- Cliente. startedAt vem do servidor: workspace:GetServerTimeNow()','local FxPlayer = require(Fx.FxPlayer)','local effect = require(Fx.'+fx.name+')','FxPlayer.preload(effect)','FxPlayer.play(effect, { from = from, to = to, height = 5, startedAt = startedAt, onCue = function(name, shake) end })','```','','O tamanho importado não importa: o player define o tamanho de cada peça. Um Bloom suave (Threshold perto de 1) completa o brilho.')
-  if(engines.includes('godot'))out.push('','## Godot 4','','Copie a pasta `godot/'+s+'` para `res://fx/'+s+'`.','','Habilidade pronta: coloque um `Node3D` na mão do personagem com o script `'+s+'_ability.gd`, escolha o próprio personagem em `caster` e chame `cast(alvo_no_chão)`. Quem tiver o método `take_damage(valor)` recebe o dano. Só o efeito:','','```gdscript','var fx := FxPlayer.create("res://fx/'+s+'")','add_child(fx)','fx.cue.connect(func(cue_name, shake): pass)  # sons, dano, câmera','fx.play(hand.global_position, floor_position, 1.8)  # 1.8 = altura do personagem','```','','Para o brilho, ligue Glow no Environment: blend Additive, intensity 0.35, HDR threshold 1.0. Com mais de um efeito no projeto, mantenha um só `fx_player.gd` e um `fx_piece.gdshader`. No renderer Compatibility o Glow muda a cor do fundo: teste antes de ligar.')
+  if(engines.includes('godot'))out.push('','## Godot 4','','Copie a pasta `godot/'+s+'` para `res://fx/'+s+'`.','','Habilidade pronta: coloque um `Node3D` na mão do personagem com o script `'+s+'_ability.gd`, escolha o próprio personagem em `caster` e chame `cast(alvo_no_chão)`. '+where+' Quem tiver o método `take_damage(valor)` recebe o dano. Paredes protegem: deixe-as na camada de `wall_mask`. Só o efeito:','','```gdscript','var fx := FxPlayer.create("res://fx/'+s+'")','add_child(fx)','fx.cue.connect(func(cue_name, shake): pass)  # sons, dano, câmera','fx.play(hand.global_position, floor_position, 1.8)  # 1.8 = altura do personagem','```','','Para o brilho, ligue Glow no Environment: blend Additive, intensity 0.35, HDR threshold 1.0. Com mais de um efeito no projeto, mantenha um só `fx_player.gd` e um `fx_piece.gdshader`. No renderer Compatibility o Glow muda a cor do fundo: teste antes de ligar.')
   return out.join('\n')+'\n'
 }
 
@@ -269,7 +285,11 @@ rtkx fx godot FILE.json --out DIR --godot EXE [--ref IMAGE]     run in Godot and
 Options: --blender EXE (or RTKX_BLENDER), --godot EXE (or RTKX_GODOT)
 Palette: ${Object.keys(PALETTE).join(', ')}
 Recipe: unit = height of the character, x = direction of the shot, y = up, z = to the viewer, seconds, degrees
-  path:  cast and hit [x, y, z], time [start, end] of the ball, arc. An effect in one place: cast and hit [0, 0, 0]
+  top:   name, note, duration (up to 30), palette, path, pieces, actors, cues, shots, cuts (2 to 12 parts of a wiped piece in Roblox)
+  path:  cast and hit [x, y, z], time [start, end] of the ball, arc. In the game cast is the hand and hit is the target.
+         An effect in one place: cast and hit both [0, 0, 0]. The whole effect then stands at the target
+  cues:  [{"at": 0.5, "name": "Impact", "shake": 1}] for sounds and camera. The damage of the ability comes at the cue named Impact, Hit,
+         Strike or Damage, else Burst or Explosion, else the strongest shake, else the middle
   piece: shape, its options (rtkx fx shapes), palette (colors for this piece only). One color for every tone makes a flat silhouette:
          several such pieces, one tone behind the other, melt into one drawing
   actor: piece, at [start, end], and where: anchor cast (the default)|ball|hit|path+along 0 to 1|ground, plus pos from that anchor
@@ -292,16 +312,18 @@ function shapes(name){
 
 // One picture with every shape, so nobody has to guess what a name looks like.
 // With one name, twelve versions of that shape.
+// Some options show only together with another, and some have no effect past a limit.
+const NEEDS={crescent:{tooth:{teeth:12},lean:{teeth:12},seed:{teeth:12}},thread:{sway:{wave:2}},ring:{seed:{broken:4}}},SAME=['swirl seed','swirl soft 1.5','bolt start 1.5','tail hooks 4']
 function gallery(flags,name){
   let pieces=Object.fromEntries(SHAPES.map(s=>[s,{shape:s,...(s==='cracks'&&{palette:{crack:'#7f9cc4'}})}])),labels
   if(name){
-    const {line,kinds}=options(name),first=k=>Number(line.match(new RegExp('\\b'+k+'=(-?[\\d.]+)'))[1]),tries=[['',{}]]
+    const {line,kinds}=options(name),with_=NEEDS[name]??{},first=k=>Number(line.match(new RegExp('\\b'+k+'=(-?[\\d.]+)'))[1]),tries=[['',{}]]
     for(const k of Object.keys(kinds).filter(k=>['number','count'].includes(kinds[k])&&k!=='seed'&&k!=='detail')){
       const d=first(k),whole=kinds[k]==='count'
-      for(const v of d?[whole?Math.ceil(d/2):round(d/2),whole?Math.ceil(d*1.6):round(d*1.5)]:[whole?3:.4])if(v!==d)tries.push([k+' '+v,{[k]:v}])
+      for(const v of d?[whole?Math.ceil(d/2):round(d/2),whole?Math.ceil(d*1.6):round(d*1.5)]:[whole?k==='teeth'?12:3:.4])if(v!==d)if(!SAME.includes(name+' '+k+' '+v))tries.push([k+' '+v,{...with_[k],[k]:v}])
     }
     for(const k of Object.keys(kinds).filter(k=>kinds[k]==='flag'))tries.push([k+' '+!new RegExp('\\b'+k+'=True').test(line),{[k]:!new RegExp('\\b'+k+'=True').test(line)}])
-    if(kinds.seed)tries.push(['seed 2',{seed:2}],['seed 3',{seed:3}])
+    if(kinds.seed&&!SAME.includes(name+' seed'))for(const v of [1,2])tries.push(['seed '+(first('seed')+v),{...with_.seed,seed:first('seed')+v}])
     const list=tries.slice(0,24)
     pieces=Object.fromEntries(list.map(([,o],i)=>['v'+i,{shape:name,...o}]));labels=Object.fromEntries(list.map(([t],i)=>['v'+i,t||name]))
   }
@@ -342,14 +364,20 @@ function plan(words){
     hits.map(({name,e})=>'\n'+name+(e.example?'\n  start from: rtkx fx new NAME FILE.json '+e.example:'')+'\n  pieces: '+e.pieces+'\n  phases: '+e.phases+'\n  avoid: '+e.avoid+'\n  palette: '+JSON.stringify(e.palette)+'\n').join('')
 }
 
-// The moment of the hit: a cue named like one, else the strongest shake, else the middle.
+// The moment of the hit: a cue named like one, else like a burst, else the strongest shake, else the middle.
+const HITS=[/^(hit|impact|impacto|strike|damage|dano|golpe|acerto)$/,/^(burst|explosion|explosao|explode|blast|boom)$/]
 function hitTime(fx){
-  const cue=fx.cues.find(c=>/hit|impact|strike|damage/i.test(c.name))??[...fx.cues].sort((a,b)=>(b.shake??0)-(a.shake??0))[0]
+  const words=c=>c.name.replace(/([a-z])([A-Z])/g,'$1_$2').toLowerCase().split(/[_\d]+/),named=re=>fx.cues.find(c=>words(c).some(x=>re.test(x)))
+  const cue=named(HITS[0])??named(HITS[1])??[...fx.cues].filter(c=>c.shake>0).sort((a,b)=>b.shake-a.shake)[0]
   return {at:cue?.at??round(fx.duration/2),name:cue?.name}
 }
+const inPlace=fx=>Math.hypot(...fx.path.hit.map((x,i)=>x-fx.path.cast[i]))<.001
 function ability(file,fx){
-  const hit=hitTime(fx),fill={NAME:fx.name,HIT:/\./.test(String(hit.at))?String(hit.at):hit.at+'.0',CUE:hit.name?', at the cue '+hit.name:'',CUES:fx.cues.map(c=>c.name).join(', ')||'none'}
-  return Buffer.from(fs.readFileSync(path.join(HERE,file),'utf8').replace(/__(NAME|HIT|CUES|CUE)__/g,(_,k)=>fill[k]))
+  const hit=hitTime(fx),real=x=>Number.isInteger(x)?x+'.0':String(x)
+  // A shot that hits above the floor goes to the chest, whatever the height of the drawing.
+  const y=inPlace(fx)?fx.path.hit[1]:Math.max(0,Math.min(fx.path.hit[1],.6))
+  const fill={NAME:fx.name,HIT:real(hit.at),CUE:hit.name?', at the cue '+hit.name:'',CUES:fx.cues.map(c=>c.name).join(', ')||'none',PLACE:inPlace(fx),LIFT:real(file.startsWith('roblox')?round(y*5):y)}
+  return Buffer.from(fs.readFileSync(path.join(HERE,file),'utf8').replace(/__(NAME|HIT|CUES|CUE|PLACE|LIFT)__/g,(_,k)=>fill[k]))
 }
 
 function command(args){
@@ -411,6 +439,7 @@ function command(args){
   if(flags.engine!==undefined&&!['roblox','godot','all'].includes(flags.engine))throw Error('--engine is roblox, godot or all')
   if(flags.ref!==undefined&&!fs.statSync(flags.ref,{throwIfNoEntry:false})?.isFile())throw Error('Image not found: '+flags.ref)
   if(action!=='build'&&!fx.shots.length)throw Error('The recipe has no shots')
+  if(flags.ref!==undefined&&action!=='build'&&!fx.shots.some(s=>s.ref))throw Error('No shot has "ref", so there is nothing to compare. Add to a shot the box of its panel in the image, in pixels: "ref": [0, 0, 600, 500]')
   const out=path.resolve(flags.out),exe=find('blender',flags.blender),godot=action==='godot'?find('godot',flags.godot):null
   fs.mkdirSync(out,{recursive:true})
   // Fresh work folder, removed at the end, so a failed run never leaves old files that look new.
@@ -422,7 +451,11 @@ function command(args){
     const engines=action==='build'?(flags.engine&&flags.engine!=='all'?[flags.engine]:['roblox','godot']):action==='godot'?['godot']:[]
     blender(exe,'fx_build.py',[path.join(work,'fx.json'),work,...(action==='shots'?['shots']:[]),...(engines.includes('godot')?['glb']:[]),...(engines.includes('roblox')?['fbx']:[])])
     const parts=readJson(path.join(work,'pieces.json'),'Report'),triangles=Object.values(parts).flat().reduce((n,p)=>n+p.triangles,0)
-    const made=[],kept=[],own=(from,to)=>{if(fs.existsSync(path.join(out,to)))kept.push(to);else put(from,to)},put=(from,to)=>{fs.mkdirSync(path.dirname(path.join(out,to)),{recursive:true});if(Buffer.isBuffer(from))fs.writeFileSync(path.join(out,to),from);else fs.copyFileSync(from,path.join(out,to));made.push(to)}
+    const made=[],kept=[],own=(from,to)=>{
+      if(!fs.existsSync(path.join(out,to)))return put(from,to)
+      const time=text=>text.match(/(?:HIT_TIME =|hit_time :=) ([\d.]+)/)?.[1],mine=time(fs.readFileSync(path.join(out,to),'utf8')),now=time(from.toString())
+      kept.push(to+'  kept as it was: it may have your changes'+(mine&&now&&Number(mine)!==Number(now)?'. Its damage comes at '+mine+'s, the recipe now says '+now+'s: change it there':''))
+    },put=(from,to)=>{fs.mkdirSync(path.dirname(path.join(out,to)),{recursive:true});if(Buffer.isBuffer(from))fs.writeFileSync(path.join(out,to),from);else fs.copyFileSync(from,path.join(out,to));made.push(to)}
     const folder='godot/'+snake(fx.name)+'/'
     const godotFiles=()=>[['fx_player.gd',path.join(HERE,'godot','fx_player.gd')],['fx_piece.gdshader',path.join(HERE,'godot','fx_piece.gdshader')],['fx_shots.gd',path.join(HERE,'godot','fx_shots.gd')],['pieces.glb',path.join(work,'pieces.glb')]]
     let shots=null
@@ -454,8 +487,8 @@ function command(args){
       for(const s of fx.shots)put(path.join(work,'godot-'+s.name+'.png'),'godot-'+s.name+'.png')
       shots='godot-'
     }
-    let text=about+', '+triangles+' triangles in '+Object.values(parts).flat().length+' meshes\n'+made.map(f=>'  '+f).join('\n')+'\n'+kept.map(f=>'  '+f+'  kept as it was: it may have your changes\n').join('')
-    if(shots&&flags.ref&&fx.shots.some(s=>s.ref)){
+    let text=about+', '+triangles+' triangles in '+Object.values(parts).flat().length+' meshes\n'+made.map(f=>'  '+f).join('\n')+'\n'+kept.map(f=>'  '+f+'\n').join('')+(action==='build'?'Damage at '+hitTime(fx).at+'s'+(hitTime(fx).name?', the cue '+hitTime(fx).name:', the middle: name a cue Impact to choose')+'\n':'')
+    if(shots&&flags.ref){
       blender(exe,'fx_look.py',['compare',path.resolve(flags.ref),work,path.join(work,'fx.json'),shots])
       const sheet=shots==='shot-'?'compare.png':'compare-godot.png'
       put(path.join(work,'compare.png'),sheet)

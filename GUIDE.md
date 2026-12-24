@@ -30,21 +30,25 @@ rtkx fx plan "lança de gelo"
 rtkx fx look imagem.png --out saida --box 0,0,600,500
 rtkx fx new
 rtkx fx new LancaDeGelo gelo.json ice-spikes
-rtkx fx shots gelo.json --out saida --ref imagem.png
+rtkx fx shots gelo.json --out saida
 rtkx fx shots gelo.json --out saida --frames 12
 rtkx fx build gelo.json --out saida --engine all
-rtkx fx godot gelo.json --out saida --godot C:/Godot/godot_console.exe --ref imagem.png
+rtkx fx godot gelo.json --out saida --godot C:/Godot/godot_console.exe
 ~~~
 
+Para comparar com a imagem, acrescente a um `shot` da receita a caixa do painel, em pixels, como `"ref": [0, 0, 600, 500]`, e use `rtkx fx shots gelo.json --out saida --ref imagem.png`.
+
 - `plan` mostra o que decidir antes de desenhar (silhueta, camadas, cores, fases) e, para fogo, raio, gelo, vento, água, trevas, luz, terra e energia, as peças, os tempos e os erros comuns. Entende português e inglês.
-- `look` mede paleta, áreas claras e recortes. `shots` cria `compare.png`, com a referência em cima e o resultado embaixo. Com `--frames`, cria `film.png` com o movimento inteiro, o tempo e a fase em cada quadro. `--span 0.5,1` mostra só esse trecho.
+- `look` mede paleta, áreas claras e recortes. `shots` com `--ref` cria `compare.png`, com a referência em cima e o resultado embaixo. Com `--frames`, cria `film.png` com o movimento inteiro, o tempo e a fase em cada quadro. `--span 0.5,1` mostra só esse trecho.
 - As notas de `layout`, `tones` e `color` vão de 0 a 1 e só apontam onde olhar. Uma nota maior com aparência pior é pior.
-- `new` sem nome lista os exemplos. `rtkx fx` mostra os campos da receita, e `rtkx fx shapes --out PASTA` desenha as 31 formas, com o nome em cada uma. `rtkx fx shapes bolt --out PASTA` desenha a mesma forma com cada opção mudada.
+- `new` sem nome lista os exemplos. `rtkx fx` mostra os campos da receita, e `rtkx fx shapes --out PASTA` desenha as 31 formas, com o nome em cada uma. `rtkx fx shapes bolt --out PASTA` desenha a mesma forma com as opções de número e de sim ou não mudadas.
 - Exemplos: `lightning-strike`, `fire-burst`, `ice-spikes`, `void-beam`, `azure-orb` e `slash`.
 - `pos`, `rot`, `scale`, `alpha`, `tint`, `wipe` e `erase` aceitam tempos, como `[[0, [0,0,0]], [0.3, [1,0,0], "out"]]`. `vel` com `drag` sai rápido e freia. `stretch: true` faz um feixe alcançar o alvo real.
 - `check` mostra os erros de uma vez, até 12.
+- **Onde o efeito aparece:** em `path`, `cast` é a mão e `hit` é o alvo. Com os dois iguais a `[0, 0, 0]`, o efeito inteiro fica no alvo, como um raio que cai do céu.
+- **Quando causa dano:** no aviso (`cues`) chamado `Impact`, `Hit`, `Strike` ou `Damage`. Sem ele, em `Burst` ou `Explosion`, depois no tremor mais forte e, por fim, no meio. O `build` mostra o tempo escolhido.
 - `build` grava os modelos, os scripts e um `NOME-LEIAME.md` com os passos. A cor e a transparência ficam nos vértices, sem texturas.
-- Os arquivos `Ability` já trazem tempo de espera, alcance, parede no caminho e dano na hora do impacto. Mude os valores no topo. Gerar de novo não os substitui.
+- Os arquivos `Ability` já trazem tempo de espera, alcance e dano na hora do impacto. Uma parede no caminho recebe o golpe, e quem está atrás dela não sofre dano. Mude os valores no topo. Gerar de novo não os substitui e avisa se o tempo do dano ficou diferente.
 - **Godot:** efeito e habilidade testados na 4.7.2, no Windows. **Roblox:** só a sintaxe foi conferida, ainda **não testado no Studio**. Teste longe do seu jogo principal.
 - No Roblox, a importação do arquivo `-pieces.fbx` é manual e envia as malhas para a sua conta. O brilho não fica igual ao do Blender, porque malhas do Roblox não têm mistura aditiva.
 - Personagens, rostos, texto e sons ficam de fora.

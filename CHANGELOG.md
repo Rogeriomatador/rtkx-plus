@@ -12,8 +12,9 @@
 ### Criar habilidades a partir de uma imagem ou de uma ideia
 - **`rtkx fx`** mede uma imagem, cria as peças no Blender em segundo plano, compara o resultado com a imagem e gera modelos e scripts para Roblox e Godot 4. São 31 formas, incluindo raio, chama, explosão, fumaça, feixe, círculo mágico, cristais, fios e poeira.
 - **`rtkx fx plan "raio azul"`** mostra o que decidir antes de desenhar e dá peças, cores, tempos e erros comuns de nove elementos.
-- **Scripts da habilidade prontos:** tempo de espera, alcance, parede no caminho e dano na hora do impacto. No Roblox, o servidor confere cada pedido. Gerar de novo não substitui os seus ajustes.
+- **Scripts da habilidade prontos:** tempo de espera, alcance e dano na hora do impacto. Uma parede protege quem está atrás dela. No Roblox, o servidor confere cada pedido. Gerar de novo não substitui os seus ajustes.
 - **`rtkx fx shots --frames 12`** mostra o movimento inteiro em uma imagem, com o tempo e a fase em cada quadro. A câmera se ajusta ao efeito.
+- Efeitos de um lugar só, como raio e explosão, aparecem no alvo. Os que têm caminho, como o feixe, saem da mão.
 - Posição e rotação aceitam tempos, `drag` freia o que foi atirado e `stretch` leva o feixe até o alvo real.
 - Seis exemplos prontos (raio, explosão, gelo, feixe, orbe e corte): `rtkx fx new` lista. Skill opcional: `rtkx skill --fx`.
 - Testado com Blender 5.3 e Godot 4.7.2 no Windows. Os scripts do Roblox passaram só pela verificação de sintaxe: **não testados no Studio**.

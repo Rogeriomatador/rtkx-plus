@@ -10,11 +10,13 @@ signal struck(body: Node3D)
 @export var damage := 25.0
 @export var character_height := 1.8
 @export var hit_time := __HIT__  ## Seconds after the cast__CUE__.
-@export_flags_3d_physics var hit_mask := 1
+@export var in_place := __PLACE__  ## On: stands on the floor at the target. Off: leaves the hand and flies there.
+@export var lift := __LIFT__  ## Height above the floor where the effect hits, in heights of the character.
+@export_flags_3d_physics var hit_mask := 1  ## Best: a layer only for characters.
 @export_flags_3d_physics var wall_mask := 1
 @export var caster: CollisionObject3D  ## Never hit by its own ability.
 
-var _ready_at := 0.0
+var _wait := 0.0
 var _target := Vector3.ZERO
 var _fx: FxPlayer
 
@@ -27,23 +29,39 @@ func _ready() -> void:
 	add_child(_fx)
 
 
+func _physics_process(delta: float) -> void:
+	_wait = maxf(_wait - delta, 0.0)  # Stops with the game when it is paused.
+
+
 func cast(target: Vector3) -> bool:
-	var now := Time.get_ticks_msec() / 1000.0
-	if now < _ready_at or not target.is_finite() or not is_inside_tree():
+	if _wait > 0.0 or not target.is_finite() or not is_inside_tree():
 		return false
-	_ready_at = now + cooldown
+	_wait = cooldown
 	var from := global_position
+	var far := from.distance_to(target) > reach
 	_target = from + (target - from).limit_length(reach)
-	var ray := PhysicsRayQueryParameters3D.create(from, _target, wall_mask, _ignored())
-	var wall := get_world_3d().direct_space_state.intersect_ray(ray)
+	_target = _on_floor(_target, reach if far or in_place else 0.3)
+	# A wall in the way takes the hit. The first ray finds a wall between the body and the hand.
+	var wall := {}
+	if caster:
+		var body := Vector3(caster.global_position.x, from.y, caster.global_position.z)
+		wall = _ray(body, from, true)
+		if wall:
+			from = body
+	if not wall:
+		wall = _ray(from, _target, in_place)
 	if wall:
-		_target = wall.position  # A wall in the way takes the hit.
+		_target = wall.position + wall.normal * 0.06
+		if in_place:
+			_target = _on_floor(_target, reach)
 	_fx.play(from, _target, character_height)
 	get_tree().create_timer(hit_time, false, true).timeout.connect(_strike.bind(_target))
 	return true
 
 
 func _strike(at: Vector3) -> void:
+	if not is_inside_tree():
+		return
 	var shape := SphereShape3D.new()
 	shape.radius = radius
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -51,15 +69,34 @@ func _strike(at: Vector3) -> void:
 	query.transform = Transform3D(Basis.IDENTITY, at)
 	query.collision_mask = hit_mask
 	query.exclude = _ignored()
+	var eye := at + Vector3.UP * character_height * 0.3
 	var seen := {}
-	for result in get_world_3d().direct_space_state.intersect_shape(query):
+	for result in get_world_3d().direct_space_state.intersect_shape(query, 256):
 		var body := result.collider as Node3D
-		if body == null or seen.has(body):
+		if body == null or seen.has(body) or not body.has_method("take_damage"):
 			continue
 		seen[body] = true
-		if body.has_method("take_damage"):
+		# Whoever is behind a wall is safe.
+		if not _ray(eye, body.global_position + Vector3.UP * character_height * 0.5, true):
 			body.call("take_damage", damage)
 			struck.emit(body)
+
+
+## What stops a straight line. through: bodies that take damage do not.
+func _ray(from: Vector3, to: Vector3, through: bool) -> Dictionary:
+	var ignored := _ignored()
+	for i in 20:
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, wall_mask, ignored))
+		if not hit or not (through and hit.collider.has_method("take_damage")):
+			return hit
+		ignored.append(hit.rid)
+	return {}
+
+
+## The point on the floor below, raised by lift. Without a floor, the same point.
+func _on_floor(point: Vector3, depth: float) -> Vector3:
+	var floor_hit := _ray(point + Vector3.UP * 0.3, point + Vector3.DOWN * depth, true)
+	return floor_hit.position + Vector3.UP * lift * character_height if floor_hit else point
 
 
 func _ignored() -> Array[RID]:

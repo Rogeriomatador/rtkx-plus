@@ -205,7 +205,7 @@ def patches(pal, names, alphas, count, seed):
 
 
 def ribbon(pal, turns=2., pitch=.87, width=.26, cone=0., steps=110, seed=2, bright=False):
-    """Band wound round the y axis with radius 1, translucent with pale borders. Centred on y = 0, turns * pitch high, starting at +x. cone: how much narrower the top is."""
+    """Band wound round the y axis with radius 1, translucent with pale borders. Centred on y = 0, turns * pitch high, starting at +x. cone: how much narrower the top is; below 0 the top is wider, -3 for a tornado."""
     u = np.linspace(0, 1, steps)
     a = u * turns * TAU
     r = 1 - cone * u

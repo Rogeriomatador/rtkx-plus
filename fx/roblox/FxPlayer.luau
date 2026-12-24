@@ -146,7 +146,7 @@ function FxPlayer.pose(effect: Effect, hit: Vector3, a: Actor, t: number, eye: V
 	local drag = a.drag or 0
 	local far = if drag > 0 then (1 - math.exp(-drag * moved)) / drag else moved
 	local place: Vector3 = if a.slide then sample(a.slide, t) else a.pos
-	local p = anchor(effect, hit, a, t) + place + a.vel * far - Vector3.new(0, 0.5 * a.gravity * moved * moved, 0)
+	local p = anchor(effect, hit, a, math.min(t, a.at[1] + moved)) + place + a.vel * far - Vector3.new(0, 0.5 * a.gravity * moved * moved, 0)
 	local to = eye - p
 	local frame = facing(a.face, to)
 	local scale: Vector3 = sample(a.scale, t)
@@ -326,7 +326,9 @@ function FxPlayer.play(effect: Effect, options: Options): () -> ()
 	local unit = options.height or 5
 	local flat = (options.to - options.from) * Vector3.new(1, 0, 1)
 	local x = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.xAxis
-	local root = CFrame.fromMatrix(options.from, x, Vector3.yAxis, x:Cross(Vector3.yAxis))
+	-- An effect made in one place stands at the target.
+	local origin = if (effect.path.hit - effect.path.cast).Magnitude < 1e-3 then options.to else options.from
+	local root = CFrame.fromMatrix(origin, x, Vector3.yAxis, x:Cross(Vector3.yAxis))
 	local run: Running = {
 		effect = effect, root = root, unit = unit, hit = root:PointToObjectSpace(options.to) / unit,
 		start = options.startedAt or Workspace:GetServerTimeNow(), cue = 1, live = {}, options = options, stopped = false, done = false,

@@ -28,7 +28,7 @@ func _run() -> void:
 		var look := Vector3(shot.look[0], shot.look[1], shot.look[2])
 		var away := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 		camera.position = look + away * shot.height / 2.0 / tan(deg_to_rad(12.0))
-		camera.look_at(look)
+		camera.basis = load(folder.path_join("fx_player.gd"))._face("camera", away)  # look_at fails straight from above.
 		camera.current = true
 		if shot.floor:
 			view.add_child(_floor(Color(fx.palette.floor), look.x))

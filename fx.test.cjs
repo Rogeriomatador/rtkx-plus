@@ -56,6 +56,8 @@ test('mistakes in a recipe name the place',()=>{
   for(const hit of [[-1,0,0],[1,0,1]])bad(small({},{path:{cast:[0,0,0],hit}}),/path\.hit.*yaw/)
   bad(small({scatter:{count:1,size:-1}}),/scatter\.size/);bad(small({scatter:null}),/actors\[0\] ball\.scatter/)
   bad(small({tint:['#ffffff']}),/unknown color/);bad(small({},{palette:{white:['#ffffff']}}),/palette\.white/);bad(small({},{name:['Tiny']}),/name/)
+  bad(small({typo:1},{palette:{white:'red'},path:{hit:[-1,0,0]}}),/palette\.white[\s\S]*path\.hit[\s\S]*typo/)
+  assert.equal(fx.compile(shot({time:.8}),{empty:true}).shots.length,1)
   bad(shot({size:512}),/width, height/);bad(small({gravity:-1}),/gravity/)
 })
 test('position and rotation take keys, scatter keeps them, and unused pieces are only reported',t=>{
@@ -84,6 +86,8 @@ test('a thrown piece lands from the height of its real anchor',()=>{
   assert.ok(Math.abs(there-Math.sqrt(2*.27/5))<.001,String(there))
   assert.equal(land({anchor:'ball'}),there,'the ball is already at the target');assert.equal(land({anchor:'path',along:1}),there)
   assert.ok(land({anchor:'ball'},{time:[.8,1]})>there)
+  const slow=land({anchor:'hit',vel:[0,4,0],gravity:4,drag:8})
+  assert.ok(Math.abs(.27+4*(1-Math.exp(-8*slow))/8-2*slow*slow)<.001,String(slow))
 })
 test('every shape names the colors it uses',()=>{
   for(const line of fx.command(['shapes']).trim().split('\n'))assert.match(line,/Colors: \w+/)
@@ -93,6 +97,10 @@ test('damage comes at the cue that means a hit',()=>{
   assert.equal(at([{at:.1,name:'WhiteFlash'},{at:.8,name:'Impact',shake:1}]),.8)
   assert.equal(at([{at:0,name:'Charge'},{at:1.5,name:'Explosao'}]),1.5)
   assert.equal(at([{at:.2,name:'Start'},{at:.4,name:'End'}]),1)
+  assert.equal(at([{at:.3,name:'ImpactWarning'},{at:.7,name:'Impact'}]),.7)
+  assert.equal(at([{at:.2,name:'Golpe'},{at:.8,name:'Dano'}]),.8)
+  assert.equal(at([{at:.1,name:'BurstCharge'},{at:.9,name:'Explosoes'}]),.9)
+  assert.equal(at([{at:.5,name:'HITFlash'},{at:1.5,name:'End'}]),.5)
   assert.equal(at([{at:.2,name:'Start'},{at:.4,name:'Quake',shake:.5}]),.4)
 })
 test('keys are sampled with their ease',()=>{

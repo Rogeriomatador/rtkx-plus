@@ -46,7 +46,7 @@ Para comparar com a imagem, acrescente a um `shot` da receita a caixa do painel,
 - `pos`, `rot`, `scale`, `alpha`, `tint`, `wipe` e `erase` aceitam tempos, como `[[0, [0,0,0]], [0.3, [1,0,0], "out"]]`. `vel` com `drag` sai rápido e freia. `stretch: true` faz um feixe alcançar o alvo real.
 - `check` mostra os erros de uma vez, até 12.
 - **Onde o efeito aparece:** em `path`, `cast` é a mão e `hit` é o alvo. Com os dois iguais a `[0, 0, 0]`, o efeito inteiro fica no alvo, como um raio que cai do céu.
-- **Quando causa dano:** no aviso (`cues`) chamado `Impact`, `Hit`, `Strike` ou `Damage`. Sem ele, em `Burst` ou `Explosion`, depois no tremor mais forte e, por fim, no meio. O `build` mostra o tempo escolhido.
+- **Quando causa dano:** no aviso (`cues`) chamado `Damage`. Sem ele, em `Impact`, depois `Hit` ou `Strike`, `Burst` ou `Explosion`, no tremor mais forte e, por fim, no meio. O `build` mostra o tempo escolhido.
 - `build` grava os modelos, os scripts e um `NOME-LEIAME.md` com os passos. A cor e a transparência ficam nos vértices, sem texturas.
 - Os arquivos `Ability` já trazem tempo de espera, alcance e dano na hora do impacto. Uma parede no caminho recebe o golpe, e quem está atrás dela não sofre dano. Mude os valores no topo. Gerar de novo não os substitui e avisa se o tempo do dano ficou diferente.
 - **Godot:** efeito e habilidade testados na 4.7.2, no Windows. **Roblox:** só a sintaxe foi conferida, ainda **não testado no Studio**. Teste longe do seu jogo principal.

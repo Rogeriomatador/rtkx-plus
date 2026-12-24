@@ -103,7 +103,49 @@ func _run() -> void:
 	await _wait(0.4)
 	got["scenery does not hide the enemy"] = enemy.taken == 25.0
 
-	# 5 Pause, bad input and leaving the tree.
+	# 5 Higher ground, a wall ahead with the target behind, a ceiling, and clicks on a thin wall.
+	_body(Vector3(11, 1, 400), Vector3(6, 2, 20))
+	var high := _body(Vector3(10, 2, 400), man, true)
+	_body(Vector3(1.2, 2, 500), Vector3(0.2, 4, 10))
+	var behind := _body(Vector3(-8, 0, 500), man, true)
+	var turned := _body(Vector3(0.7, 0, 500), Vector3(0.2, 1.8, 0.2))
+	_body(Vector3(10, 3.1, 600), Vector3(8, 0.2, 8))
+	var below := _body(Vector3(10, 0, 600), man, true)
+	var above := _body(Vector3(10, 3.2, 600), man, true)
+	_body(Vector3(8, 2, 700), Vector3(0.2, 4, 40))
+	var hidden := _body(Vector3(9.3, 0, 700), man, true)
+	await physics_frame
+	await physics_frame
+	for node in [place, shot]:
+		var kind: String = "place" if node == place else "shot"
+		node.global_position = Vector3(0, 1.2, 400)
+		node.cast(Vector3(9.7, 3.2, 400))
+		await _wait(0.4)
+		got[kind + " reaches an enemy on higher ground"] = high.taken == 25.0
+		high.taken = 0.0
+		node.caster = turned
+		node.global_position = Vector3(1.4, 1.2, 500)
+		node.cast(Vector3(-8, 0, 500))
+		await _wait(0.4)
+		got[kind + " reaches behind when a wall is ahead"] = behind.taken == 25.0
+		behind.taken = 0.0
+		node.caster = null
+		node.global_position = Vector3(0, 1.2, 600)
+		node.cast(Vector3(10, 3.0, 600))
+		await _wait(0.4)
+		got[kind + " does not pass through the ceiling"] = above.taken == 0.0
+		node.cast(Vector3(9.7, 1.6, 600))
+		await _wait(0.4)
+		got[kind + " hits below a ceiling"] = below.taken >= 25.0 and above.taken == 0.0
+		below.taken = 0.0
+		for i in 40:
+			node.global_position = Vector3(0, 1.2, 700)
+			node.cast(Vector3(7.9, 0.3 + 0.05 * i, 698.7 + 0.067 * i))
+			node._strike(node._target)
+		await _wait(0.4)
+	got["clicks on a thin wall never pass"] = hidden.taken == 0.0
+
+	# 6 Pause, bad input and leaving the tree.
 	place.cooldown = 0.5
 	place.cast(Vector3(5, 0, 300))
 	paused = true

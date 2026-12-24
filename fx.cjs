@@ -27,32 +27,37 @@ function options(shape){
   return signatures[shape]
 }
 
-function compile(r){
+function compile(r,{empty=false}={}){
   const fail=(where,why)=>{throw Error('Recipe '+where+': '+why)}
   const known=(o,keys,where)=>{for(const k of Object.keys(o))if(!keys.includes(k))fail(where,'unknown field "'+k+'". Use '+keys.join(', '))}
   if(!plain(r))fail('file','expected a JSON object')
   known(r,['name','note','duration','path','palette','pieces','actors','cues','shots','cuts'],'top level')
   for(const k of ['actors','cues','shots'])if(r[k]!==undefined&&!Array.isArray(r[k]))fail(k,'expected a list')
   const colors=(o,where)=>{if(o===undefined)return;if(!plain(o))fail(where,'expected colors by name');known(o,Object.keys(PALETTE),where)}
-  colors(r.palette,'palette')
+  // Every mistake is told at once, so a long recipe does not need one run for each.
+  const wrong=[],each=fn=>{try{fn()}catch(e){wrong.push(e.message)}}
+  each(()=>colors(r.palette,'palette'))
   if(typeof r.name!=='string'||!/^[A-Z][A-Za-z0-9]{0,39}$/.test(r.name))fail('name','use letters and digits, starting with a capital, such as AzureOrb')
   if(r.name.toLowerCase()==='fxplayer')fail('name','FxPlayer is the name of the player script')
   if(!num(r.duration)||r.duration<=0||r.duration>30)fail('duration','seconds from 0 to 30')
   const vec=(v,where,d)=>v===undefined?d:Array.isArray(v)&&v.length===3&&v.every(num)?v:fail(where,Array.isArray(v)&&Array.isArray(v[0])&&/^actors/.test(where)?'this field does not take keys. Keys go in pos, rot, scale, alpha, tint, wipe and erase':'expected [x, y, z]')
   const palette={...PALETTE,...r.palette}
   const code=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)
-  for(const [k,v] of Object.entries(palette))if(!code(v))fail('palette.'+k,'expected "#rrggbb"')
+  for(const [k,v] of Object.entries(palette))if(!code(v))each(()=>{palette[k]=PALETTE[k]??'#ffffff';fail('palette.'+k,'expected "#rrggbb"')})
   const color=(v,where)=>(typeof v==='string'&&Object.hasOwn(palette,v)?palette[v]:null)??(code(v)?v:fail(where,'unknown color '+JSON.stringify(v)))
-  const travel=r.path??{}
-  known(travel,['cast','hit','time','arc'],'path')
-  const route={cast:vec(travel.cast,'path.cast',[0,.6,0]),hit:vec(travel.hit,'path.hit',[3,0,0]),time:travel.time??[0,0],arc:travel.arc??0}
-  if(!Array.isArray(route.time)||route.time.length!==2||!route.time.every(num)||route.time[1]<route.time[0])fail('path.time','expected [start, end] in seconds')
-  if(!num(route.arc))fail('path.arc','expected a number')
-  // The game turns the effect so that x points to the target. A recipe that shoots elsewhere would look right only here.
-  if(route.hit[0]<route.cast[0]||route.hit[2]!==route.cast[2])fail('path.hit','the shot goes along +x: hit x not below cast x, and the same z. To see it from another side, use the yaw of the shot')
+  const route={cast:[0,.6,0],hit:[3,0,0],time:[0,0],arc:0}
+  each(()=>{
+    const travel=r.path??{}
+    if(!plain(travel))fail('path','expected an object')
+    known(travel,['cast','hit','time','arc'],'path')
+    const cast=vec(travel.cast,'path.cast',route.cast),hit=vec(travel.hit,'path.hit',route.hit),time=travel.time??route.time,arc=travel.arc??0
+    if(!Array.isArray(time)||time.length!==2||!time.every(num)||time[1]<time[0])fail('path.time','expected [start, end] in seconds')
+    if(!num(arc))fail('path.arc','expected a number')
+    // The game turns the effect so that x points to the target. A recipe that shoots elsewhere would look right only here.
+    if(hit[0]<cast[0]||hit[2]!==cast[2])fail('path.hit','the shot goes along +x: hit x not below cast x, and the same z. To see it from another side, use the yaw of the shot')
+    Object.assign(route,{cast,hit,time,arc})
+  })
 
-  // Every mistake is told at once, so a long recipe does not need one run for each.
-  const wrong=[],each=fn=>{try{fn()}catch(e){wrong.push(e.message)}}
   const pieces={}
   if(!plain(r.pieces)||!Object.keys(r.pieces).length)fail('pieces','add at least one piece')
   for(const [name,p] of Object.entries(r.pieces))each(()=>{
@@ -180,7 +185,7 @@ function compile(r){
     const size=s.size??(s.ref?[s.ref[2]-s.ref[0],s.ref[3]-s.ref[1]]:[640,480])
     if(!Array.isArray(size)||size.length!==2)fail(w+'.size','expected [width, height]')
     if(!size.every(x=>Number.isInteger(x)&&x>=32&&x<=2048))fail(w+(s.size?'.size':'.ref'),'the picture is '+size.join(' by ')+'. Each side must be a whole number from 32 to 2048 pixels')
-    if(!broken&&!actors.some(a=>a.at[0]<=s.time&&a.at[1]>s.time&&(!s.only||s.only.includes(base(a.piece)))))fail(w,'nothing is visible at '+s.time+'s')
+    if(!broken&&!empty&&!actors.some(a=>a.at[0]<=s.time&&a.at[1]>s.time&&(!s.only||s.only.includes(base(a.piece)))))fail(w,'nothing is visible at '+s.time+'s')
     shots.push({name:s.name,time:s.time,look:vec(s.look,w+'.look',[0,.5,0]),height:s.height,pitch:s.pitch??5,yaw:s.yaw??0,size,floor:s.floor??false,...(s.ref&&{ref:s.ref}),...(s.ignore&&{ignore:s.ignore}),...(s.only&&{only:s.only})})
   }))
   each(()=>{if(new Set(shots.map(s=>s.name)).size!==shots.length)fail('shots','names repeat')})
@@ -198,7 +203,7 @@ function compile(r){
   }
   for(const a of actors)if(a.gravity){
     const v=a.vel[1],g=a.gravity,far=t=>a.drag?(1-Math.exp(-a.drag*t))/a.drag:t
-    const up=t=>t<v/g||anchorY(a,a.at[0]+t)+a.pos[1]-.03+v*far(t)-g*t*t/2>0
+    const y=t=>anchorY(a,a.at[0]+t)+a.pos[1]-.03+v*far(t)-g*t*t/2,up=t=>y(t)>0||y(t+1e-4)>y(t)
     let low=0,high=0
     while(high<60&&up(high)){low=high;high+=1/120}
     if(high)for(let i=0;i<30;i++){const t=(low+high)/2;if(up(t))low=t;else high=t}
@@ -288,8 +293,8 @@ Recipe: unit = height of the character, x = direction of the shot, y = up, z = t
   top:   name, note, duration (up to 30), palette, path, pieces, actors, cues, shots, cuts (2 to 12 parts of a wiped piece in Roblox)
   path:  cast and hit [x, y, z], time [start, end] of the ball, arc. In the game cast is the hand and hit is the target.
          An effect in one place: cast and hit both [0, 0, 0]. The whole effect then stands at the target
-  cues:  [{"at": 0.5, "name": "Impact", "shake": 1}] for sounds and camera. The damage of the ability comes at the cue named Impact, Hit,
-         Strike or Damage, else Burst or Explosion, else the strongest shake, else the middle
+  cues:  [{"at": 0.5, "name": "Impact", "shake": 1}] for sounds and camera. The damage of the ability comes at the cue named Damage,
+         else Impact, else Hit or Strike, else Burst or Explosion, else at the strongest shake, else in the middle
   piece: shape, its options (rtkx fx shapes), palette (colors for this piece only). One color for every tone makes a flat silhouette:
          several such pieces, one tone behind the other, melt into one drawing
   actor: piece, at [start, end], and where: anchor cast (the default)|ball|hit|path+along 0 to 1|ground, plus pos from that anchor
@@ -364,11 +369,14 @@ function plan(words){
     hits.map(({name,e})=>'\n'+name+(e.example?'\n  start from: rtkx fx new NAME FILE.json '+e.example:'')+'\n  pieces: '+e.pieces+'\n  phases: '+e.phases+'\n  avoid: '+e.avoid+'\n  palette: '+JSON.stringify(e.palette)+'\n').join('')
 }
 
-// The moment of the hit: a cue named like one, else like a burst, else the strongest shake, else the middle.
-const HITS=[/^(hit|impact|impacto|strike|damage|dano|golpe|acerto)$/,/^(burst|explosion|explosao|explode|blast|boom)$/]
+// The moment of the hit: a cue with one of these names, best first, then one that contains the word and is not
+// a warning, then the strongest shake, then the middle.
+const HITS=[/^(damage|danos?)$/,/^(impacts?|impactos?)$/,/^(hits?|strikes?|golpes?|acertos?)$/,/^(bursts?|explosions?|explosao|explosoes|explode|blast|boom)$/]
+const BEFORE=/^(pre|before|warning|warn|charge|charging|start|begin|aviso|antes|inicio|carga|preparo)$/
 function hitTime(fx){
-  const words=c=>c.name.replace(/([a-z])([A-Z])/g,'$1_$2').toLowerCase().split(/[_\d]+/),named=re=>fx.cues.find(c=>words(c).some(x=>re.test(x)))
-  const cue=named(HITS[0])??named(HITS[1])??[...fx.cues].filter(c=>c.shake>0).sort((a,b)=>b.shake-a.shake)[0]
+  const words=c=>c.name.replace(/([a-z])([A-Z])/g,'$1_$2').replace(/([A-Z])([A-Z][a-z])/g,'$1_$2').toLowerCase().split(/[_\d]+/).filter(Boolean)
+  const named=ok=>{for(const re of HITS){const c=fx.cues.find(c=>ok(words(c),re));if(c)return c}}
+  const cue=named((w,re)=>w.length===1&&re.test(w[0]))??named((w,re)=>w.some(x=>re.test(x))&&!w.some(x=>BEFORE.test(x)))??[...fx.cues].filter(c=>c.shake>0).sort((a,b)=>b.shake-a.shake)[0]
   return {at:cue?.at??round(fx.duration/2),name:cue?.name}
 }
 const inPlace=fx=>Math.hypot(...fx.path.hit.map((x,i)=>x-fx.path.cast[i]))<.001
@@ -430,7 +438,7 @@ function command(args){
     recipe.shots=Array.from({length:n},(_,i)=>({name:'f'+String(i).padStart(2,'0'),time:round(from+(to-from)*(i+.5)/n),look:[round((cast[0]+hit[0])/2),round(height*.32),0],height,pitch:8,size:[480,270],floor:true}))
   }
   if(flags.span!==undefined&&(flags.frames===undefined||!/^[\d.]+,[\d.]+$/.test(flags.span)))throw Error('--span start,end goes with --frames')
-  const fx=compile(recipe),unused=fx.unused
+  const fx=compile(recipe,{empty:flags.frames!==undefined}),unused=fx.unused
   delete fx.unused
   let most=0,when=0
   for(const a of fx.actors){const n=fx.actors.filter(b=>b.at[0]<=a.at[0]&&b.at[1]>a.at[0]).length;if(n>most)[most,when]=[n,Number(a.at[0].toFixed(2))]}

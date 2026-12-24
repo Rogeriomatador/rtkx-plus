@@ -32,11 +32,21 @@ local function aim(): Vector3?
 	local ray = camera:ViewportPointToRay(at.X, at.Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character }
-	params.RespectCanCollide = true -- Not on invisible zones.
 	params.IgnoreWater = true
-	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 500, params)
-	return if hit then hit.Position else ray.Origin + ray.Direction * 100
+	local ignored: { Instance } = { character }
+	for _ = 1, 50 do
+		params.FilterDescendantsInstances = ignored
+		local hit = Workspace:Raycast(ray.Origin, ray.Direction * 500, params)
+		if not hit then
+			break
+		end
+		local model = hit.Instance:FindFirstAncestorOfClass("Model")
+		if hit.Instance.CanCollide or model and model:FindFirstChildOfClass("Humanoid") then
+			return hit.Position
+		end
+		table.insert(ignored, hit.Instance) -- An invisible zone or decoration.
+	end
+	return ray.Origin + ray.Direction * 100
 end
 
 local function shake(power: number)

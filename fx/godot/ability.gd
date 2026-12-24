@@ -40,20 +40,19 @@ func cast(target: Vector3) -> bool:
 	var from := global_position
 	var far := from.distance_to(target) > reach
 	_target = from + (target - from).limit_length(reach)
-	_target = _on_floor(_target, reach if far or in_place else 0.3)
-	# A wall in the way takes the hit. The first ray finds a wall between the body and the hand.
-	var wall := {}
+	if not (far or in_place):
+		_target = _on_floor(_target, 0.3)
+	# The hand may be past a thin wall. Then the line starts at the body.
 	if caster:
 		var body := Vector3(caster.global_position.x, from.y, caster.global_position.z)
-		wall = _ray(body, from, true)
-		if wall:
+		if _ray(body, from, true):
 			from = body
-	if not wall:
-		wall = _ray(from, _target, in_place)
+	# A wall in the way takes the hit. The line goes a little further, to find the surface that was aimed at.
+	var wall := _ray(from, _target + from.direction_to(_target) * 0.1, in_place)
 	if wall:
 		_target = wall.position + wall.normal * 0.06
-		if in_place:
-			_target = _on_floor(_target, reach)
+	if in_place or far and not wall:
+		_target = _on_floor(_target, reach)
 	_fx.play(from, _target, character_height)
 	get_tree().create_timer(hit_time, false, true).timeout.connect(_strike.bind(_target))
 	return true
@@ -69,7 +68,7 @@ func _strike(at: Vector3) -> void:
 	query.transform = Transform3D(Basis.IDENTITY, at)
 	query.collision_mask = hit_mask
 	query.exclude = _ignored()
-	var eye := at + Vector3.UP * character_height * 0.3
+	var eye := _raised(at, character_height * 0.3)
 	var seen := {}
 	for result in get_world_3d().direct_space_state.intersect_shape(query, 256):
 		var body := result.collider as Node3D
@@ -93,10 +92,16 @@ func _ray(from: Vector3, to: Vector3, through: bool) -> Dictionary:
 	return {}
 
 
+## The point higher by up to height, below any ceiling.
+func _raised(point: Vector3, height: float) -> Vector3:
+	var ceiling := _ray(point, point + Vector3.UP * (height + 0.03), true)
+	return point + Vector3.UP * (maxf(ceiling.position.y - point.y - 0.03, 0.0) if ceiling else height)
+
+
 ## The point on the floor below, raised by lift. Without a floor, the same point.
 func _on_floor(point: Vector3, depth: float) -> Vector3:
-	var floor_hit := _ray(point + Vector3.UP * 0.3, point + Vector3.DOWN * depth, true)
-	return floor_hit.position + Vector3.UP * lift * character_height if floor_hit else point
+	var floor_hit := _ray(_raised(point, 0.3), point + Vector3.DOWN * depth, true)
+	return _raised(floor_hit.position + Vector3.UP * 0.015, lift * character_height) if floor_hit else point
 
 
 func _ignored() -> Array[RID]:

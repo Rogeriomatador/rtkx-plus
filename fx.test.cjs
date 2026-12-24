@@ -251,6 +251,14 @@ if(process.env.RTKX_BLENDER){
   })
 }
 if(process.env.RTKX_BLENDER&&process.env.RTKX_GODOT){
+  test('Blender records the film and follows the character',t=>{
+    const dir=temp(t),file=path.join(dir,'a.json'),out=path.join(dir,'out')
+    fx.command(['new','Mine',file,'thunder-throw'])
+    assert.match(fx.command(['shots',file,'--out',out,'--video','--span','0.7,0.9']),/film\.mp4/)
+    assert.equal(fs.readFileSync(path.join(out,'film.mp4')).subarray(4,8).toString(),'ftyp')
+    assert.match(fx.command(['shots',file,'--out',out,'--close','--frames','4']),/film\.png/)
+    assert.deepEqual(fs.readdirSync(out).sort(),['film.mp4','film.png'])
+  })
   test('Godot plays the generated effect and takes the shot',t=>{
     const dir=temp(t),file=path.join(dir,'tiny.json')
     fs.writeFileSync(file,JSON.stringify(small({},{shots:[{name:'one',time:.5,look:[0,0,0],height:3,size:[128,128]}]})))

@@ -254,6 +254,7 @@ if __name__ == '__main__':
         save(os.path.join(args[2], 'sheet.png'), np.concatenate([np.concatenate(tiles[i:i + n], 1) for i in range(0, len(tiles), n)]))
         answer = {}
     elif args[0] == 'video':
+        import bpy
         with open(os.path.join(args[1], 'fx.json'), encoding='utf-8') as f:
             shots = json.load(f)['shots']
         s = bpy.context.scene

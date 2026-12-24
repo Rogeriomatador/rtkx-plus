@@ -46,6 +46,7 @@ function disabled(home,env=process.env){
 async function list(get=fetch,timeout=5000){
   const res=await get('https://api.github.com/repos/'+repo+'/releases?per_page=30',{
     headers:{accept:'application/vnd.github+json','user-agent':name},signal:AbortSignal.timeout(timeout)})
+  if(res.status===403||res.status===429)throw Error('O GitHub limitou as consultas deste computador (60 por hora). Tente mais tarde')
   if(!res.ok)throw Error('GitHub respondeu '+res.status)
   return res.json()
 }

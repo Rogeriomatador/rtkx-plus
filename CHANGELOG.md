@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0-beta.9 · Correção do vídeo das habilidades
+
+- `rtkx fx shots --video` falhava na beta.8 com `bpy is not defined`. Agora grava o `film.mp4`, e um teste cobre o comando.
+- `rtkx update` explica quando o GitHub limita as consultas, em vez de mostrar só `403`.
+
 ## 0.7.0-beta.8 · Habilidades, definição em uma chamada e modo leve
 
 ### Novo

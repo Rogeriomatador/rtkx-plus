@@ -200,8 +200,10 @@ function compile(r,{empty=false}={}){
     let w='shots['+i+']'
     if(!plain(s))fail(w,'expected an object')
     if(typeof s.name==='string')w+=' '+s.name
-    known(s,['name','time','look','height','pitch','yaw','size','floor','ref','ignore','only'],w)
+    known(s,['name','time','look','height','pitch','yaw','size','floor','ref','ignore','only','camera'],w)
     if(typeof s.name!=='string'||!/^[a-z][a-z0-9-]{0,30}$/.test(s.name))fail(w+'.name','start with a small letter, then small letters, digits and -')
+    if(s.camera!==undefined&&typeof s.camera!=='boolean')fail(w+'.camera','true: seen through the camera of the scene, with the effects of the screen')
+    if(s.camera&&!num(s.height))s={height:2.6,...s}
     if(!num(s.time)||!num(s.height)||s.height<=0)fail(w,'time and height are required')
     if(s.time<0||s.time>=r.duration)fail(w+'.time',s.time+' is outside the effect (0 to '+r.duration+')')
     if(s.floor!==undefined&&typeof s.floor!=='boolean')fail(w+'.floor','expected true or false. The color is palette.floor')
@@ -213,7 +215,7 @@ function compile(r,{empty=false}={}){
     if(!Array.isArray(size)||size.length!==2)fail(w+'.size','expected [width, height]')
     if(!size.every(x=>Number.isInteger(x)&&x>=32&&x<=2048))fail(w+(s.size?'.size':'.ref'),'the picture is '+size.join(' by ')+'. Each side must be a whole number from 32 to 2048 pixels')
     if(!broken&&!empty&&!body&&!actors.some(a=>a.at[0]<=s.time&&a.at[1]>s.time&&(!s.only||s.only.includes(base(a.piece)))))fail(w,'nothing is visible at '+s.time+'s')
-    shots.push({name:s.name,time:s.time,look:vec(s.look,w+'.look',[0,.5,0]),height:s.height,pitch:s.pitch??5,yaw:s.yaw??0,size,floor:s.floor??false,...(s.ref&&{ref:s.ref}),...(s.ignore&&{ignore:s.ignore}),...(s.only&&{only:s.only})})
+    shots.push({name:s.name,time:s.time,look:vec(s.look,w+'.look',[0,.5,0]),height:s.height,pitch:s.pitch??5,yaw:s.yaw??0,size,floor:s.floor??!!s.camera,...(s.camera&&{camera:true}),...(s.ref&&{ref:s.ref}),...(s.ignore&&{ignore:s.ignore}),...(s.only&&{only:s.only})})
   }))
   each(()=>{if(new Set(shots.map(s=>s.name)).size!==shots.length)fail('shots','names repeat')})
   const scene={fail,known,num,keys,vec,color:(v,w)=>hex(color(v,w)),anchors,body,route,duration:r.duration,cues,ANCHORS}
@@ -253,7 +255,24 @@ function compile(r,{empty=false}={}){
     made.body={...body.data,...(grip.size&&{turns:Object.fromEntries([...grip].map(k=>[k,body.turns(k)]))}),points:Object.fromEntries(Object.entries(body.data.points).filter(([k])=>held.has(k)))}
   }
   if(body)Object.defineProperty(made,'live',{value:body})
+  Object.defineProperty(made,'place',{value:(name,t)=>placeOf(made,name,t,body)})
   return made
+}
+
+// Where an anchor is, in the space of the effect.
+function placeOf({path:{cast,hit,time:[t0,t1],arc}},name,t,body){
+  if(name==='cast')return cast
+  if(name==='hit')return hit
+  if(name==='feet')return [0,0,0]
+  if(body&&bodies.POINTS.includes(name))return body.at(t).points[name]
+  const k=t<=t0?0:t>=t1?1:(t-t0)/(t1-t0),p=cast.map((x,i)=>x+(hit[i]-x)*k)
+  return [p[0],name==='ground'?hit[1]:p[1]+arc*4*k*(1-k),p[2]]
+}
+
+// Windows can hold a folder for a moment after a program ends. That must not hide the result or the real error.
+function clean(dir){
+  try{fs.rmSync(dir,{recursive:true,force:true,maxRetries:10,retryDelay:200})}
+  catch(e){process.stderr.write('Could not remove the temporary folder '+dir+' ('+e.code+'). Delete it by hand\n')}
 }
 
 // The timeline in one place. player.luau, player.gd and fx_build.py follow the same steps; the tests compare them.
@@ -412,7 +431,7 @@ function gallery(flags,name){
     blender(exe,'fx_build.py',[path.join(work,'fx.json'),work,'shots'])
     blender(exe,'fx_look.py',['sheet',work,work,'6'])
     fs.copyFileSync(path.join(work,'sheet.png'),path.join(out,'shapes.png'))
-  }finally{fs.rmSync(work,{recursive:true,force:true,maxRetries:5,retryDelay:200})}
+  }finally{clean(work)}
   return 'shapes.png, six in a row, each with its name'+(name?' and the option that changed':'')+'\n'
 }
 
@@ -472,8 +491,8 @@ function command(args){
   if([undefined,'help','--help','-h'].includes(action)||rest.includes('--help'))return usage+'\n'
   for(let i=0;i<rest.length;i++){
     if(!rest[i].startsWith('--')){files.push(rest[i]);continue}
-    const key=rest[i].slice(2),value=['video','close'].includes(key)?'yes':rest[++i]
-    if(!['out','box','engine','blender','godot','ref','frames','span','video','close'].includes(key)||value===undefined||value.startsWith('--'))throw Error('Unknown or incomplete option '+rest[i-1]+'\n'+usage)
+    const key=rest[i].slice(2),value=['video','close','still'].includes(key)?'yes':rest[++i]
+    if(!['out','box','engine','blender','godot','ref','frames','span','video','close','still'].includes(key)||value===undefined||value.startsWith('--'))throw Error('Unknown or incomplete option '+rest[i-1]+'\n'+usage)
     if(key==='box'){if(!/^\d+(,\d+){3}$/.test(value))throw Error('--box needs x0,y0,x1,y1 in pixels');flags.box.push(value)}
     else if(flags[key]!==undefined)throw Error('Repeated --'+key)
     else flags[key]=value
@@ -512,7 +531,7 @@ function command(args){
   }
   if(flags.frames!==undefined){
     const n=Number(flags.frames)
-    if(action!=='shots'||!Number.isInteger(n)||n<4||n>(flags.video?400:36))throw Error('--frames goes with rtkx fx shots, 4 to 36')
+    if(!['shots','godot'].includes(action)||!Number.isInteger(n)||n<4||n>(flags.video?400:36))throw Error('--frames goes with rtkx fx shots, 4 to 36')
     if(flags.ref!==undefined)throw Error('--frames shows movement: use it without --ref')
     // One still camera. Blender fits it to everything that shows during the effect.
     const {duration,path:{cast,hit}}=compile({...recipe,shots:[]}),height=round(Math.max(2.6,(Math.abs(hit[0]-cast[0])+2.8)*9/16))
@@ -524,9 +543,10 @@ function command(args){
   if(flags.span!==undefined&&(flags.frames===undefined||!/^[\d.]+,[\d.]+$/.test(flags.span)))throw Error('--span start,end goes with --frames')
   const fx=compile(recipe,{empty:flags.frames!==undefined}),unused=fx.unused
   delete fx.unused
+  const notes=models.advise(fx,fx.place,sample,fx.live),film=flags.frames!==undefined&&!flags.close&&!flags.still&&!!(fx.camera||fx.screen)
   let most=0,when=0
   for(const a of fx.actors){const n=fx.actors.filter(b=>b.at[0]<=a.at[0]&&b.at[1]>a.at[0]).length;if(n>most)[most,when]=[n,Number(a.at[0].toFixed(2))]}
-  const about=fx.name+': '+Object.keys(fx.pieces).length+' pieces, '+fx.actors.length+' actors, at most '+most+' at once (at '+when+'s), '+fx.duration+'s'+(unused?'. Not used by any actor: '+unused.join(', '):'')+same(recipe)+(fx.live?.warn.length?'\nBody:\n'+fx.live.warn.map(x=>'  '+x).join('\n'):'')
+  const about=fx.name+': '+Object.keys(fx.pieces).length+' pieces, '+fx.actors.length+' actors, at most '+most+' at once (at '+when+'s), '+fx.duration+'s'+(unused?'. Not used by any actor: '+unused.join(', '):'')+same(recipe)+(fx.live?.warn.length?'\nBody:\n'+fx.live.warn.map(x=>'  '+x).join('\n'):'')+(notes.length?'\nScene:\n'+notes.map(x=>'  '+x).join('\n'):'')
   if(action==='check')return about+'\n'
   if(flags.engine!==undefined&&!['roblox','godot','all'].includes(flags.engine))throw Error('--engine is roblox, godot or all')
   if(flags.ref!==undefined&&!fs.statSync(flags.ref,{throwIfNoEntry:false})?.isFile())throw Error('Image not found: '+flags.ref)
@@ -537,8 +557,8 @@ function command(args){
   // Fresh work folder, removed at the end, so a failed run never leaves old files that look new.
   const work=fs.mkdtempSync(path.join(out,'.fx-'))
   try{
-    if(flags.frames)for(const s of fx.shots){const cue=fx.cues.findLast(c=>c.at<=s.time);s.fit=flags.close?'body':'all';if(!flags.video)s.label=s.time.toFixed(2)+'s'+(cue?' '+cue.name:'')}
-    const view={...fx,shots:fx.shots.map(s=>({...s,...(fx.live&&{doll:bodies.doll(fx.live.at(s.time))})})).map(s=>{const k=flags.frames?1:Math.min(3,Math.max(1,Math.round(600/s.size[1])),2048/Math.max(...s.size));return {...s,size:s.size.map(x=>Math.round(x*k))}})}
+    if(flags.frames)for(const s of fx.shots){const cue=fx.cues.findLast(c=>c.at<=s.time);if(!film)s.fit=flags.close?'body':'all';if(!flags.video)s.label=s.time.toFixed(2)+'s'+(cue?' '+cue.name:'')}
+    const view={...fx,shots:fx.shots.map(s=>({...s,...(fx.live&&{doll:bodies.doll(fx.live.at(s.time))}),...((film||s.camera)&&{lens:models.lens(fx,s.time,fx.place,sample)}),...((film||s.camera)&&fx.screen&&{screen:true,spots:Object.fromEntries(fx.screen.filter(e=>e.kind==='lines').map(e=>[e.on,fx.place(e.on,s.time)]))})})).map(s=>{const k=flags.frames?1:Math.min(3,Math.max(1,Math.round(600/s.size[1])),2048/Math.max(...s.size));return {...s,size:s.size.map(x=>Math.round(x*k))}})}
     fs.writeFileSync(path.join(work,'fx.json'),JSON.stringify(view))
     const engines=action==='build'?(flags.engine&&flags.engine!=='all'?[flags.engine]:['roblox','godot']):action==='godot'?['godot']:[]
     blender(exe,'fx_build.py',[path.join(work,'fx.json'),work,...(action==='shots'?['shots']:[]),...(engines.includes('godot')?['glb']:[]),...(engines.includes('roblox')?['fbx']:[])])
@@ -549,7 +569,7 @@ function command(args){
       kept.push(to+'  kept as it was: it may have your changes'+(mine&&now&&Number(mine)!==Number(now)?'. Its damage comes at '+mine+'s, the recipe now says '+now+'s: change it there':''))
     },put=(from,to)=>{fs.mkdirSync(path.dirname(path.join(out,to)),{recursive:true});if(Buffer.isBuffer(from))fs.writeFileSync(path.join(out,to),from);else fs.copyFileSync(from,path.join(out,to));made.push(to)}
     const folder='godot/'+snake(fx.name)+'/'
-    const godotFiles=()=>[['fx_player.gd',path.join(HERE,'godot','fx_player.gd')],['fx_piece.gdshader',path.join(HERE,'godot','fx_piece.gdshader')],['fx_shots.gd',path.join(HERE,'godot','fx_shots.gd')],...(fx.body?[['fx_body.gd',path.join(HERE,'godot','fx_body.gd')]]:[]),['pieces.glb',path.join(work,'pieces.glb')]]
+    const godotFiles=()=>[['fx_player.gd',path.join(HERE,'godot','fx_player.gd')],['fx_piece.gdshader',path.join(HERE,'godot','fx_piece.gdshader')],['fx_shots.gd',path.join(HERE,'godot','fx_shots.gd')],...(fx.body?[['fx_body.gd',path.join(HERE,'godot','fx_body.gd')]]:[]),...(fx.camera||fx.screen?['fx_cinema.gd','fx_screen.gdshader'].map(f=>[f,path.join(HERE,'godot',f)]):[]),...[...new Set(Object.values(fx.pieces).flatMap(p=>p.flow?.texture??[]))].map(t=>['flow_'+t+'.png',path.join(work,'flow_'+t+'.png')]),['pieces.glb',path.join(work,'pieces.glb')]]
     let shots=null
     if(action==='build'){
       if(engines.includes('roblox')){put(path.join(HERE,'roblox','FxPlayer.luau'),'roblox/FxPlayer.luau');if(fx.body)put(path.join(HERE,'roblox','FxBody.luau'),'roblox/FxBody.luau');put(Buffer.from(luau(fx,parts)),'roblox/'+fx.name+'.luau');put(path.join(work,'pieces.fbx'),'roblox/'+fx.name+'-pieces.fbx')
@@ -579,8 +599,10 @@ function command(args){
       run('--headless','--import')
       // A real window is needed to draw. It opens outside the visible screen.
       if(!run('--position','4000,4000','--script','res://fx/effect/fx_shots.gd','--',work).includes('FX_SHOTS_DONE'))throw Error('Godot ended before the shots were done')
-      for(const s of fx.shots)put(path.join(work,'godot-'+s.name+'.png'),'godot-'+s.name+'.png')
-      shots='godot-'
+      if(flags.frames){
+        for(const s of fx.shots)fs.renameSync(path.join(work,'godot-'+s.name+'.png'),path.join(work,'shot-'+s.name+'.png'))
+        blender(exe,'fx_look.py',['sheet',work,work,'4']);put(path.join(work,'sheet.png'),'film-godot.png')
+      }else{for(const s of fx.shots)put(path.join(work,'godot-'+s.name+'.png'),'godot-'+s.name+'.png');shots='godot-'}
     }
     let text=about.replace(/s(?=[.\n]|$)/,'s, '+triangles+' triangles in '+Object.values(parts).flat().length+' meshes')+'\n'+made.map(f=>'  '+f).join('\n')+'\n'+kept.map(f=>'  '+f+'\n').join('')+(action==='build'?'Damage at '+hitTime(fx).at+'s'+(hitTime(fx).name?', the cue '+hitTime(fx).name:', the middle: name a cue Impact to choose')+'\n':'')
     if(shots&&flags.ref){
@@ -591,6 +613,6 @@ function command(args){
       text+='  '+sheet+'  reference on top. Look at it: the numbers only point to differences\n'+Object.entries(result).map(([n,r])=>n+': layout '+r.layout+', tones '+r.tones+', color '+r.color+(r.hints.length?' | '+r.hints.join('; '):'')).join('\n')+'\n'
     }
     return text
-  }finally{fs.rmSync(work,{recursive:true,force:true,maxRetries:5,retryDelay:200})}
+  }finally{clean(work)}
 }
 module.exports={plan,ability,compile,sample,command,shapes,luau,find,SHAPES,PALETTE,HERE,usage}

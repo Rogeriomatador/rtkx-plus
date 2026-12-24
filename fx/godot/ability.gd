@@ -14,6 +14,7 @@ signal struck(body: Node3D)
 @export var lift := __LIFT__  ## Height above the floor where the effect hits, in heights of the character.
 @export_flags_3d_physics var hit_mask := 1  ## Best: a layer only for characters.
 @export_flags_3d_physics var wall_mask := 1
+@export var cutscene := true  ## Camera and screen effects. In multiplayer: only on the computer of the person who casts.
 @export var caster: CollisionObject3D  ## Never hit by its own ability.
 #[BODY]@export var skeleton: Skeleton3D  ## The skeleton of the character: the whole body plays the ability.
 #[BODY]@export var model: Node3D  ## Optional: this node turns to the target. Its skeleton should face the same way.
@@ -27,6 +28,9 @@ func _ready() -> void:
 	_fx = FxPlayer.create((get_script() as Script).resource_path.get_base_dir())
 	_fx.free_when_done = false
 	_fx.top_level = true
+	_fx.cinema = cutscene
+	if caster:
+		_fx.ignored = [caster.get_rid()]
 	_fx.cue.connect(_on_cue)
 	add_child(_fx)
 #[BODY]	if skeleton:

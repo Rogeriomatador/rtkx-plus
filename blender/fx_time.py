@@ -77,6 +77,13 @@ def face(kind, to):
     return np.stack([x, y, z], 1)
 
 
+def held(fx, name, t):
+    """How the part of the body that holds a piece is turned: columns x, y, z."""
+    keys = fx['body']['turns'][name]
+    x, y, z, w = unit(line(keys, t))
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
 def pose(fx, a, t, eye):
     t0, t1 = a['at']
     if t < t0 or t >= t1:
@@ -87,7 +94,7 @@ def pose(fx, a, t, eye):
     p = anchor(fx, a, min(t, t0 + move)) + (sample(a['slide'], t) if 'slide' in a else np.array(a['pos'])) + np.array(a['vel']) * ((1 - math.exp(-drag * move)) / drag if drag else move)
     p[1] -= .5 * a['gravity'] * move * move
     to = eye - p
-    f = face(a['face'], to)
+    f = held(fx, a['anchor'], t) if a.get('hold') else face(a['face'], to)
     size = np.maximum(sample(a['scale'], t), 1e-5)
     if 'to' in a:  # Stretched from one anchor to the other, turned to the camera.
         span = anchor(fx, {'anchor': a['to']}, t) - p
@@ -102,11 +109,15 @@ def pose(fx, a, t, eye):
     m = np.eye(4)
     m[:3, :3] = f @ turn((sample(a['roll'], t) if 'roll' in a else np.array(a['rot'])) + spin) @ np.diag(size)
     m[:3, 3] = p
-    return {'matrix': m, 'alpha': float(sample(a['alpha'], t)), 'tint': sample(a['tint'], t).tolist(),
+    return {'matrix': m, 'age': age, 'alpha': float(sample(a['alpha'], t)), 'tint': sample(a['tint'], t).tolist(),
             'wipe': float(sample(a['wipe'], t)) if 'wipe' in a else 1., 'erase': float(sample(a['erase'], t)) if 'erase' in a else 0.}
 
 
 def camera(shot, fov):
+    if 'lens' in shot:  # The camera of the scene.
+        m = np.eye(4)
+        m[:3, :3], m[:3, 3] = np.array(shot['lens']['turn']).T, shot['lens']['eye']
+        return m[:3, 3].copy(), m
     y, p = math.radians(shot['yaw']), math.radians(shot['pitch'])
     away = np.array([math.sin(y) * math.cos(p), math.sin(p), math.cos(y) * math.cos(p)])
     look = np.array(shot['look'], float)

@@ -115,7 +115,6 @@ function screen(list,scene){
   return out.map((s,i)=>[s,i]).sort((a,b)=>KINDS.indexOf(a[0].kind)-KINDS.indexOf(b[0].kind)||a[1]-b[1]).map(x=>x[0])
 }
 
-const mix=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k)
 const wave=(t,k)=>Math.sin(97*t+1.7*k)*.5+Math.sin(151*t+4.1*k)*.3+Math.sin(61*t+2.3*k)*.35
 // The camera at a moment, or null when the game keeps its own. place(anchor, time) gives a point of the effect.
 function look(fx,t,place,sample){
@@ -124,6 +123,16 @@ function look(fx,t,place,sample){
   const P=add(place(s.on,s.follow?t:s.at[0]),sample(s.aim,t)),jolt=s.shake+fx.cues.reduce((n,c)=>c.at<=t?n+c.shake*1.2*Math.exp(-(t-c.at)*9):n,0)
   const y=(sample(s.yaw,t)+jolt*wave(t,1))*D,p=(sample(s.pitch,t)+jolt*wave(t,2))*D,r=sample(s.roll,t)+jolt*wave(t,3)*.6,dir=[Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)]
   return {target:P,dir,away:sample(s.away,t),eye:add(P,dir.map(x=>x*sample(s.away,t))),fov:sample(s.fov,t),roll:r}
+}
+// The same as the columns of a picture. Outside the shots of the scene: a camera like the one of a game, behind the caster.
+function lens(fx,t,place,sample){
+  let v=look(fx,t,place,sample)
+  if(!v){
+    const P=add(place(fx.body?'chest':'hit',t),[.9,.15,0]),y=-62*D,p=16*D,dir=[Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)]
+    v={eye:add(P,dir.map(x=>x*3.1)),dir,fov:55,roll:0,game:true}
+  }
+  const z=v.dir,n=Math.hypot(z[2],z[0]),x=[z[2]/n,0,-z[0]/n],y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]],c=Math.cos(v.roll*D),s=Math.sin(v.roll*D)
+  return {eye:v.eye,turn:[x.map((q,i)=>q*c+y[i]*s),y.map((q,i)=>q*c-x[i]*s),z],fov:v.fov,...(v.game&&{game:true})}
 }
 // What a person would notice in the film: a camera below the floor or inside the character, cuts too fast to read, flashes that hurt.
 function advise(fx,place,sample,live){
@@ -145,4 +154,4 @@ function advise(fx,place,sample,live){
   for(let i=3;i<hard.length;i++)if(hard[i]-hard[i-3]<1){out.push('more than three flashes in one second near '+hard[i-3].toFixed(2)+'s: it can hurt people with photosensitive epilepsy');break}
   return out
 }
-module.exports={SHAPES,SOLID,BACK,LIGHTS,KINDS,flow,trail,trailActor,camera,screen,look,advise,mix}
+module.exports={SHAPES,SOLID,BACK,LIGHTS,KINDS,flow,trail,trailActor,camera,screen,look,lens,advise}

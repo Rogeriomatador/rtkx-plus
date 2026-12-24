@@ -14,6 +14,14 @@ const BIAS := 0.004
 const AROUND := 0.05  ## How far toward the camera a piece at a real hand goes.
 const OVER := 0.1  ## The same for lightning that runs over the body.
 const SHADER := preload("fx_piece.gdshader")
+## Light that runs along a piece: the picture moves over its UV map.
+const FLOW := """uniform sampler2D flow_map : repeat_enable, filter_linear_mipmap;
+uniform vec4 flow_move;
+uniform vec4 flow_color;
+instance uniform float fx_age = 0.0;"""
+const RUN := """vec2 way = vec2(UV.x, 1.0 - UV.y) * flow_move.xy - flow_move.zw * fx_age;
+	float run = min(texture(flow_map, vec2(way.x, 1.0 - way.y)).a * flow_color.a, 1.0);
+	c = mix(c, flow_color.rgb, run);"""
 
 static var _library := {}
 
@@ -21,6 +29,9 @@ var time := 0.0
 var playing := false
 var free_when_done := true
 var only: Array = []  ## Names of pieces to show. Empty shows all.
+var cinema := true  ## Camera of the scene and effects of the screen. Only true for the person who casts.
+var reduced := false  ## Less movement and no strong flashes, for people who need it.
+var ignored: Array[RID] = []  ## Bodies that never block the camera of the scene: the caster.
 var body: Node  ## Set by attach: moves the character with the effect.
 var _held := false
 var _fx: Dictionary
@@ -29,6 +40,7 @@ var _hit := Vector3.RIGHT
 var _nodes := {}
 var _spare: Array[MeshInstance3D] = []
 var _next_cue := 0
+var _scene: Node
 
 
 static func create(folder: String) -> FxPlayer:
@@ -73,13 +85,16 @@ static func _load(folder: String) -> Dictionary:
 			push_error("Missing mesh %s in %s" % [piece, folder])
 			continue
 		fx.pieces[piece].mesh = meshes[piece]
-		fx.pieces[piece].material = _material(fx.pieces[piece].solid, fx.pieces[piece].add, Color(fx.palette.glow))
+		fx.pieces[piece].material = _material(fx.pieces[piece].solid, fx.pieces[piece].add, Color(fx.palette.glow), fx.pieces[piece].get("flow", {}), folder)
 	fx.path.cast = _vec(fx.path.cast)
 	fx.path.hit = _vec(fx.path.hit)
 	if fx.has("body"):
 		for keys in fx.body.points.values() + [fx.body.move]:
 			for k in keys:
 				k[1] = _vec(k[1])
+	for shot in fx.get("camera", {}).get("shots", []):
+		for k in shot.aim:
+			k[1] = _vec(k[1])
 	for a in fx.actors:
 		for key in ["pos", "shift", "rot", "spin", "vel"]:
 			a[key] = _vec(a[key])
@@ -90,15 +105,16 @@ static func _load(folder: String) -> Dictionary:
 	return fx
 
 
-static func _material(solid: bool, add: bool, glow: Color) -> ShaderMaterial:
+static func _material(solid: bool, add: bool, glow: Color, flow := {}, folder := "") -> ShaderMaterial:
 	var kind := "solid" if solid else ("add" if add else "mix")
-	var key := kind + glow.to_html()
+	var key := kind + glow.to_html() + (folder + str(flow) if flow else "")
 	if _library.has(key):
 		return _library[key]
 	var shader := Shader.new()
 	shader.code = SHADER.code.replace("/*BLEND*/", "blend_add" if add else "blend_mix") \
 		.replace("/*DEPTH*/", "depth_draw_opaque" if solid else "depth_draw_never") \
-		.replace("/*ALPHA*/", "if (a < 0.999 && fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) >= a) { discard; }" if solid else "ALPHA = a;")
+		.replace("/*ALPHA*/", "if (a < 0.999 && fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) >= a) { discard; }" if solid else "ALPHA = a;") \
+		.replace("/*FLOW*/", FLOW if flow else "").replace("/*RUN*/", RUN + ("shown = run;" if flow.get("cut", false) else "") if flow else "")
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	var top := maxf(maxf(glow.r, glow.g), maxf(glow.b, 0.001))
@@ -106,6 +122,11 @@ static func _material(solid: bool, add: bool, glow: Color) -> ShaderMaterial:
 	for i in 3:
 		energy[i] += 1.2 * smoothstep(0.75, 1.0, glow[i] / top)
 	material.set_shader_parameter("energy", energy)
+	if flow:
+		var tone := Color(flow.color[0], flow.color[1], flow.color[2]).srgb_to_linear()
+		material.set_shader_parameter("flow_map", load(folder.path_join("flow_%s.png" % flow.texture)))
+		material.set_shader_parameter("flow_move", Vector4(flow.tile[0], flow.tile[1], flow.speed[0], flow.speed[1]))
+		material.set_shader_parameter("flow_color", Vector4(tone.r, tone.g, tone.b, flow.strength))
 	_library[key] = material
 	return material
 
@@ -118,6 +139,7 @@ func play(from: Vector3, to: Vector3, height := 1.8) -> void:
 	_next_cue = 0
 	playing = true
 	_held = false
+	_open_scene()
 	if body:
 		body.time = 0.0
 		body.influence = 0.0
@@ -136,8 +158,26 @@ func aim(from: Vector3, to: Vector3, height := 1.8) -> void:
 	_hit = global_transform.affine_inverse() * to
 
 
+func _open_scene() -> void:
+	if _scene:
+		_scene.close(0.0)
+		_scene = null
+	if cinema and (_fx.has("camera") or _fx.has("screen")):
+		_scene = load((get_script() as Script).resource_path.get_base_dir().path_join("fx_cinema.gd")).new()
+		add_child(_scene)
+		_scene.open(self, _fx)
+
+
+## The person does not want to see the scene: the camera comes back and the effect goes on.
+func skip() -> void:
+	if _scene:
+		_scene.close()
+		_scene = null
+
+
 func stop() -> void:
 	playing = false
+	skip()
 	if body and is_instance_valid(body):
 		body.active = false
 	for index in _nodes.keys():
@@ -186,6 +226,8 @@ func _process(delta: float) -> void:
 
 ## Show the exact moment t. The same t always gives the same picture.
 func seek(t: float) -> void:
+	if _scene:
+		_scene.update(t)
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
@@ -233,7 +275,7 @@ func _pose(node: MeshInstance3D, a: Dictionary, t: float, eye: Vector3) -> void:
 	var p: Vector3 = _place(a.anchor, a.get("along", -1.0), minf(t, a.at[0] + moved)) + (sample(a.slide, t) if a.has("slide") else a.pos) + a.vel * far
 	p.y -= 0.5 * a.gravity * moved * moved
 	var to := eye - p
-	var frame := _face(a.face, to)
+	var frame := _turn(a.anchor, t) if a.has("hold") else _face(a.face, to)
 	var size: Vector3 = sample(a.scale, t)
 	if a.has("stretch"):  # The recipe has one distance; the game has another.
 		var plan: Vector3 = _fx.path.hit - _fx.path.cast
@@ -259,11 +301,26 @@ func _pose(node: MeshInstance3D, a: Dictionary, t: float, eye: Vector3) -> void:
 	size = size.max(Vector3.ONE * 0.00001)  # Never a flat matrix. The ease back passes below zero.
 	var basis := frame * Basis.from_euler(turn, EULER_ORDER_XYZ) * Basis.from_scale(size)
 	node.transform = Transform3D(basis, p)
-	node.sorting_offset = a.bias * BIAS
+	node.sorting_offset = -10000.0 if _fx.pieces[a.piece].has("back") else a.bias * BIAS
+	if _fx.pieces[a.piece].has("flow"):
+		node.set_instance_shader_parameter(&"fx_age", age)
 	var tint: Vector3 = sample(a.tint, t)
 	var c := Color(tint.x, tint.y, tint.z).srgb_to_linear()
 	node.set_instance_shader_parameter(&"fx_tint", Vector4(c.r, c.g, c.b, sample(a.alpha, t)))
 	node.set_instance_shader_parameter(&"fx_wipe", Vector2(sample(a.wipe, t) if a.has("wipe") else 1.0, sample(a.erase, t) if a.has("erase") else 0.0))
+
+
+## How the part of the body that holds a piece is turned.
+func _turn(anchor: String, t: float) -> Basis:
+	var keys: Array = _fx.body.turns[anchor]
+	var i := 1
+	while i < keys.size() - 1 and keys[i][0] < t:
+		i += 1
+	var a: Array = keys[i - 1]
+	var b: Array = keys[mini(i, keys.size() - 1)]
+	var k := clampf((t - a[0]) / maxf(b[0] - a[0], 0.0001), 0.0, 1.0)
+	var q := Vector4(a[1][0], a[1][1], a[1][2], a[1][3]).lerp(Vector4(b[1][0], b[1][1], b[1][2], b[1][3]), k).normalized()
+	return Basis(Quaternion(q.x, q.y, q.z, q.w))
 
 
 func _place(anchor: String, along: float, t: float) -> Vector3:

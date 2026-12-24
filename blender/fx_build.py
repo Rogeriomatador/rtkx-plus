@@ -13,6 +13,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fx_shapes as shapes  # noqa: E402
 import fx_models  # noqa: E402, F401  Adds its shapes to the list.
+import fx_screen as screen  # noqa: E402
+import fx_textures as textures  # noqa: E402
 import fx_time as clock  # noqa: E402
 
 AXES = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # Recipe (x, y, z) -> Blender (x, -z, y).
@@ -80,7 +82,7 @@ def corners(data, part, whole):
             np.concatenate([c, np.tile(paint, (6, 1))]), np.concatenate([u, np.zeros(6)]), np.concatenate([w, np.zeros(6)]))
 
 
-def material(name, solid, add):
+def material(name, solid, add, flow=None):
     m = bpy.data.materials.new(name)
     m.surface_render_method = 'DITHERED' if solid else 'BLENDED'
     m.use_backface_culling = False
@@ -123,8 +125,23 @@ def material(name, solid, add):
     tint.inputs[0].default_value = 1
     link(color.outputs['Color'], tint.inputs[6])
     link(info.outputs['Color'], tint.inputs[7])
+    paint = tint.outputs[2]
+    if flow:  # Light that runs over the piece.
+        img, move, look = new('ShaderNodeTexImage'), new('ShaderNodeCombineXYZ'), new('ShaderNodeMix')
+        img.image, img.extension, img.interpolation = picture(flow['texture']), 'REPEAT', 'Linear'
+        for i in (0, 1):
+            link(math_node('SUBTRACT', math_node('MULTIPLY', split.outputs[i], flow['tile'][i]), math_node('MULTIPLY', prop('age'), flow['speed'][i])), move.inputs[i])
+        link(move.outputs[0], img.inputs[0])
+        run = math_node('MINIMUM', math_node('MULTIPLY', img.outputs[0], flow['strength']), 1)
+        look.data_type = 'RGBA'
+        link(run, look.inputs[0])
+        link(paint, look.inputs[6])
+        look.inputs[7].default_value = (*shapes.linear(np.array(flow['color'])), 1)
+        paint = look.outputs[2]
+        if flow['cut']:
+            alpha = math_node('MULTIPLY', alpha, run)
     glow, clear = new('ShaderNodeEmission'), new('ShaderNodeBsdfTransparent')
-    link(tint.outputs[2], glow.inputs['Color'])
+    link(paint, glow.inputs['Color'])
     if add:
         link(alpha, glow.inputs['Strength'])
         mix = new('ShaderNodeAddShader')
@@ -137,6 +154,15 @@ def material(name, solid, add):
         link(glow.outputs[0], mix.inputs[2])
     link(mix.outputs[0], out.inputs['Surface'])
     return m
+
+
+def picture(name):
+    if name not in bpy.data.images:
+        g = textures.make(name)
+        im = bpy.data.images.new(name, g.shape[1], g.shape[0], is_data=True)
+        im.pixels.foreach_set(np.repeat(g[..., None], 4, 2).astype(np.float32).ravel())
+        im.update()
+    return bpy.data.images[name]
 
 
 def place(ob, m, camera=False):
@@ -192,7 +218,7 @@ def fit(fx, built, shots):
             p = (np.array(part[1]) - look) @ view[:3, :2]
             low, high = np.minimum(low, p - .09), np.maximum(high, p + .09)
         for a in fx['actors']:
-            if shot['fit'] == 'body' or 'only' in shot and a['piece'] not in shot['only'] or fx['pieces'][a['piece']]['add'] and len(fx['pieces']) > 1 and 'only' not in shot:
+            if fx['pieces'][a['piece']].get('back') or shot['fit'] == 'body' or 'only' in shot and a['piece'] not in shot['only'] or fx['pieces'][a['piece']]['add'] and len(fx['pieces']) > 1 and 'only' not in shot:
                 continue
             state = clock.pose(fx, a, shot['time'], eye)
             if state is None or state['alpha'] < .12:
@@ -282,11 +308,15 @@ def doll_material(fx):
     for i, (place_, k) in enumerate([(0., 0.), (.3, .3), (.78, 1.)]):
         e = bar.elements[i] if i < 2 else bar.elements.new(place_)
         e.position, e.color = place_, (*shapes.linear(dark + (light_tone - dark) * k), 1)
-    rim, mix = new('ShaderNodeLayerWeight'), new('ShaderNodeMix')
+    # In a dark place the body goes dark and keeps the line of light at its edge.
+    rim, mix, info, dim = new('ShaderNodeLayerWeight'), new('ShaderNodeMix'), new('ShaderNodeObjectInfo'), new('ShaderNodeMix')
     rim.inputs[0].default_value = .22
+    dim.data_type, dim.blend_type, dim.inputs[0].default_value = 'RGBA', 'MULTIPLY', 1
+    link(ramp.outputs[0], dim.inputs[6])
+    link(info.outputs['Color'], dim.inputs[7])
     mix.data_type = 'RGBA'
     link(rim.outputs['Facing'], mix.inputs[0])
-    link(ramp.outputs[0], mix.inputs[6])
+    link(dim.outputs[2], mix.inputs[6])
     mix.inputs[7].default_value = (*shapes.linear(shapes.rgb(fx['palette']['sky'])), 1)
     link(mix.outputs[2], light.inputs[0])
     link(light.outputs[0], out.inputs['Surface'])
@@ -320,16 +350,17 @@ def doll(fx, shot, cache):
     return made
 
 
-def floor(fx, x):
+def floor(fx, x, far=False):
     m = shapes.Mesh()
     base = shapes.paint(fx['palette'], 'floor')
     line = np.append(np.clip(base[:3] * 1.45, 0, 1), 1)
-    m.add([[x - 9, -.012, 6], [x + 9, -.012, 6], [x + 9, -.012, -1.6], [x - 9, -.012, -1.6]], [[0, 1, 2], [0, 2, 3]], base)
-    for i in range(-14, 15):
-        m.add([[x + i * .65 - .004, -.01, 6], [x + i * .65 + .004, -.01, 6], [x + i * .65 + .004, -.01, -1.6], [x + i * .65 - .004, -.01, -1.6]], [[0, 1, 2], [0, 2, 3]], line)
-    for i in range(-9, 3):
+    wide, near, back, n = (40, 40, -40, 61) if far else (9, 6, -1.6, 14)
+    m.add([[x - wide, -.012, near], [x + wide, -.012, near], [x + wide, -.012, back], [x - wide, -.012, back]], [[0, 1, 2], [0, 2, 3]], base)
+    for i in range(-n, n + 1):
+        m.add([[x + i * .65 - .004, -.01, near], [x + i * .65 + .004, -.01, near], [x + i * .65 + .004, -.01, back], [x + i * .65 - .004, -.01, back]], [[0, 1, 2], [0, 2, 3]], line)
+    for i in range(*((-n, n + 1) if far else (-9, 3))):
         z = -i * .65
-        m.add([[x - 9, -.01, z], [x + 9, -.01, z], [x + 9, -.01, z - .009], [x - 9, -.01, z - .009]], [[0, 1, 2], [0, 2, 3]], line)
+        m.add([[x - wide, -.01, z], [x + wide, -.01, z], [x + wide, -.01, z - .009], [x - wide, -.01, z - .009]], [[0, 1, 2], [0, 2, 3]], line)
     ob = bpy.data.objects.new('floor', mesh('floor', *m.arrays()))
     return ob
 
@@ -364,6 +395,9 @@ def main():
             parts.append({'name': name + tag, 'u0': round(u0, 4), 'u1': round(u1, 4), 'triangles': len(f), **({'soft': True} if soft else {}), **({'layer': layer} if layer else {}),
                           'center': [round(float(x), 5) for x in (low + high) / 2], 'size': [round(float(x), 5) for x in np.maximum(high - low, .002)]})
         report[name] = parts
+        if p.get('flow') and 'glb' in jobs:
+            with open(os.path.join(out, 'flow_%s.png' % p['flow']['texture']), 'wb') as f:
+                f.write(textures.png(textures.make(p['flow']['texture'])))
         if max(x['triangles'] for x in parts) > 20000:
             raise ValueError(name + ': over 20000 triangles, the Roblox limit for one mesh. Lower detail')
     scene = bpy.context.scene
@@ -395,7 +429,7 @@ def main():
         for name, data in built.items():
             meshes[name] = mesh(name + '_view', *data)
             p = fx['pieces'][name]
-            meshes[name].materials.append(material(name, p['solid'], p['add']))
+            meshes[name].materials.append(material(name, p['solid'], p['add'], p.get('flow')))
         plain, figure = material('floor', True, False), {}
         if any(q.get('fit') in ('all', 'body') for q in fx['shots']):
             fit(fx, built, fx['shots'])
@@ -406,8 +440,16 @@ def main():
             aspect = shot['size'][0] / shot['size'][1]
             eye, view = clock.camera(shot, math.radians(24))
             place(cam, view, True)
+            cam.data.angle = math.radians(shot['lens']['fov'] if 'lens' in shot else 24)
+            effects = screen.at(fx, shot['time']) if shot.get('screen') else []
+            dark = np.ones(3)
+            for e in effects:
+                if e['kind'] == 'dim':
+                    dark = dark * (1 - e['now']) * np.array(e['color'])
+            s.world.node_tree.nodes['Background'].inputs[1].default_value = float(dark.mean())
             made = doll(fx, shot, figure) if 'doll' in shot and 'only' not in shot else []
             for ob in made:
+                ob.color = (*dark, 1)
                 s.collection.objects.link(ob)
             for a in fx['actors']:
                 if 'only' in shot and a['piece'] not in shot['only']:
@@ -418,20 +460,26 @@ def main():
                 ob = bpy.data.objects.new(a['piece'], meshes[a['piece']])
                 place(ob, state['matrix'])
                 ob.color = (*shapes.linear(np.array(state['tint'])), state['alpha'])
-                ob['wipe'], ob['erase'] = float(state['wipe']), float(state['erase'])
+                ob['wipe'], ob['erase'], ob['age'] = float(state['wipe']), float(state['erase']), float(state['age'])
                 s.collection.objects.link(ob)
                 made.append(ob)
             if shot['floor']:
-                ground = floor(fx, shot['look'][0])
+                ground = floor(fx, shot['look'][0], 'lens' in shot)
                 ground.data.materials.append(plain)
                 ground['wipe'], ground['erase'] = 1., 0.
+                ground.color = (*dark, 1)
                 s.collection.objects.link(ground)
                 made.append(ground)
-            if 'label' in shot:
+            if 'label' in shot and 'lens' not in shot:
                 made.append(write(shot['label'], view, eye, shot))
                 s.collection.objects.link(made[-1])
             s.render.filepath = os.path.join(out, 'shot-' + shot['name'] + '.png')
             bpy.ops.render.render(write_still=True)
+            if 'lens' in shot and 'label' in shot:  # Over everything, also over the bars.
+                effects = effects + [{'kind': 'title', 'text': shot['label'], 'size': .035, 'pos': [.02 + .009 * len(shot['label']), .05], 'spacing': 0, 'color': [.55, .6, .7], 'now': 1.}]
+            if effects:
+                spot = {k: screen.project(np.array(v), eye, view, cam.data.angle) for k, v in shot.get('spots', {}).items()}
+                screen.paint(s.render.filepath, effects, shot['time'], spot)
             for ob in made:
                 bpy.data.objects.remove(ob)
     with open(os.path.join(out, 'pieces.json'), 'w', encoding='utf-8') as f:

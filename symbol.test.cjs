@@ -70,3 +70,30 @@ test('digest does not flag lines that report zero errors and keeps every real on
   assert.ok(text.split('\n').length<=9)
   assert.match(digest(doc('errors: 01 found\n'.repeat(3)+'0.5 errors per run\n10 errors\n','a.log')),/flagged at 1,2,3,4,5\n/)
 })
+test('Luau constants, tables and table functions are found by name with exact rows',async()=>{
+  const lua='local MAX = 100\nlocal Config = table.freeze({\n\tspeed = 16,\n\tnames = { "}" },\n\t["Hero"] = {\n\t\tid = 1,\n\t},\n})\nlocal M = {}\nM.Rates = {\n\tcommon = 1,\n}\nlocal later\nlater = {\n\t1,\n}\nMAX = 5\nlocal hooks = {\n\tonJoin = function(p)\n\t\tlocal hidden = 1\n\t\treturn p\n\tend,\n}\nlocal Shop = require(script.Shop)\nlocal a, b = 1, 2\n-- local ghost = 1\nlocal s = [[\nlocal ghost = 1\n]]\nreturn M\n'
+  for(const raw of [lua,lua.replaceAll('\n','\r\n')]){
+    const at=q=>rows(raw,'m.luau',q)
+    assert.deepEqual(await at('MAX'),[[1,1],[17,17]]);assert.match(await inFile(doc(raw,'m.luau'),'MAX'),/ rows 1-1 also 17-17\nlocal MAX = 100/)
+    assert.deepEqual(await at('Config'),[[2,8]])
+    assert.deepEqual(await at('Config.names'),[[4,4]])
+    assert.deepEqual(await at('Hero'),[[5,7]])
+    assert.deepEqual(await at('M.Rates'),[[10,12]]);assert.deepEqual(await at('Rates'),[[10,12]])
+    assert.deepEqual(await at('later'),[[14,16]])
+    assert.deepEqual(await at('onJoin'),[[19,22]])
+    assert.deepEqual(await at('Shop'),[[24,24]]);assert.deepEqual(await at('b'),[[25,25]])
+    assert.deepEqual(await at('hidden'),[]);assert.deepEqual(await at('ghost'),[])
+  }
+})
+test('one unreadable Luau row keeps the other functions, with estimated ends marked',async()=>{
+  const {auto}=require('./auto.cjs')
+  const d=doc('local function a()\n\tif x then\n\t\treturn 1\n\tend\nend\nlocal y = 1\nlocal z = @@ 2\nlocal function b()\n\treturn 2\nend\n','p.luau')
+  assert.match(await auto(d,{query:'a'}),/ rows 1-5~\n/)
+  assert.match(await auto(d,{query:'b'}),/ rows 8-10~\n/)
+})
+test('a very long Luau table lists its entries, or says that it has none',async()=>{
+  const entry=n=>'\t'+n+' = {\n\t\ttext = "'+'x'.repeat(9000)+'",\n\t\tdeep = {},\n\t},\n'
+  const text=await inFile(doc('local Shop = {\n'+entry('Hero')+entry('Mage')+'}\n','s.luau'),'Shop')
+  assert.match(text,/rows 1-10 too long/);assert.match(text,/^2-5 Hero = \{\n6-9 Mage = \{$/m);assert.doesNotMatch(text,/deep/)
+  assert.match(await inFile(doc('local Notes = {\n'+('\t"'+'y'.repeat(900)+'",\n').repeat(20)+'}\n','n.luau'),'Notes'),/rows 1-22 too long .*no named parts/)
+})

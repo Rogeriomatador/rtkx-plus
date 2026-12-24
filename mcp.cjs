@@ -28,10 +28,10 @@ const instructions='Conecte ao RTKX Plus → connect video=true. Report version,
 const everyReply=' While connected, end each reply with chatIndicator.markdown.'
 async function serve(args) {
   const files=new Map()
-  let studio,client,profile,meter,root,rootError,compact=false,experimental=false,always=false
+  let studio,client,profile,meter,root,rootError,compact=false,lean=false,experimental=false,always=false
   for(let i=0;i<args.length;i+=2) {
     if(args[i]==='--studio' && args[i+1]==='auto'){studio='auto';continue}
-    if(args[i]==='--tools' && args[i+1]==='compact') {compact=true;continue}
+    if(args[i]==='--tools' && ['compact','lean'].includes(args[i+1])) {compact=true;lean=args[i+1]==='lean';continue}
     if(args[i]==='--indicator'&&['always','connect'].includes(args[i+1])){always=args[i+1]==='always';continue}
     if(args[i]==='--experimental'&&args[i+1]==='next-context'){experimental=true;continue}
     if(args[i]==='--memory' && args[i+1]) {profile=args[i+1]; continue}
@@ -75,7 +75,7 @@ async function serve(args) {
   if(rangeBatch)stats.rangeBatch=rangeBatch.stats()
   if(experimental)stats.toolGroups={pages:0,dictionaryPages:0,definitions:0}
   if(meter) Object.assign(stats,{encoding:'o200k_base',sourceTokens:0,requestTokens:0,replyTokens:0,operations:{}})
-  const server=new Server(info,{capabilities:{tools:{},prompts:{},resources:{}},instructions:instructions+(always?everyReply:'')+(store?' Before re-researching, try vault query.':'')+(firewall?' '+require('./context-firewall.cjs').guidance:'')})
+  const server=new Server(info,{capabilities:{tools:{},prompts:{},resources:{}},instructions:(lean?require('./lean.cjs').instructions:instructions)+(always?everyReply:'')+(store?lean?' Before re-researching, try op vault, args query.':' Before re-researching, try vault query.':'')+(firewall?' '+require('./context-firewall.cjs').guidance:'')})
   let panel
   const ui=()=>app.supported(server.getClientCapabilities())
   server.setRequestHandler(ListPromptsRequestSchema,()=>({prompts:[{name:'connect-rtkx',description:'Conecte ao RTKX Plus e confirme o estado real. Vídeo opcional.'}]}))
@@ -106,6 +106,7 @@ async function serve(args) {
     const linked={...connectTool,_meta:{ui:{resourceUri:app.uri}}}
     if(!compact)return tools.map(t=>t.name==='connect'&&withUi?linked:t)
     const ops=tools.map(t=>t.name).filter(n=>!(withUi&&n==='connect'))
+    if(lean)return withUi?[require('./lean.cjs').definition,linked]:[require('./lean.cjs').definition]
     const combined=tool('rtkx','Capture file or Studio. Search/recall by id. Auto: definition by name (file optional), scene, records.'+(root?' project_find: literals, globs, countOnly or auto spans.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
       {op:{type:'string',enum:ops},...Object.assign({},...tools.filter(t=>ops.includes(t.name)).map(t=>t.inputSchema.properties)),query:filter.query},['op'])
     return withUi?[combined,linked]:[combined]
@@ -151,6 +152,26 @@ async function serve(args) {
       out.lifetime=life
     }
     return out
+  }
+  // One authorized file by f-ID or path, read fresh.
+  // System errors carry absolute paths. Only the name that was asked for goes back.
+  function source(name){
+    try{return readSource(name)}catch(e){
+      if(!e.code||!e.syscall)throw e
+      const asked=String(name).slice(0,120)
+      throw Object.assign(Error(['ENOENT','ENOTDIR'].includes(e.code)?'File not found: '+asked:'Cannot read '+asked+' ('+e.code+')'),{code:e.code})
+    }
+  }
+  function readSource(name){
+    let file=files.get(name),label
+    if(file){
+      if(fs.realpathSync(file)!==file||!fs.statSync(file).isFile()||fs.statSync(file).size>4194304) throw Error('File not allowed, changed path or exceeds 4 MiB')
+      label=name+' '+path.basename(file)
+    }else if(root){
+      file=root.resolve(name)
+      label=path.relative(root.root,file).replaceAll('\\','/')
+    }else throw Error('Unknown file ID. Call capture without file to list.')
+    return {raw:new TextDecoder('utf8',{fatal:true,ignoreBOM:true}).decode(fs.readFileSync(file)),label,scope:'file:'+file}
   }
   async function handle(name,a,ledger){
     try {
@@ -420,16 +441,8 @@ async function serve(args) {
             const q=typeof a.query==='string'?a.query:''
             return reply((files.size?ids+'\n':'')+root.list(q,Math.min(Math.max(a.limit??300,1),1000)))
           }
-          let file=files.get(a.file),label
-          if(file){
-            if(fs.realpathSync(file)!==file||!fs.statSync(file).isFile()||fs.statSync(file).size>4194304) throw Error('File not allowed, changed path or exceeds 4 MiB')
-            label=a.file+' '+path.basename(file)
-          }else if(root){
-            file=root.resolve(a.file)
-            label=path.relative(root.root,file).replaceAll('\\','/')
-          }else throw Error('Unknown file ID. Call capture without file to list.')
-          const raw=new TextDecoder('utf8',{fatal:true,ignoreBOM:true}).decode(fs.readFileSync(file))
-          return await capture(raw,label,'file:'+file)
+          const {raw,label,scope}=source(a.file)
+          return await capture(raw,label,scope)
         }
         case 'studio': {
           if(!sources.includes(a.source)) throw Error('Unsupported Studio operation')
@@ -466,12 +479,32 @@ async function serve(args) {
       }
     } catch(e) {return {...reply(String(e.message)),isError:true}}
   }
-  server.setRequestHandler(CallToolRequestSchema,async({params:{name,arguments:a={}}})=>{
+  let active,queue=Promise.resolve()
+  const brief=lean?require('./lean.cjs').createLean({root,ctx,count,source,ops:tools.map(t=>t.name),
+    captured(d){
+      stats.captures++;stats.sourceBytes+=d.bytes;active.sourceBytes+=d.bytes
+      if(meter){const n=d.tokens??=count(d.raw);stats.sourceTokens+=n;active.sourceTokens=(active.sourceTokens??0)+n}
+    },
+    auto:d=>require('./auto.cjs').auto(d,{},memory,count),
+    search:args=>require('./project-search.cjs').projectFind(root,args.query,args.limit,args.offset,searchCache,args)}):null
+  // Lean calls take turns: each one counts its own sources.
+  function leanCall(a,ledger){
+    const turn=queue.then(async()=>{active=ledger;try{return reply(await brief.run(a))}catch(e){return {...reply(String(e.message)),isError:true}}})
+    queue=turn
+    return turn
+  }
+  server.setRequestHandler(CallToolRequestSchema,async({params:{name,arguments:sent={}}})=>{
+    let a=lean?{...sent}:sent
     const direct=name==='connect'&&compact&&ui()
     if(compact && name!=='rtkx' && !direct)return {...reply('Use rtkx with op'),isError:true}
     const ledger={calls:1,sourceBytes:0}
-    const op=compact&&!direct?a.op:name
-    const original=await handle(op,a,ledger)
+    let op=compact&&!direct?a.op:name,original
+    if(lean&&!direct){
+      if(op===undefined||op===null||op===''){delete a.op;op={file:'capture',symbol:'capture',focus:'capture',rows:'recall',find:'project_find'}[brief.kind(a)];original=await leanCall(a,ledger)}
+      else if(op==='help')original=reply(brief.help())
+      else try{a=brief.regular(a)}catch(e){original={...reply(String(e.message)),isError:true}}
+    }
+    original??=await handle(op,a,ledger)
     const result=firewall?firewall.guard(original):original
     if(firewall){
       stats.firewall=firewall.stats()
@@ -489,14 +522,14 @@ async function serve(args) {
     stats.replyBytes+=replyBytes
     ledger.replyBytes=replyBytes
     if(meter){
-      const sent=count(JSON.stringify({name,arguments:a})),returned=ledger[measured]??ledger.searchBudgetReplyTokens??count(text)
-      stats.requestTokens+=sent
+      const asked=count(JSON.stringify({name,arguments:sent})),returned=ledger[measured]??ledger.searchBudgetReplyTokens??count(text)
+      stats.requestTokens+=asked
       stats.replyTokens+=returned
-      Object.assign(ledger,{requestTokens:sent,replyTokens:returned})
+      Object.assign(ledger,{requestTokens:asked,replyTokens:returned})
       const key=result.isError?'errors':op==='studio'&&sources.includes(a.source)?a.source:op
       const byOp=stats.operations[key]??={calls:0,tokens:0}
       byOp.calls++
-      byOp.tokens+=sent+returned
+      byOp.tokens+=asked+returned
     }
     try{memory?.record(ledger,result.isError?'errors':op,a.view??a.format)}catch(e){
       if(!stats.storageErrors)console.error('RTKX: local usage unavailable',e.code)

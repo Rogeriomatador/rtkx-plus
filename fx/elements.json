@@ -1,0 +1,70 @@
+{
+  "fire": {
+    "words": "fire fogo chama chamas flame flames explosion explosao explosoes lava inferno fireball",
+    "example": "fire-burst",
+    "palette": {"white": "#fff6d0", "cyan": "#ffd04a", "sky": "#ff8a1c", "blue": "#e0560f", "deep": "#d5300e", "glow": "#c2410c", "pale": "#ffe9a0"},
+    "pieces": "blaze (explosion, or a ball with floor false), flame (fire on the floor, tongues 1 for a drop), puff with merge and rim in its own smoke palette, thread (pulled in), burst (white rays), dust and kite scatter (embers), halo, cracks",
+    "phases": "gather: embers pulled in, small flame grows. blast: white flash 0.05 s, burst with flames that overshoot, puffs push out. end: flames shrink from the foot, smoke rises slowly and thins, embers drift up",
+    "avoid": "one symmetric flame; smoke in fire colors; everything vanishing at the same time"
+  },
+  "lightning": {
+    "words": "lightning raio raios trovao thunder bolt eletrico eletricidade electric electricity relampago storm tempestade",
+    "example": "lightning-strike",
+    "palette": {"white": "#ffffff", "cyan": "#ffe97a", "sky": "#f7a81e", "blue": "#c9780f", "deep": "#8a4a08", "glow": "#b8741a", "pale": "#fff6c4"},
+    "pieces": "bolt with points (copies a drawn bolt) and edge, rot [0, 0, -90] falls from the sky; thin bolt with forks (branches, scraps), burst (contact), ring, disc and cracks on the floor, dust, rock with gravity, puff with merge and rim",
+    "phases": "warning: thin bolt or ring 0.2 to 0.4 s. strike: whole bolt in 0.03 to 0.06 s. Flicker: 2 or 3 bolts with other seeds for 0.05 s each, step alpha. end: broken arcs, a little smoke",
+    "avoid": "a slow wipe; one seed for the whole strike; soft fades instead of cuts"
+  },
+  "ice": {
+    "words": "ice gelo frost cristal cristais crystal crystals snow neve frio congelar freeze",
+    "example": "ice-spikes",
+    "palette": {"white": "#ffffff", "cyan": "#a9ecff", "sky": "#5cc2f5", "blue": "#3a92dd", "deep": "#2460ad", "glow": "#2a78c0", "pale": "#dff8ff", "bandDark": "#1c4583"},
+    "pieces": "prism (each big crystal: rot leans it, scale y grows it), cluster (small ones at the foot, cut for stumps), shard scatter with gravity (breaking), seal and ribbon (warning), puff with flat and pale colors (cold mist), dust, flare with heart 0 (glint)",
+    "phases": "warning on the floor. growth: scale y from 0 with ease back in 0.1 to 0.15 s, one cluster after another along the path. hold 0.3 s or more. shatter: cluster disappears in one step, shards fly with gravity, mist spreads low",
+    "avoid": "round shapes; ice that fades instead of breaking; the same height for all spikes"
+  },
+  "wind": {
+    "words": "wind vento ar air tornado furacao brisa gale cyclone",
+    "palette": {"white": "#f4fff6", "cyan": "#a8f5c4", "sky": "#4fcf93", "blue": "#34a97c", "deep": "#1f8a68", "glow": "#1d7a5a", "pale": "#d8ffe6"},
+    "pieces": "swirl (curls), thread with wave (gusts), crescent without teeth (blades), ribbon with cone -3 (tornado), orbit, dust, kite scatter (leaves)",
+    "phases": "strokes are drawn with wipe and removed with erase, 0.1 to 0.25 s each and overlapping. Always turning the same way",
+    "avoid": "strong glow and thick white; strokes that stand still"
+  },
+  "water": {
+    "words": "water agua onda wave ondas splash mar sea bolha bubble chuva rain",
+    "palette": {"white": "#f2fdff", "cyan": "#8fe6ff", "sky": "#35b2ee", "blue": "#1f86d0", "deep": "#155a9e", "glow": "#176fae", "pale": "#c9f6ff"},
+    "pieces": "swirl and crescent with a wide white edge (wave), shell (bubble), flat puff with merge in water colors (foam), thread (trails), kite scatter with gravity (drops), ring that grows",
+    "phases": "a mass that gathers, a curved throw, then drops that fall by gravity and rings on the floor",
+    "avoid": "straight lines; drops without gravity; glow as strong as energy"
+  },
+  "dark": {
+    "words": "dark darkness trevas sombra sombras shadow sombrio void vazio escuridao maldicao curse roxo purple",
+    "example": "void-beam",
+    "palette": {"white": "#fbeaff", "cyan": "#d58bff", "sky": "#8d36e8", "blue": "#6a24c0", "deep": "#45108f", "glow": "#6a1fc4", "pale": "#edcaff"},
+    "pieces": "swirl with arms 7 and a dark disc (vortex), thread scatter with negative speed (pulled in), beam with stretch (ray), a wider beam in black tones behind it (smoke), bolt, puff with an almost black palette, seal",
+    "phases": "pull inward first (negative growth: scatter pieces that shrink toward the centre), a short silence of 0.05 to 0.1 s, then release",
+    "avoid": "only dark tones: keep a light rim or heart so the shape reads on a dark background"
+  },
+  "light": {
+    "words": "light luz holy sagrado divino heal cura curar healing healer buff bencao star estrela",
+    "palette": {"white": "#ffffff", "cyan": "#fff2a8", "sky": "#ffd45e", "blue": "#f0b030", "deep": "#c98a1c", "glow": "#c79a2e", "pale": "#fffbe0"},
+    "pieces": "seal (floor), beam turned up with rot [0, 0, 90] (pillar), ring that rises, thread and dust going up, flare, halo, shell (shield). Healing: same pieces in green",
+    "phases": "slow and gentle: circle draws itself 0.3 s, pillar opens 0.2 s, sparks rise for 1 s or more, long fade",
+    "avoid": "sharp shakes and explosions for healing; full white areas without shape"
+  },
+  "earth": {
+    "words": "earth terra pedra rocha rock stone ground chao terremoto quake areia sand poeira dust",
+    "palette": {"white": "#fff0d6", "cyan": "#e0b27a", "sky": "#b98148", "blue": "#8a5a30", "deep": "#5d3a20", "glow": "#7a4d24", "pale": "#f2d5a8", "rockLit": "#a5805c", "rockDark": "#4a3426", "bandDark": "#6b4f3a", "band": "#96745a", "bandLight": "#bd9b7c", "bandPale": "#e0c7a8"},
+    "pieces": "rock scatter with gravity, cracks, flat puff with merge in dust colors, prism or cluster with a stone palette (pillars), dust, ring without glow",
+    "phases": "cracks run ahead 0.15 s, stones burst up, hang for an instant, fall and stay a moment, dust leaves last",
+    "avoid": "glow; stones of the same size; stones that fade in the air"
+  },
+  "energy": {
+    "words": "energy energia aura orbe orb ki esfera sphere bola ball beam feixe laser poder shield escudo espada sword corte slash",
+    "example": "azure-orb",
+    "palette": {"white": "#f4fdfe", "cyan": "#68dffc", "sky": "#42c6fc", "blue": "#2ca8fa", "deep": "#1d70e5", "glow": "#1869b7", "pale": "#b5f5fd"},
+    "pieces": "core with shell and halo (orb), beam with stretch (ray), tail and bow (moving ball), flare and burst (impact), ribbon and orbit (turning bands), slash or crescent (cut), thread, shell (shield), flame around the body (aura)",
+    "phases": "charge, form, travel, impact, fade. The example shows all of them",
+    "avoid": "the same blue for everything: keep white for the hottest 10 to 20 percent"
+  }
+}

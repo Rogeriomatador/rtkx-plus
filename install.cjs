@@ -110,7 +110,8 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
   if(!remove&&/[\\/]_npx[\\/]/.test(__filename))throw Error('Instale antes com npm install -g. Uma cópia do npx pode ser apagada')
   const chosen=names.length?names:Object.keys(all).filter(k=>!all[k].manual&&[all[k].file,...all[k].marks].some(f=>fs.existsSync(f)))
   if(!chosen.length)throw Error('Nenhum cliente encontrado. Informe um: rtkx install claude|codex|cursor|gemini|desktop')
-  const used=flags.length?flags:defaults()
+  // --tools alone chooses the tool format and keeps the usual sources.
+  const own=flags.flatMap((f,i)=>i%2||f==='--tools'?[]:[f,flags[i+1]]),used=own.length?flags:[...defaults(),...flags]
   const entry=remove?null:JSON.parse(require('./rtkx.cjs').run(['config','--tools','compact',...used])).mcpServers.rtkx
   if(entry)entry.command=stableNode()
   const done=[],failed=[]

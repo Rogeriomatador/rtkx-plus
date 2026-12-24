@@ -9,6 +9,7 @@ const patterns=[
   /^(?:export\s+(?:default\s+)?)?(?:abstract\s+)?class\s+[\w$]+/,
   /^(?:export\s+)?(?:declare\s+)?(?:interface|enum|namespace|module)\s+[\w$.]+/,
   /^(?:export\s+)?type\s+[\w$]+\s*(?:<[^>]*>)?\s*=/,
+  /^(?:export\s+)?type\s+function\s+\w+/,
   /^(?:export\s+)?(?:const|let|var|local)\s+[\w$]+\s*(?::[^=]+)?=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*(?::[^=]+)?=>|[\w$]+\s*=>)/,
   /^[\w$]+(?:[.:][\w$]+)+\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>)/,
   /^(?:async\s+)?def\s+\w+|^class\s+\w+/,
@@ -81,11 +82,15 @@ async function symbols(d) {
     if(found)return {items:found,ends:' ends=scan'}
   }
   const lines=d.rows.map(strip)
-  let exact=null
+  let exact=null,partial=false,values,safe=null
   if(/\.luau?\b|script_read/i.test(d.label)){
     try{
-      const {edges,warnings}=await require('./relations.cjs').relations(d)
-      if(!warnings.length)exact=new Map(edges.filter(e=>e[2]==='defines').map(e=>[e[0],e[4]]))
+      const {edges,warnings,values:found,ends,types,safe:text}=await require('./relations.cjs').relations(d)
+      values=found
+      safe=text
+      partial=!!warnings.length
+      // One unreadable row does not discard the functions that the parser closed. Their ends stay marked ~.
+      exact=new Map([...types,...(partial?ends:edges.filter(e=>e[2]==='defines').map(e=>[e[0],e[4]]))])
     }catch{}
   }
   const {family,mask,statementEnd,indentEnd}=require('./syntax.cjs')
@@ -94,10 +99,10 @@ async function symbols(d) {
   lines.forEach((s,i)=>{
     const t=s.trim()
     // A name inside a string, template or comment is not a definition.
-    if(!symbolic(t)||(masked&&(!symbolic(masked[i].trim())||call(masked[i]))))return
+    if(!symbolic(safe?safe[i].trim():t)||(masked&&(!symbolic(masked[i].trim())||call(masked[i]))))return
     const heading=!masked&&/^#{1,6}\s/.test(t)
     let end=exact?.get(i+1)??(!masked?blockEnd(lines,i,heading):lang==='py'?indentEnd(masked,lines,i):statementEnd(masked,i))
-    items.push({row:i+1,indent:heading?t.match(/^#+/)[0].length-1:width(s),text:t,end,exact:exact?.has(i+1)??false})
+    items.push({row:i+1,indent:heading?t.match(/^#+/)[0].length-1:width(s),text:t,end,exact:exact?.has(i+1)??false,...((partial||exact&&!exact.has(i+1))&&{guess:true})})
   })
   // Fallback end: up to the next symbol at the same or lower indentation.
   items.forEach((it,k)=>{
@@ -114,7 +119,7 @@ async function symbols(d) {
     it.depth=stack.length
     stack.push(it)
   }
-  return {items,masked,lines,lang,ends:exact?' ends=syntax':' ends=heuristic(~)'}
+  return {items,masked,safe:safe??masked,lines,lang,values,partial,ends:exact&&!partial?' ends=syntax':' ends=heuristic(~)'}
 }
 function render(d,items,ends,limit,offset){
   const page=items.slice(offset,offset+limit)

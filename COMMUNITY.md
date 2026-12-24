@@ -23,7 +23,7 @@ Uma reação 👍 na [issue de uso](https://github.com/Rogeriomatador/rtkx-plus/
 | check | Resultado observável e como conferir |
 | source | Documento técnico com URL HTTPS |
 
-Execute `npm test` e `node rtkx.cjs guide "termos"` em rtkx-plus. O teste verifica formato básico, identificadores e domínios de referência. Se a proposta exigir outro domínio, justifique a fonte na revisão. O mantenedor deve verificar a reprodução, a versão da API, a compatibilidade da licença e possíveis efeitos indesejados antes da inclusão. As contribuições são dados de referência, sem comandos executados pelo mecanismo de busca. A publicação de uma ideia exige revisão humana. Uma instalação já existente só recebe novas orientações depois de atualizar o pacote.
+Execute `npm test` e `node rtkx.cjs guide "termos"` em rtkx-plus. O teste verifica formato básico, identificadores e domínios de referência. A documentação oficial da Godot também é aceita. Se a proposta exigir outro domínio, justifique a fonte na revisão. O mantenedor deve verificar a reprodução, a versão da API, a compatibilidade da licença e possíveis efeitos indesejados antes da inclusão. As contribuições são dados de referência, sem comandos executados pelo mecanismo de busca. A publicação de uma ideia exige revisão humana. Uma instalação já existente só recebe novas orientações depois de atualizar o pacote.
 
 ## Referências de projeto
 

@@ -51,7 +51,8 @@ rtkx records FILE [LIMIT] [OFFSET] [--fields a,b | --budget TOKENS]   JSON array
 rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx skills-find ROOT [QUERY] [LIMIT|auto] [OFFSET]  project skill headers only
-rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench|--roblox|--godot|--economia|--all] [DIR]  (default ~/.claude/skills/NAME)
+rtkx fx look|new|check|shapes|shots|build|godot ...   ability effects from a reference image: Blender, Roblox, Godot
+rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench|--roblox|--godot|--economia|--fx|--all] [DIR]  (default ~/.claude/skills/NAME)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
 rtkx dashboard [PROFILE]             local usage graph (default local)
@@ -63,7 +64,7 @@ rtkx digest FILE [LIMIT]        logs and test output: repeats collapsed, errors 
 rtkx graph FILE [TEXT] | rtkx trace FILE NAME | rtkx imports FILE
 rtkx measure FILE graph|trace [TEXT] | rtkx measure FILE group|select FIELD,...
 rtkx setup claude|codex [--root DIR] [--file FILE] [--studio EXE|auto] [--memory PROFILE]
-rtkx mcp | config | connect [--root DIR] [--file FILE] [--studio EXE|auto] [--tools compact]
+rtkx mcp | config | connect [--root DIR] [--file FILE] [--studio EXE|auto] [--tools compact|lean]
   [--memory PROFILE] [--meter o200k_base] [--indicator always|connect] [--experimental next-context]  stdio, client JSON, or real smoke test
 Use native commands for diagnostics and tests.`
 function check(ok, message=help) { if (!ok) throw Error(message) }
@@ -282,6 +283,7 @@ function run([cmd,file,arg,opt,...extra]) {
     const args={query,limit,offset,budgetTokens:budget,...options}
     return require('./project-search.cjs').searchPage(ws,args).text+'\n'
   }
+  if(cmd==='fx') return require('./fx.cjs').command([file,arg,opt,...extra].filter(x=>x!==undefined))
   if(cmd==='guide') return require('./guide.cjs').guide([file,arg,opt,...extra].filter(Boolean).join(' '))+'\n'
   if(cmd==='forget-profile' && file && !arg) {
     const mem=require('./memory.cjs').memory(file)
@@ -298,7 +300,7 @@ function run([cmd,file,arg,opt,...extra]) {
   if(cmd==='skill') {
     // Only rtkx is installed by default: every extra skill adds its description to each session.
     const path=require('node:path')
-    const extra={'--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia'}
+    const extra={'--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia','--fx':'rtkx-fx'}
     const flag=file?.startsWith('--')?file:undefined,dir=flag?arg:file
     check((flag===undefined||flag==='--all'||extra[flag])&&!dir?.startsWith('--')&&opt===undefined&&(flag||arg===undefined))
     const install=(name,target)=>{
@@ -324,7 +326,7 @@ function run([cmd,file,arg,opt,...extra]) {
     check(args.length%2===0)
     for(let i=0;i<args.length;i+=2) {
       if(args[i]==='--memory' && /^[a-zA-Z0-9_-]{1,48}$/.test(args[i+1]))continue
-      if(args[i]==='--tools' && args[i+1]==='compact')continue
+      if(args[i]==='--tools' && ['compact','lean'].includes(args[i+1]))continue
       if(args[i]==='--indicator'&&['always','connect'].includes(args[i+1]))continue
       if(args[i]==='--experimental'&&args[i+1]==='next-context')continue
       if(args[i]==='--meter' && args[i+1]==='o200k_base')continue

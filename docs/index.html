@@ -3,24 +3,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Guarde notas, pessoas e conversas no seu computador e deixe a IA ler só o trecho de que precisa. Veja o custo medido do RTKX Plus.">
-<title>RTKX Plus · Laboratório de tokens</title>
-<link rel="stylesheet" href="style.css?v=0709">
-<script defer src="app.js?v=0702"></script>
+<meta name="description" content="O RTKX Plus roda no seu computador e entrega ao Claude, ao Codex e ao Cursor só o trecho que a pergunta precisa, em vez do arquivo inteiro. Custos medidos e publicados.">
+<meta property="og:title" content="RTKX Plus · A IA lê só o trecho certo">
+<meta property="og:description" content="Código, logs e cenas em menos tokens, com a linha exata. Funciona com Claude Code, Codex e Cursor.">
+<meta property="og:image" content="https://rogeriomatador.github.io/rtkx-plus/habilidades.jpg">
+<title>RTKX Plus · A IA lê só o trecho certo</title>
+<link rel="stylesheet" href="style.css?v=0712">
+<script defer src="app.js?v=0712"></script>
 <script defer src="cofre.js?v=0707"></script>
-<header><a class="brand" href="./"><span class="symbol">X</span> RTKX <em>Plus</em></a><nav><a href="#habilidades">Habilidades</a><a href="#cofre">Cofre</a><a href="#economia">Economia</a><a href="#terminal">Terminal</a><a href="#community">Comunidade</a><a href="https://github.com/Rogeriomatador/rtkx-plus">GitHub ↗</a></nav></header>
-<main>
-<div class="intro"><div><div class="tag">LABORATÓRIO DE TOKENS　 /　 0.6.0 · 0.7 BETA</div>
-<h1>Quanto custa<br>uma <em>resposta?</em></h1>
-<p>Compare duas versões usando os mesmos dados<br>do Blender e do Roblox Studio.</p></div>
-<a class="button" href="#instalar">Instalar RTKX Plus</a></div>
-<section id="instalar"><div class="tag">WINDOWS · LINUX · MACOS　 /　 NODE.JS 24+</div>
-<h2>Instale em dois comandos</h2>
-<pre>npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.10/rtkx-plus-local-0.7.0-beta.10.tgz
-rtkx install</pre>
-<p>No PowerShell, use <code>npm.cmd</code> e <code>rtkx.cmd</code>. O segundo comando cadastra o RTKX Plus no Claude Code, no Codex e no Cursor e testa a conexão. Depois feche e abra o cliente e diga “Conecte ao RTKX Plus”.</p>
-<footer>Ele pode ler os arquivos de texto do projeto aberto em cada sessão, exceto segredos e pastas geradas. Para limitar, use <code>rtkx install --root PASTA</code>. Para desfazer, <code>rtkx uninstall</code>. Pré-lançamento.</footer></section>
-<section id="habilidades"><div class="tag">0.7.0-BETA.10　 /　 ROBLOX · GODOT 4 · BLENDER</div>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header><a class="brand" href="./"><span class="symbol">X</span> RTKX <em>Plus</em></a><nav aria-label="Seções"><a href="#instalar">Instalar</a><a href="#sessao">Sessão</a><a href="#economia">Economia</a><a href="#habilidades">Habilidades</a><a href="#cofre">Cofre</a><a href="https://github.com/Rogeriomatador/rtkx-plus">GitHub ↗</a></nav></header>
+<main id="conteudo">
+<div class="hero"><div><div class="tag">CLAUDE CODE · CODEX · CURSOR</div>
+<h1>A IA lê só<br>o <em>trecho certo</em></h1>
+<p>Para explicar uma função, ela não precisa do arquivo inteiro. O RTKX Plus roda no seu computador, acha a definição pelo nome e entrega o código exato.</p>
+<div class="actions"><a class="button" href="#instalar">Instalar</a><a href="#economia">Ver quando não compensa</a></div></div>
+<div class="panel"><label>Ler <select id="symbolCase"></select></label>
+<div id="symbolBars" aria-live="polite"></div>
+<small>Tokens de pedidos e respostas, em o200k_base, com o código do próprio projeto. <a href="data/symbol.json">Dados</a></small></div></div>
+<section id="instalar"><div class="tag">WINDOWS · LINUX · MACOS　 /　 NODE.JS 24+　 /　 PRÉ-LANÇAMENTO</div>
+<div class="bar"><h2>Instale em dois comandos</h2>
+<div role="group" aria-label="Terminal" class="switch"><button data-shell="ps" aria-pressed="false">PowerShell</button><button data-shell="sh" aria-pressed="true">Linux, macOS, Git Bash</button></div></div>
+<div class="code"><pre id="install">npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.12/rtkx-plus-local-0.7.0-beta.12.tgz
+rtkx install</pre><button id="copy" type="button">Copiar</button></div>
+<ol class="steps"><li><b>Instale.</b> O segundo comando cadastra o RTKX Plus no Claude Code, no Codex e no Cursor e testa a conexão.</li><li><b>Feche e abra o cliente.</b> Ele só vê a ferramenta em uma sessão nova.</li><li><b>Diga “Conecte ao RTKX Plus”.</b> Depois é só pedir o trabalho.</li></ol>
+<p>Já usa uma beta? Rode <code>rtkx update</code> e depois <code>rtkx install</code>. Da beta.7 para trás, use os comandos acima.</p>
+<footer>Ele pode ler os arquivos de texto do projeto aberto em cada sessão, exceto segredos e pastas geradas. Para limitar, use <code>rtkx install --root PASTA</code>. Para desfazer, <code>rtkx uninstall</code>.</footer></section>
+<section id="sessao"><div class="tag">NOVO NA 0.7.0-BETA.12</div>
+<h2>Conecte uma vez, continua conectado</h2>
+<p>Antes, a IA conectava em uma mensagem e podia voltar às leituras comuns na seguinte. A ferramenta ficava escondida, e nada dizia para continuar usando. Agora ela entra com a sessão, com a regra junto.</p>
+<div class="scroll"><table><caption class="label">O que o Claude Code envia ao modelo</caption><thead><tr><th scope="col">Momento</th><th scope="col">beta.10</th><th scope="col">beta.12</th></tr></thead><tbody id="moments"></tbody></table></div>
+<p>No Claude Code, um aviso aparece quando a IA lê inteiro, por fora, um arquivo de 6 KiB ou mais. Ele mostra o custo e a chamada equivalente, e não bloqueia nada. <code>rtkx hook off</code> desliga.</p>
+<footer>Medido com o Claude Code 2.1.358 e uma API de teste local, sem modelo. Mostra o que chega à IA, e não quantas vezes ela decide usar, o que ainda não foi medido. A ferramenta carregada custa cerca de 400 tokens por sessão. <a href="https://github.com/Rogeriomatador/rtkx-plus/tree/v0.7.0-beta.12/research/session">Como reproduzir ↗</a></footer></section>
+<section id="economia"><div class="tag">0.7.0-BETA.12　 /　 23 TAREFAS SINTÉTICAS</div>
+<div class="bar"><h2>Quanto economiza, e quando não</h2>
+<label>Mostrar <select id="outcome"><option value="all">Todas as tarefas</option><option value="win">Economiza</option><option value="tie">Empata</option><option value="loss">Custa mais</option></select></label></div>
+<div id="savingsMetrics" aria-live="polite"></div>
+<div id="savingsRows"></div>
+<p id="savingsNote">Leitura direta em azul, RTKX Plus em verde. Em arquivos pequenos ou num único intervalo curto, ler direto custa menos.</p>
+<p>Em quatro tarefas curtas com um modelo real, o RTKX gastou 42% menos para ler funções pelo nome e 12% mais na soma de todas. Para achar uma palavra, <code>grep</code> costuma bastar. <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.12/research/task-trial/README.md">Números e limites ↗</a></p>
+<footer>o200k_base · Pedidos e respostas medidos em casos sintéticos fixos. Reproduza com <code>rtkx token-bench</code>. Não estima a fatura. <a href="data/adaptive07.json">Dados JSON</a> · <a href="https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.12">Beta.12 ↗</a></footer></section>
+<section id="habilidades"><div class="tag">0.7.0-BETA.12　 /　 ROBLOX · GODOT 4 · BLENDER</div>
 <h2>De uma ideia para uma habilidade</h2>
 <p>Mande a imagem, ou só a ideia. A IA cria as peças no Blender, compara com a imagem e gera a animação do corpo inteiro, o efeito e os scripts, com tempo de espera, alcance e dano na hora do impacto.</p>
 <img src="personagem.jpg" width="1806" height="606" alt="Um raio arremessado e um salto com golpe de fogo, do preparo ao impacto">
@@ -31,22 +54,16 @@ rtkx install</pre>
 <pre>rtkx skill --fx
 rtkx fx new MeuRaio raio.json lightning-strike
 rtkx fx build raio.json --out saida --engine all</pre>
-<footer>As imagens são exemplos incluídos, vistos no Blender. Precisa do Blender 5. Testado no Windows com a Godot 4.7.2 e no Roblox Studio, em um lugar de teste com um jogador. Ainda não testado: o importador de FBX do Studio, a cena em um jogo publicado, vários jogadores e celular. O resultado chega perto de um desenho, mas não fica idêntico. <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.10/GUIDE.md#criar-habilidades">Guia ↗</a></footer></section>
-<section id="cofre"><div class="tag">0.7.0-BETA.10　 /　 DEMONSTRAÇÃO COM DADOS FICTÍCIOS</div>
+<footer>As imagens são exemplos incluídos, vistos no Blender. Precisa do Blender 5. Testado no Windows com a Godot 4.7.2 e no Roblox Studio, em um lugar de teste com um jogador. Ainda não testado: o importador de FBX do Studio, a cena em um jogo publicado, vários jogadores e celular. O resultado chega perto de um desenho, mas não fica idêntico. <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.12/GUIDE.md#criar-habilidades">Guia ↗</a></footer></section>
+<section id="cofre"><div class="tag">0.7.0-BETA.12　 /　 DEMONSTRAÇÃO COM DADOS FICTÍCIOS</div>
 <h2>Um cofre que você lê e a IA consulta</h2>
 <p>Notas, pessoas, conversas e decisões em arquivos .md no seu computador, que também abrem no Obsidian. Clique nos nomes para seguir as ligações.</p>
 <div id="demo"><div id="demoList" role="group" aria-label="Notas"></div><article id="demoPage" aria-live="polite"></article></div>
 <h3>O que a IA recebe quando você pergunta</h3>
 <div id="demoAsk" role="group" aria-label="Perguntas"></div>
 <pre id="demoAnswer" aria-live="polite"></pre><p id="demoCost" class="plus"></p>
-<footer>Trechos e contagem gerados pela busca real do RTKX Plus. A busca é por palavras e tolera um erro de letra. A IA pode enviar sinônimos. Notas de uma linha não economizam. Os trechos consultados entram na conversa com a IA. <a href="https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.10">Baixar a beta.10 ↗</a> · <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.10/GUIDE.md#cofre">Guia ↗</a></footer></section>
-<section id="economia"><div class="tag">0.7.0-BETA.10　 /　 23 TAREFAS SINTÉTICAS</div>
-<div class="bar"><h2>Quanto economiza, e quando não</h2>
-<label>Mostrar <select id="outcome"><option value="all">Todas as tarefas</option><option value="win">Economiza</option><option value="tie">Empata</option><option value="loss">Custa mais</option></select></label></div>
-<div id="savingsMetrics" aria-live="polite"></div>
-<div id="savingsRows"></div>
-<p id="savingsNote">Leitura direta em azul, RTKX Plus em verde. Em arquivos pequenos ou num único intervalo curto, ler direto custa menos.</p>
-<footer>o200k_base · Pedidos e respostas medidos em casos sintéticos fixos. Reproduza com <code>rtkx token-bench</code>. Não estima a fatura. <a href="data/adaptive07.json">Dados JSON</a> · <a href="https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.10">Beta.9 ↗</a></footer></section>
+<footer>Trechos e contagem gerados pela busca real do RTKX Plus. A busca é por palavras e tolera um erro de letra. A IA pode enviar sinônimos. Notas de uma linha não economizam. Os trechos consultados entram na conversa com a IA. <a href="https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.12">Baixar a beta.12 ↗</a> · <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.12/GUIDE.md#cofre">Guia ↗</a></footer></section>
+<details id="historico"><summary><span>Medições das versões anteriores</span></summary>
 <section id="current"><div class="tag">0.5.0 → 0.6.0　 /　 MCP</div>
 <div class="bar"><h2>Registros verificados</h2>
 <label>Comparar <select id="scenario"><option value="total">Sessão completa</option><option value="tree">Árvore do Studio</option><option value="blender">Cena do Blender</option><option value="function">Função Luau</option><option value="startup">Ferramentas e instruções</option><option value="legacy">Seis buscas pontuais</option></select></label></div>
@@ -71,6 +88,7 @@ rtkx fx build raio.json --out saida --engine all</pre>
 <div id="comparison" aria-live="polite"></div>
 <p>Mesmas seis tarefas de leitura exata. A versão 0.4 compacta reutilizou 21 linhas e economizou 5,4% na sessão frente à 0.3 compacta. Aqui o custo inicial inclui ferramentas, instruções e descoberta do Studio.</p></section>
 <section id="terminal"><div class="tag">TERMINAL　 /　 SOMENTE SAÍDA</div><h2>Quais módulos o script importa?</h2><div id="commands"></div><p>Todos os comandos localizaram as duas importações. A prévia e o grafo incluem contexto extra. Uma busca literal também pode incluir comentários.</p></section>
+</details>
 <section id="community"><div class="bar"><h2>Comunidade</h2><a href="https://github.com/Rogeriomatador/rtkx-plus/issues/1">Registrar uso voluntário ↗</a></div>
 <div id="counts"></div><p id="asof"></p><p>O uso declarado conta reações 👍 públicas na primeira issue. Downloads incluem repetições e testes. O RTKX Plus não envia telemetria de instalação.</p></section>
 <footer>RTKX Plus　 /　 Rogeriomatador e colaboradores · <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/main/CREDITS.md">Equipe e referências</a> · <a href="data/benchmark.json">Dados JSON</a></footer>

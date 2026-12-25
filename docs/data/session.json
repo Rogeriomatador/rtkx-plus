@@ -1,0 +1,62 @@
+[
+  {
+    "version": "0.7.0-beta.10",
+    "client": "2.1.358 (Claude Code)",
+    "note": "Local stand-in for the API: no model answered.",
+    "moments": {
+      "first message": {
+        "schema": "no",
+        "rule": false
+      },
+      "message after connecting": {
+        "schema": "after ToolSearch",
+        "rule": false
+      },
+      "after /compact": {
+        "schema": "no",
+        "rule": false
+      },
+      "subagent": {
+        "schema": "no",
+        "rule": false
+      }
+    },
+    "requestsToConnect": 3,
+    "connectReplyTokens": 252,
+    "remindersIn8LargeReads": 0,
+    "contextCharsAdded": {
+      "whole file with Read": 21394,
+      "one function by name": 815
+    }
+  },
+  {
+    "version": "0.7.0-beta.12",
+    "client": "2.1.358 (Claude Code)",
+    "note": "Local stand-in for the API: no model answered.",
+    "moments": {
+      "first message": {
+        "schema": "session",
+        "rule": true
+      },
+      "message after connecting": {
+        "schema": "session",
+        "rule": true
+      },
+      "after /compact": {
+        "schema": "session",
+        "rule": true
+      },
+      "subagent": {
+        "schema": "session",
+        "rule": true
+      }
+    },
+    "requestsToConnect": 2,
+    "connectReplyTokens": 246,
+    "remindersIn8LargeReads": 4,
+    "contextCharsAdded": {
+      "whole file with Read": 21729,
+      "one function by name": 417
+    }
+  }
+]

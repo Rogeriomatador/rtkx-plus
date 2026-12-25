@@ -1,0 +1,93 @@
+{
+  "encoding": "o200k_base",
+  "scope": "Requests and replies for one definition. Excludes model output, cache and answer quality. Files in this repository.",
+  "rows": [
+    {
+      "file": "install.cjs",
+      "name": "save",
+      "whole": 3624,
+      "grepRead": 301,
+      "outlineRecall": 450,
+      "symbol": 238,
+      "project": 365
+    },
+    {
+      "file": "install.cjs",
+      "name": "setToml",
+      "whole": 3624,
+      "grepRead": 630,
+      "outlineRecall": 775,
+      "symbol": 565,
+      "project": 562
+    },
+    {
+      "file": "install.cjs",
+      "name": "stableNode",
+      "whole": 3624,
+      "grepRead": 306,
+      "outlineRecall": 347,
+      "symbol": 136,
+      "project": 133
+    },
+    {
+      "file": "workspace.cjs",
+      "name": "resolve",
+      "whole": 1518,
+      "grepRead": 238,
+      "outlineRecall": 264,
+      "symbol": 122,
+      "project": 131
+    },
+    {
+      "file": "vault.cjs",
+      "name": "aiSave",
+      "whole": 6758,
+      "grepRead": 531,
+      "outlineRecall": 832,
+      "symbol": 495,
+      "project": 492
+    },
+    {
+      "file": "mcp.cjs",
+      "name": "usage",
+      "whole": 8907,
+      "grepRead": 383,
+      "outlineRecall": 507,
+      "symbol": 288,
+      "project": 220
+    },
+    {
+      "file": "outline.cjs",
+      "name": "digest",
+      "whole": 3351,
+      "grepRead": 1034,
+      "outlineRecall": 996,
+      "symbol": 869,
+      "project": "224 (candidates only)"
+    },
+    {
+      "file": "godot.cjs",
+      "name": "find",
+      "whole": 3279,
+      "grepRead": 303,
+      "outlineRecall": 418,
+      "symbol": 259,
+      "project": "135 (candidates only)"
+    },
+    {
+      "file": "blender/scene_report.py",
+      "name": "scene_report",
+      "whole": 748,
+      "grepRead": 503,
+      "outlineRecall": 546,
+      "symbol": 461,
+      "project": 457
+    }
+  ],
+  "total": {
+    "whole": 35433,
+    "grepRead": 4229,
+    "outlineRecall": 5135,
+    "symbol": 3433
+  }
+}

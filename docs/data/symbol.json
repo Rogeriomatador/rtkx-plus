@@ -5,8 +5,8 @@
     {
       "file": "install.cjs",
       "name": "save",
-      "whole": 3624,
-      "grepRead": 301,
+      "whole": 3630,
+      "grepRead": 391,
       "outlineRecall": 450,
       "symbol": 238,
       "project": 365
@@ -14,7 +14,7 @@
     {
       "file": "install.cjs",
       "name": "setToml",
-      "whole": 3624,
+      "whole": 3630,
       "grepRead": 630,
       "outlineRecall": 775,
       "symbol": 565,
@@ -23,7 +23,7 @@
     {
       "file": "install.cjs",
       "name": "stableNode",
-      "whole": 3624,
+      "whole": 3630,
       "grepRead": 306,
       "outlineRecall": 347,
       "symbol": 136,
@@ -85,8 +85,8 @@
     }
   ],
   "total": {
-    "whole": 35433,
-    "grepRead": 4229,
+    "whole": 35451,
+    "grepRead": 4319,
     "outlineRecall": 5135,
     "symbol": 3433
   }

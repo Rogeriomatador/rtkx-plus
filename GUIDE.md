@@ -177,6 +177,8 @@ O aviso não bloqueia, não altera e não esconde nada. Ele roda depois da leitu
 
 O aviso precisa do Claude Code 2.1.139 ou superior. No Codex e no Cursor valem as instruções do servidor e a resposta do `connect`, sem o aviso. A decisão de chamar a ferramenta continua sendo da IA.
 
+Se o Claude Code pedir permissão para a ferramenta `rtkx`, escolha a opção de não perguntar de novo. Recusar, ou deixar o pedido parado, leva a IA de volta às leituras comuns.
+
 Para conferir o que chega à IA em cada momento, sem conta e sem custo, rode `node research/session/wire.cjs` no checkout. Para medir com o seu Claude, `node research/session/trial.cjs --yes`, que gasta tokens da sua conta.
 
 ### Usar em outras IAs

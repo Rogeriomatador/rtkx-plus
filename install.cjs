@@ -142,9 +142,7 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
       const text=c.toml?setToml(before,entry):setJson(before,entry,c.extra)
       const changed=dry?text!==before:save(c.file,text,home)
       if(!dry&&!remove&&c.skills){
-        const dir=path.join(c.skills,'rtkx')
-        fs.mkdirSync(dir,{recursive:true})
-        fs.copyFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),path.join(dir,'SKILL.md'))
+        save(path.join(c.skills,'rtkx','SKILL.md'),fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),'utf8'),home) // A changed copy goes to the backups first.
       }
       done.push(key)
       log((dry?'[simulação] ':'')+c.name+': '+(remove?'cadastro removido':changed?'cadastrado':'já estava em dia')+' · '+c.file)
@@ -178,7 +176,7 @@ function refreshSkills({home=os.homedir()}={}){
   const done=[]
   for(const c of Object.values(clients(home)))if(c.skills){
     const target=path.join(c.skills,'rtkx','SKILL.md')
-    if(fs.existsSync(target)){fs.copyFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),target);done.push(c.name)}
+    if(fs.existsSync(target)){if(save(target,fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),'utf8'),home))done.push(c.name)}
   }
   return done
 }

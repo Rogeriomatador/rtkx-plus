@@ -48,9 +48,10 @@ function native(input){
   const name=shellRead(a.command),text=typeof r==='string'?r:r.stdout
   return name&&typeof text==='string'?{name,chars:text.length}:null
 }
-// Only files the server can open: inside the project folder of this session.
-function inside(name,cwd){
-  const rel=path.relative(cwd,path.resolve(cwd,name))
+// Only files the server can open: inside the project folder of this session. The current folder can be deeper,
+// after a cd, while the server keeps the folder where the session began.
+function inside(name,cwd,root){
+  const rel=path.relative(root,path.resolve(cwd,name))
   return rel&&!rel.startsWith('..')&&!path.isAbsolute(rel)?rel.replaceAll('\\','/'):null
 }
 function message(rel,n,mode){
@@ -60,10 +61,10 @@ function message(rel,n,mode){
   return 'RTKX Plus: this native read put about '+n.toLocaleString('en-US')+' tokens in the context. The rtkx tool answers with less: '+
     JSON.stringify(calls[0])+' gives the outline or digest, '+JSON.stringify(calls[1])+' the exact code of one name.'
 }
-function react(input,{home=os.homedir(),mode='compact',now=Date.now()}={}){
+function react(input,{home=os.homedir(),mode='compact',now=Date.now(),project=process.env.CLAUDE_PROJECT_DIR}={}){
   const read=native(input)
   if(!read||read.chars<MIN)return null
-  const rel=inside(read.name,typeof input.cwd==='string'?input.cwd:process.cwd())
+  const cwd=typeof input.cwd==='string'?input.cwd:process.cwd(),rel=inside(read.name,cwd,project||cwd)
   if(!rel)return null
   const n=tokens(read.chars),d=load(home),today=d.days[day(now)]??={reads:0,tokens:0}
   today.reads++;today.tokens+=n

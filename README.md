@@ -48,7 +48,7 @@ O resultado chega perto, mas não fica idêntico a um desenho. Testado no Window
 {"op":"capture","view":"auto","query":"NomeDaFuncao"}
 ~~~
 
-Uma chamada procura no projeto e devolve o código exato, sem precisar do arquivo. Em 9 definições deste repositório, pedidos e respostas somaram **3.433 tokens**, contra 4.229 de grep seguido da leitura do trecho exato (**19% a menos**) e 5.135 de outline seguido de recall. O teste informa o arquivo nos três casos e não mede respostas do modelo nem a fatura. [Dados](docs/data/symbol.json) · `node scripts/symbol-bench.cjs`
+Uma chamada procura no projeto e devolve o código exato, sem precisar do arquivo. Em 9 definições deste repositório, pedidos e respostas somaram **3.433 tokens**, contra 4.319 de grep seguido da leitura do trecho exato (**21% a menos**) e 5.135 de outline seguido de recall. O teste informa o arquivo nos três casos e não mede respostas do modelo nem a fatura. [Dados](docs/data/symbol.json) · `node scripts/symbol-bench.cjs`
 
 ## Em tarefas completas
 

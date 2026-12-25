@@ -26,7 +26,7 @@ O número beta.11 não foi publicado.
 | Subagente | escondida, sem regra | carregada, com a regra |
 | Pedidos ao modelo para conectar | 3 | 2 |
 
-- **Mapa de arquivo:** 41.711 → 22.410 tokens (−46,3%) nos 232 arquivos de código deste repositório com até 400 símbolos. Nenhum ficou maior (`node scripts/outline-labels-bench.cjs`).
+- **Mapa de arquivo:** 41.719 → 22.408 tokens (−46,3%) nos 232 arquivos de código deste repositório com até 400 símbolos. Nenhum ficou maior (`node scripts/outline-labels-bench.cjs`).
 - **Custo fixo, para comparar:** a definição foi de 393 para 402 tokens e as instruções de 83 para 89. Como a definição agora entra em toda sessão do Claude Code, uma sessão que não usa o RTKX paga cerca de 400 tokens a mais. A resposta do `connect` foi de 220 para 223.
 
 ### Não testado

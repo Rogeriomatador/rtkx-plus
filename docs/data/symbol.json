@@ -5,64 +5,64 @@
     {
       "file": "install.cjs",
       "name": "save",
-      "whole": 2355,
-      "grepRead": 270,
-      "outlineRecall": 414,
-      "symbol": 242,
-      "project": 250
+      "whole": 3624,
+      "grepRead": 301,
+      "outlineRecall": 450,
+      "symbol": 238,
+      "project": 365
     },
     {
       "file": "install.cjs",
       "name": "setToml",
-      "whole": 2355,
-      "grepRead": 620,
-      "outlineRecall": 739,
-      "symbol": 569,
-      "project": 566
+      "whole": 3624,
+      "grepRead": 630,
+      "outlineRecall": 775,
+      "symbol": 565,
+      "project": 562
     },
     {
       "file": "install.cjs",
       "name": "stableNode",
-      "whole": 2355,
-      "grepRead": 201,
-      "outlineRecall": 311,
-      "symbol": 140,
-      "project": 137
+      "whole": 3624,
+      "grepRead": 306,
+      "outlineRecall": 347,
+      "symbol": 136,
+      "project": 133
     },
     {
       "file": "workspace.cjs",
       "name": "resolve",
-      "whole": 1230,
-      "grepRead": 212,
-      "outlineRecall": 286,
-      "symbol": 119,
-      "project": 128
+      "whole": 1518,
+      "grepRead": 238,
+      "outlineRecall": 264,
+      "symbol": 122,
+      "project": 131
     },
     {
       "file": "vault.cjs",
       "name": "aiSave",
-      "whole": 6557,
+      "whole": 6758,
       "grepRead": 531,
-      "outlineRecall": 1075,
-      "symbol": 497,
-      "project": 494
+      "outlineRecall": 832,
+      "symbol": 495,
+      "project": 492
     },
     {
       "file": "mcp.cjs",
       "name": "usage",
-      "whole": 8100,
-      "grepRead": 381,
-      "outlineRecall": 642,
-      "symbol": 289,
-      "project": 206
+      "whole": 8907,
+      "grepRead": 383,
+      "outlineRecall": 507,
+      "symbol": 288,
+      "project": 220
     },
     {
       "file": "outline.cjs",
       "name": "digest",
-      "whole": 3113,
-      "grepRead": 988,
-      "outlineRecall": 1203,
-      "symbol": 827,
+      "whole": 3351,
+      "grepRead": 1034,
+      "outlineRecall": 996,
+      "symbol": 869,
       "project": "224 (candidates only)"
     },
     {
@@ -70,24 +70,24 @@
       "name": "find",
       "whole": 3279,
       "grepRead": 303,
-      "outlineRecall": 629,
-      "symbol": 258,
-      "project": 255
+      "outlineRecall": 418,
+      "symbol": 259,
+      "project": "135 (candidates only)"
     },
     {
       "file": "blender/scene_report.py",
       "name": "scene_report",
       "whole": 748,
       "grepRead": 503,
-      "outlineRecall": 556,
-      "symbol": 463,
-      "project": 459
+      "outlineRecall": 546,
+      "symbol": 461,
+      "project": 457
     }
   ],
   "total": {
-    "whole": 30092,
-    "grepRead": 4009,
-    "outlineRecall": 5855,
-    "symbol": 3404
+    "whole": 35433,
+    "grepRead": 4229,
+    "outlineRecall": 5135,
+    "symbol": 3433
   }
 }

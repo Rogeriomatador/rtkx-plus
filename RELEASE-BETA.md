@@ -1,6 +1,12 @@
-# RTKX Plus 0.7.0-beta.10
+# RTKX Plus 0.7.0-beta.12
 
 Prévia experimental para testes locais. A versão estável continua na 0.6.0.
+
+### Sessão contínua
+
+- Depois de “Conecte ao RTKX Plus”, a IA segue usando o RTKX nas mensagens seguintes, depois de `/compact` e nos subagentes. Veja o [guia](GUIDE.md#sessão-contínua).
+- `rtkx install` liga um aviso opcional no Claude Code para leituras grandes feitas sem o RTKX. `rtkx hook off` desliga.
+- Teste com o seu Claude: `node research/session/trial.cjs --yes` no checkout. Ele gasta tokens da sua conta.
 
 ### Criar habilidades
 
@@ -45,7 +51,7 @@ npm pack --ignore-scripts
 Para testar o arquivo de distribuição em uma pasta vazia, copie o pacote para ela e execute
 
 ~~~sh
-npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.10.tgz
+npm install --ignore-scripts --no-save ./rtkx-plus-local-0.7.0-beta.12.tgz
 node node_modules/rtkx-plus-local/rtkx.cjs --version
 ~~~
 

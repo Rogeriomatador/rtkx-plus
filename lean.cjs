@@ -40,38 +40,11 @@ function createHandles(hash=sha,limit=4096){
 const isHandle=s=>/^@[0-9a-f]{6,64}$/.test(s)
 const note=d=>' normalized records'+(d.note?' '+d.note:'')
 const quote=p=>/[\s"]/.test(p)?JSON.stringify(p):p
-const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
-const clip=(s,n)=>s.length>n?s.slice(0,n).replace(/[\uD800-\uDBFF]$/,'')+'…':s
-// Name and parameters. Return types and modifiers stay in the source.
-function label(item){
-  const {nameOf}=require('./symbol.cjs'),t=item.text.trim(),name=item.name??nameOf(t)
-  if(!name||/^(?:#|\[|impl\b)/.test(t))return clip(t,60)
-  if(/^(?:[\w@]+\s+)*(?:class|interface|enum|struct|trait|type|namespace|module|mod|object)\s/.test(t))return clip(name,60)
-  // Strings and type parameters can hold brackets of their own.
-  const flat=t.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,s=>'_'.repeat(s.length))
-  const after=new RegExp('(?<![\\w$])'+escape(name)+'(?![\\w$])').exec(t)
-  if(!after)return clip(t,60)
-  const from=after.index+name.length,rest=t.slice(from)
-  let past=from
-  if(flat[from]==='<')for(let n=0;past<flat.length;past++){
-    if(flat[past]==='<')n++
-    else if(flat[past]==='>'&&!'=-'.includes(flat[past-1])&&--n===0){past++;break}
-  }
-  const arrow=/^[^(]*=\s*(?:async\s*)?([\w$]+)\s*=>/.exec(rest)
-  if(arrow)return clip(name+'('+arrow[1]+')',60)
-  const eq=/^[^(]*:.*?=\s*(?=(?:async\s*)?(?:function\b|\())/.exec(rest),open=flat.indexOf('(',eq?from+eq[0].length:past)
-  if(open<0)return clip(name,60)
-  let depth=0
-  for(let i=open;i<t.length;i++){
-    if('([{'.includes(flat[i]))depth++
-    else if(')]}'.includes(flat[i])&&--depth===0)return clip(name+t.slice(open,i+1),60)
-  }
-  return clip(name+t.slice(open),59)+(name.length+t.length-open>59?'':'…')
-}
+const {label,span:short,clip,escape}=require('./label.cjs')
 function outline(items,rows,head){
   const page=items.slice(0,PAGE)
   return [head+' '+rows+' rows '+items.length+' symbols'+(items.length>PAGE?' next='+PAGE+' (op capture, view outline, offset)':''),
-    ...page.map(x=>' '.repeat(Math.min(x.depth,6))+x.row+'-'+x.end+(x.guess?'~':'')+' '+label(x))].join('\n')
+    ...page.map(x=>' '.repeat(Math.min(x.depth,6))+short(x)+' '+label(x))].join('\n')
 }
 // Previews start at most 40 characters before the match, so a cut never hides it.
 const shorten=(s,widest=0)=>clip(s,Math.max(160,60+widest))

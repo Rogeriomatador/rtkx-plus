@@ -14,7 +14,7 @@ Os testes de [conexão compacta](dashboard.test.cjs) e [cartão MCP Apps](v05.te
 
 **[Meu consumo](GUIDE.md#painel-pessoal)** · Rode `node rtkx.cjs dashboard local` no checkout para visualizar o grafo do perfil no navegador.
 
-[**Baixar a beta.10**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.10) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+[**Baixar a beta.12**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.12) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
 
 A instalação estável abaixo continua na 0.6.0. As seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
@@ -83,11 +83,13 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.10/rtkx-plus-local-0.7.0-beta.10.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.12/rtkx-plus-local-0.7.0-beta.12.tgz
 rtkx install
 ~~~
 
 O segundo comando encontra o Claude Code, o Codex e o Cursor, cadastra esta versão e testa a conexão. Feche e abra o cliente e diga **“Conecte ao RTKX Plus”**. A partir daí, ele pode ler os arquivos de texto do projeto aberto em cada sessão, exceto segredos e pastas geradas. Para limitar a uma pasta, use `rtkx install --root PASTA`. `rtkx install --dry-run` só mostra o que faria, e `rtkx uninstall` desfaz o cadastro.
+
+Depois de conectar, não é preciso pedir de novo: a IA segue usando o RTKX nas mensagens seguintes. No Claude Code, a instalação também liga um aviso para leituras grandes feitas por fora. `rtkx hook off` desliga. [Como funciona](GUIDE.md#sessão-contínua)
 
 ### Atualizar
 

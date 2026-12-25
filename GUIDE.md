@@ -1,4 +1,4 @@
-# RTKX Plus 0.7.0-beta.10
+# RTKX Plus 0.7.0-beta.12
 
 ## Godot 4
 
@@ -151,12 +151,33 @@ Encontre um objeto no Blender, leia uma função no Studio ou consulte vários t
 Instale Node.js 24 ou superior. No Windows, se necessário use npm.cmd e rtkx.cmd.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.10/rtkx-plus-local-0.7.0-beta.10.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.12/rtkx-plus-local-0.7.0-beta.12.tgz
 rtkx connect
 rtkx guide "roblox ui celular"
 ~~~
 
 O teste abre um cliente e um servidor temporários, negocia MCP, lista as ferramentas e consulta a conexão. Para ligar o Roblox Studio no Windows, abra o projeto, habilite o MCP oficial e teste `rtkx connect --studio auto`. O modo auto procura o executável citado pelo lançador oficial local. Se não encontrar, use `--studio "caminho/StudioMCP.exe"`. Forneça somente o executável oficial confiável.
+
+### Sessão contínua
+
+Até a beta.10, a IA podia conectar em uma mensagem e voltar às leituras comuns na seguinte. O Claude Code escondia a ferramenta atrás de uma busca, a resposta da conexão não dizia para continuar, e os subagentes não recebiam instrução nenhuma. Desde a beta.12:
+
+- A ferramenta entra no contexto junto com a sessão e continua lá depois de `/compact` e nos subagentes. São cerca de 400 tokens por sessão. Para voltar ao modo escondido, use `"alwaysLoad": false` na entrada `rtkx` do cliente (Claude Code 2.1.287 ou superior).
+- A resposta do `connect` traz o campo `session`, com a regra para as próximas mensagens.
+- `rtkx install` liga um aviso no Claude Code. Quando a IA lê inteiro, sem o RTKX, um arquivo de código, log ou JSON com 6 KiB ou mais, ela recebe uma linha com o custo estimado e a chamada equivalente. O aviso aparece na 1ª, 2ª, 4ª, 8ª leitura, e assim por diante, para não gastar o que quer economizar.
+
+O aviso não bloqueia, não altera e não esconde nada. Ele roda depois da leitura, por cerca de 30 ms no computador de teste, e fica em silêncio se algo falhar. Guarda em `~/.rtkx/native-reads.json` só totais por dia e um contador por sessão, sem nomes de arquivos.
+
+| Comando | O que faz |
+|---|---|
+| `rtkx hook` | Mostra se o aviso está ligado e quantas leituras grandes passaram por fora nos últimos 7 dias |
+| `rtkx hook off` | Desliga. `on` religa |
+| `rtkx install --no-hook` | Cadastra sem o aviso |
+| `rtkx uninstall` | Remove o cadastro, o aviso e a skill que não foi modificada |
+
+O aviso precisa do Claude Code 2.1.139 ou superior. No Codex e no Cursor valem as instruções do servidor e a resposta do `connect`, sem o aviso. A decisão de chamar a ferramenta continua sendo da IA.
+
+Para conferir o que chega à IA em cada momento, sem conta e sem custo, rode `node research/session/wire.cjs` no checkout. Para medir com o seu Claude, `node research/session/trial.cjs --yes`, que gasta tokens da sua conta.
 
 ### Usar em outras IAs
 

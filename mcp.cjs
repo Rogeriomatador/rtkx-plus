@@ -396,7 +396,7 @@ async function serve(args) {
           if(newer)status.update={...newer,note:'Tell the person. Run it only if they ask.'}
           const skill=session.staleSkill()
           if(skill)status.skill=skill
-          if(compact)status.session=session.next[lean?'lean':'compact']
+          status.session=session.next[lean?'lean':'compact']
           if(a.usage) status.usage=short(usage())
           if(a.video){
             status.clip=app.clip

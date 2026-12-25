@@ -123,10 +123,10 @@ async function symbols(d) {
 }
 function render(d,items,ends,limit,offset){
   const page=items.slice(offset,offset+limit)
-  const clip=s=>s.length>110?s.slice(0,110).replace(/[\uD800-\uDBFF]$/,'')+'…':s
+  const {line,span}=require('./label.cjs')
   const head=d.id+' outline '+items.length+' symbols/'+d.rows.length+' rows'+ends+
     (offset+page.length<items.length?' next='+(offset+page.length):'')+' · recall id start end'
-  return [head,...page.map(it=>' '.repeat(Math.min(it.depth,6))+it.row+'-'+it.end+(it.guess?'~':'')+' '+clip(it.text))].join('\n')
+  return [head,...page.map(it=>' '.repeat(Math.min(it.depth,6))+span(it)+' '+line(it))].join('\n')
 }
 const flag=/\b(?:error|errors|err!|fail(?:ed|ure|s)?|exception|traceback|panic|fatal|assert(?:ion)?|warn(?:ing)?|denied|refused|cannot|unable|undefined|not found|timeout|timed out|segfault|exit code [1-9])\b|[✖✗×❌]|^\s*at\s+\S+\s*\(/i
 // `0 errors` and `no warnings` report success. The rest of the line can still flag it.

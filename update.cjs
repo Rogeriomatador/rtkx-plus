@@ -133,6 +133,8 @@ async function command(argv,{home=os.homedir(),get=fetch,run=npm,log=console.log
     if(got!==target)throw Error('A instalação terminou, mas a versão ativa é '+(got||'desconhecida')+'. Rode:\n'+manual(target))
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
   try{write(home,{...read(home),checked:0})}catch{}
+  // Loaded only now, so it is the installer of the version that was just installed.
+  try{const names=require('./install.cjs').refreshSkills?.({home});if(names?.length)log('Skill atualizada: '+names.join(', '))}catch{}
   log('RTKX Plus '+target+' instalado. Feche e abra o cliente de IA.\nPara voltar: rtkx update --to '+installed)
 }
 module.exports={parse,compare,newest,notice,fetchPackage,command,disabled,read,write}

@@ -127,7 +127,8 @@ async function exchanges(){
     const cfg=JSON.parse(require('../rtkx.cjs').run(['config','--root',root,'--tools','compact','--meter','o200k_base']))
     await client.connect(new StdioClientTransport(cfg.mcpServers.rtkx))
     assert.equal(client.getServerVersion().version,version)
-    const tools=json((await client.listTools()).tools)
+    // What the model receives: clients keep _meta for themselves.
+    const tools=json((await client.listTools()).tools.map(({_meta,...t})=>t))
     const prompt=(await client.getPrompt({name:'connect-rtkx'})).messages[0].content.text
     result.push(compare('compact-tools','beta2-discovery',333,count(tools)))
     result.push(compare('connect-prompt','beta2-instructions',582,count(prompt)))

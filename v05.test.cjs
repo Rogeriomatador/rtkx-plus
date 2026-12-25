@@ -175,7 +175,10 @@ test('compact tool definition stays small',async t=>{
   const enc=require('js-tiktoken').getEncoding('o200k_base')
   const root=tmp(t)
   const client=await open(t,['--root',root,'--tools','compact'])
-  const tokens=enc.encode(JSON.stringify((await client.listTools()).tools),[],[]).length
+  // The client keeps _meta for itself: the model receives name, description and schema.
+  const tools=(await client.listTools()).tools
+  assert.equal(tools[0]._meta["anthropic/alwaysLoad"],true)
+  const tokens=enc.encode(JSON.stringify(tools.map(({_meta,...t})=>t)),[],[]).length
   assert.ok(tokens<=340,'tool definition '+tokens+' tokens')
   assert.ok(enc.encode(client.getInstructions(),[],[]).length<=90)
 })

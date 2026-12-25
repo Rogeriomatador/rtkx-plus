@@ -8,7 +8,7 @@ function clients(home,env=process.env){
     process.platform==='darwin'?path.join(home,'Library','Application Support','Claude'):path.join(home,'.config','Claude')
   const codex=env.CODEX_HOME||path.join(home,'.codex'),claude=env.CLAUDE_CONFIG_DIR
   return {
-    claude:{name:'Claude Code',file:claude?path.join(claude,'.claude.json'):path.join(home,'.claude.json'),marks:[claude||path.join(home,'.claude')],extra:{type:'stdio'},skills:path.join(claude||path.join(home,'.claude'),'skills')},
+    claude:{name:'Claude Code',file:claude?path.join(claude,'.claude.json'):path.join(home,'.claude.json'),marks:[claude||path.join(home,'.claude')],extra:{type:'stdio'},skills:path.join(claude||path.join(home,'.claude'),'skills'),hooks:path.join(claude||path.join(home,'.claude'),'settings.json')},
     codex:{name:'Codex',file:path.join(codex,'config.toml'),marks:[codex],toml:true,skills:path.join(codex,'skills')},
     cursor:{name:'Cursor',file:path.join(home,'.cursor','mcp.json'),marks:[path.join(home,'.cursor')]},
     // Not automatic: these folders can exist without the client, or the client has no project folder.
@@ -34,6 +34,23 @@ function setJson(text,entry,extra){
     const {command,args,type,...kept}=data.mcpServers?.rtkx||{}
     data.mcpServers={...data.mcpServers,rtkx:{...extra,command:entry.command,args:entry.args,...kept}}
   }else if(data.mcpServers)delete data.mcpServers.rtkx
+  return JSON.stringify(data,null,2)+'\n'
+}
+const MARK='rtkx-aviso'
+const ours=h=>h?.type==='command'&&Array.isArray(h.args)&&h.args.at(-1)===MARK
+// The reminder of large native reads in the Claude Code settings. hook null removes it and leaves no empty group behind.
+function setHook(text,hook){
+  let data
+  try{data=text.trim()?JSON.parse(text.replace(/^\uFEFF/,'')):{}}catch{throw Error('JSON inválido ou com comentários')}
+  const plain=x=>x&&typeof x==='object'&&!Array.isArray(x)
+  if(!plain(data)||data.hooks!==undefined&&!plain(data.hooks)||data.hooks?.PostToolUse!==undefined&&!Array.isArray(data.hooks.PostToolUse))throw Error('Formato inesperado')
+  const had=data.hooks?.PostToolUse??[]
+  const kept=had.map(g=>Array.isArray(g?.hooks)&&g.hooks.some(ours)?{...g,hooks:g.hooks.filter(h=>!ours(h))}:g).filter(g=>!Array.isArray(g?.hooks)||g.hooks.length||had.includes(g))
+  if(hook)kept.push({matcher:'Read|Bash|PowerShell',hooks:[{type:'command',command:hook.command,args:hook.args,timeout:5}]})
+  if(!hook&&!had.some(g=>Array.isArray(g?.hooks)&&g.hooks.some(ours)))return text
+  data.hooks={...data.hooks,PostToolUse:kept}
+  if(!kept.length)delete data.hooks.PostToolUse
+  if(!Object.keys(data.hooks).length)delete data.hooks
   return JSON.stringify(data,null,2)+'\n'
 }
 function setToml(text,entry){
@@ -100,9 +117,10 @@ function defaults(){
 }
 function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
   const names=[],flags=[],all=clients(home)
-  let dry=false
+  let dry=false,hooks=true
   for(let i=0;i<argv.length;i++){
     if(argv[i]==='--dry-run')dry=true
+    else if(argv[i]==='--no-hook')hooks=false
     else if(argv[i].startsWith('--')){if(argv[i+1]===undefined)throw Error('Falta o valor de '+argv[i]);flags.push(argv[i],argv[++i])}
     else if(Object.hasOwn(all,argv[i]))names.push(argv[i])
     else throw Error('Clientes: '+Object.keys(all).join(', '))
@@ -119,6 +137,7 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
     const c=all[key]
     try{
       const before=fs.existsSync(c.file)?fs.readFileSync(c.file,'utf8'):''
+      if(remove)clean(c,{home,dry,log})
       if(remove&&!before)continue
       const text=c.toml?setToml(before,entry):setJson(before,entry,c.extra)
       const changed=dry?text!==before:save(c.file,text,home)
@@ -129,9 +148,54 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
       }
       done.push(key)
       log((dry?'[simulação] ':'')+c.name+': '+(remove?'cadastro removido':changed?'cadastrado':'já estava em dia')+' · '+c.file)
+      if(!remove&&c.hooks)hook(c,hooks?{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),used.includes('lean')?'lean':'compact',MARK]}:null,{home,dry,log})
     }catch(e){failed.push(key);log(c.name+': não alterado. '+e.message+'. Arquivo: '+c.file)}
   }
   return {done,failed,flags:used,dry}
+}
+// A settings file that cannot be read never stops the registration: the reminder is optional.
+function hook(c,entry,{home,dry,log}){
+  try{
+    const before=fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):'',text=setHook(before,entry)
+    if(text===before)return
+    if(!dry)save(c.hooks,text,home)
+    log((dry?'[simulação] ':'')+c.name+': aviso de leituras grandes '+(entry?'ligado. Para desligar: rtkx hook off':'desligado')+' · '+c.hooks)
+  }catch(e){log(c.name+': aviso de leituras grandes não alterado. '+e.message+'. Arquivo: '+c.hooks)}
+}
+// Uninstall takes back the reminder and the skill, when the skill is still the copy that came with this version.
+function clean(c,o){
+  if(c.hooks)hook(c,null,o)
+  if(!c.skills)return
+  const dir=path.join(c.skills,'rtkx'),file=path.join(dir,'SKILL.md')
+  try{
+    if(!fs.readFileSync(file).equals(fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'))))return
+    if(!o.dry){fs.rmSync(file);if(!fs.readdirSync(dir).length)fs.rmdirSync(dir)}
+    o.log((o.dry?'[simulação] ':'')+c.name+': skill removida · '+file)
+  }catch{}
+}
+// After rtkx update: only where the skill is already installed.
+function refreshSkills({home=os.homedir()}={}){
+  const done=[]
+  for(const c of Object.values(clients(home)))if(c.skills){
+    const target=path.join(c.skills,'rtkx','SKILL.md')
+    if(fs.existsSync(target)){fs.copyFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),target);done.push(c.name)}
+  }
+  return done
+}
+// rtkx hook [on|off]: without a word, only tells the state.
+function hookCommand([word,...rest],{home=os.homedir(),log=console.log}={}){
+  if(rest.length||![undefined,'on','off'].includes(word))throw Error('rtkx hook [on|off]')
+  const c=clients(home).claude,text=fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):''
+  if(word){
+    const lean=/"--tools",\s*"lean"/.test(fs.existsSync(c.file)?fs.readFileSync(c.file,'utf8'):'')
+    const next=setHook(text,word==='on'?{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),lean?'lean':'compact',MARK]}:null)
+    if(next!==text)save(c.hooks,next,home)
+    log('Aviso de leituras grandes no Claude Code '+(word==='on'?'ligado':'desligado')+' · '+c.hooks)
+    return
+  }
+  const on=text.includes('"'+MARK+'"'),t=require('./hook.cjs').totals({home,days:7})
+  log('Aviso de leituras grandes no Claude Code: '+(on?'ligado':'desligado')+' · '+c.hooks)
+  log('Últimos 7 dias (UTC): '+t.reads+' leituras grandes sem o RTKX, cerca de '+t.tokens.toLocaleString('pt-BR')+' tokens.')
 }
 async function command(argv,remove=false){
   const r=install(argv,{remove})
@@ -147,4 +211,4 @@ async function command(argv,remove=false){
     if(r.flags.includes('auto')&&r.flags[r.flags.indexOf('--root')+1]==='auto')console.log('Ele poderá ler os arquivos de texto do projeto aberto em cada sessão. Para limitar: rtkx install --root PASTA')
   }finally{await client.close()}
 }
-module.exports={install,command,setJson,setToml,stableNode}
+module.exports={install,command,hookCommand,refreshSkills,clients,setJson,setToml,setHook,stableNode}

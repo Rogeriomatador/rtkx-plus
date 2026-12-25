@@ -8,8 +8,9 @@ const fs = require('node:fs')
 const crypto = require('node:crypto')
 const bytes = Buffer.byteLength
 const digest = data => crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
-const help = `rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--root DIR]  register this version and check it
-rtkx uninstall [CLIENT]...     remove the registration; notes stay
+const help = `rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--no-hook] [--root DIR]  register this version and check it
+rtkx uninstall [CLIENT]...     remove the registration, reminder and skill; notes stay
+rtkx hook [on|off]             Claude Code reminder after large native reads
 rtkx update [--check | --to VERSION | --on | --off]  install a newer release, or turn the daily check on/off
 rtkx symbol DIR|FILE NAME [NAME ...]  exact definitions by name in one call
 rtkx read FILE [BYTES]         full up to 6 KiB, otherwise 1400-byte preview
@@ -462,6 +463,9 @@ if(require.main===module && ['auto','records','graph','trace','imports','measure
   catch(e){console.error(e.message);process.exitCode=1}
 } else if(require.main===module && ['install','uninstall'].includes(process.argv[2])) {
   require('./install.cjs').command(process.argv.slice(3),process.argv[2]==='uninstall').catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='hook') {
+  try {require('./install.cjs').hookCommand(process.argv.slice(3))}
+  catch(e){console.error(e.message);process.exitCode=1}
 } else if(require.main===module && process.argv[2]==='update') {
   require('./update.cjs').command(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='symbol') {

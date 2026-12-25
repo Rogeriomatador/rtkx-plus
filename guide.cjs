@@ -8,6 +8,7 @@ const words=s=>new Set((s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().
 const near=(a,b)=>{const n=Math.min(a.length,b.length);return n>=6&&Math.abs(a.length-b.length)<=4&&a.slice(0,Math.max(6,n-3))===b.slice(0,Math.max(6,n-3))}
 const data=cards.map(c=>({c,keys:words(c.tags+' '+c.id),text:words(c.question+' '+c.method)}))
 function guide(query,limit=2) {
+  if(query===undefined)return 'Query one of: '+cards.map(c=>c.id).join(', ')
   if(!Number.isInteger(limit)||limit<1||limit>8||typeof query!=='string'||query.length>256) throw Error('Expected query and limit 1..8')
   const requested=words(query),engines=ENGINES.filter(e=>requested.has(e)),exact=query.trim()
   const hit=(set,w)=>set.has(w)?1:[...set].some(k=>near(k,w))?.7:0

@@ -22,13 +22,26 @@ function field(item,key){
   return value && typeof value==='object' && (Object.hasOwn(value,'missing')||Object.hasOwn(value,'literal'))
     ? {literal:value}:value
 }
+const FIRST=['className','ClassName','type','kind','fullPath','name','Name','path','parent']
+function usual(d,n){
+  const seen=new Map(),sample=d.rows.slice(0,200)
+  for(const s of sample){
+    const item=JSON.parse(s)
+    if(item&&typeof item==='object'&&!Array.isArray(item))for(const [k,v] of Object.entries(item))
+      if(/^[A-Za-z_]\w{0,79}$/.test(k)&&(v===null||typeof v!=='object'))seen.set(k,(seen.get(k)??0)+1)
+  }
+  const rank=k=>{const i=FIRST.indexOf(k);return i<0?FIRST.length:i}
+  return [...seen].filter(([,c])=>c*2>=sample.length).sort((a,b)=>rank(a[0])-rank(b[0])||b[1]-a[1]).slice(0,n).map(([k])=>k)
+}
 function select(d,fields,q,group){
   if(require('./godot.cjs').isScene(d))d=require('./godot.cjs').scene(d)
   if(d.type==='lines')throw Error('Use graph on Luau or select a scene/tree')
   if(d.type==='tree'||d.type==='blender')require('./records.cjs').validateScene(d)
+  // Without fields: the ones most rows have, so a first look at a tree is one call.
+  if(fields===undefined)fields=usual(d,group?1:4)
   if(!Array.isArray(fields)||!fields.length||fields.length>10||
     fields.some(f=>typeof f!=='string'||!/^[A-Za-z_]\w*(\.[A-Za-z_]\w*){0,4}$/.test(f)||f.length>80))
-    throw Error('Specify 1..10 field paths')
+    throw Error('Specify 1..10 field paths, such as fields ["ClassName","Name"]')
   const rows=[], groups=new Map()
   let selected=0
   d.rows.forEach((s,i)=>{

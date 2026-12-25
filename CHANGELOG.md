@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.7.0-beta.12 · A sessão continua conectada
+
+O número beta.11 não foi publicado.
+
+### O que mudou
+- **Conectou em uma mensagem, vale para as próximas.** Até a beta.10, o Claude Code escondia a ferramenta atrás de uma busca, a resposta da conexão só trazia o estado e os subagentes não recebiam nenhuma instrução. Agora a ferramenta entra com a sessão, e a regra de continuar usando está na definição, nas instruções do servidor e na resposta do `connect`.
+- **Aviso de leituras grandes no Claude Code.** `rtkx install` acrescenta um gancho que roda depois da leitura. Se a IA ler inteiro, sem o RTKX, um arquivo de 6 KiB ou mais, ela recebe uma linha com o custo estimado e a chamada equivalente. Não bloqueia nem altera nada. `rtkx hook off` desliga, `rtkx install --no-hook` instala sem ele.
+- `rtkx hook` e `rtkx savings` mostram quantas leituras grandes passaram por fora. São totais por dia, sem nomes de arquivos.
+- **Mapa de arquivo menor.** Cada linha traz o nome e os parâmetros, em vez da linha inteira do código. Classes e tipos mantêm a palavra que os identifica.
+- **Menos chamadas perdidas.** Um `limit` acima do máximo usa o máximo. `select` e `group` sem `fields` escolhem os campos mais comuns. `guide` sem pergunta lista os assuntos. Um caminho fora da raiz explica o que fazer.
+- **Conexão mais enxuta.** Contadores zerados saíram da resposta. O espaço foi para a regra da sessão.
+- **Skill `rtkx` reescrita.** O código devolvido pelo nome é exato, então a IA edita a partir dele sem ler de novo.
+- `rtkx update` atualiza também a skill já instalada. Quem vem de uma versão anterior recebe o aviso `skill` ao conectar e roda `rtkx install` uma vez.
+- `rtkx uninstall` remove o aviso e a skill, se ela não foi modificada.
+
+### Medições
+- **O que chega à IA**, com o Claude Code 2.1.358 real e uma API de teste local, sem modelo (`node research/session/wire.cjs`):
+
+| Momento | beta.10 | beta.12 |
+|---|---|---|
+| Primeira mensagem | ferramenta escondida, sem regra | carregada, com a regra |
+| Mensagem depois de conectar | carregada pela busca, sem regra | carregada, com a regra |
+| Depois de `/compact` | escondida de novo, sem regra | carregada, com a regra |
+| Subagente | escondida, sem regra | carregada, com a regra |
+| Pedidos ao modelo para conectar | 3 | 2 |
+
+- **Mapa de arquivo:** 41.719 → 22.408 tokens (−46,3%) nos 232 arquivos de código deste repositório com até 400 símbolos. Nenhum ficou maior (`node scripts/outline-labels-bench.cjs`).
+- **Custo fixo, para comparar:** a definição foi de 393 para 402 tokens e as instruções de 83 para 89. Como a definição agora entra em toda sessão do Claude Code, uma sessão que não usa o RTKX paga cerca de 400 tokens a mais. A resposta do `connect` foi de 220 para 223.
+
+### Não testado
+- **Quanto um Claude de verdade passa a usar o RTKX.** O teste acima mostra o que chega ao modelo, não o que ele decide. `node research/session/trial.cjs --yes` mede isso e gasta tokens da sua conta.
+- O aviso no Windows e no macOS dentro do Claude Code. O script do aviso e a instalação passam nos testes automáticos desses sistemas.
+- Codex e Cursor com estas mudanças.
+
 ## 0.7.0-beta.10 · Cenas, modelos e brilho que corre
 
 ### Criar habilidades

@@ -36,6 +36,7 @@ function render(s,limit=5){
     lines.push('budget '+limit+' tokens | '+(over?'over by '+over:remaining+' remaining')+' | advisory only')
   }
   if(s.operations.length)lines.push((s.operationsCover<s.used?'top (dated '+s.operationsCover+' of '+s.used+'): ':'top: ')+s.operations.slice(0,limit).map(o=>o.op+' '+o.tokens+' ('+(o.share===null?'n/a':o.share+'%')+', '+o.calls+' calls, '+o.perCall+'/call)').join('; '))
+  if(s.nativeReads)lines.push('large native reads outside rtkx: '+s.nativeReads.reads+', about '+s.nativeReads.tokens+' tokens (all profiles)')
   lines.push('local estimate: sources count every capture, rereads included; not a bill')
   return lines.join('\n')+'\n'
 }
@@ -59,6 +60,9 @@ function command(args,root=path.join(require('node:os').homedir(),'.rtkx')){
     s.budget={limit,measured,remaining:measured?Math.max(0,limit-s.used):null,
       over:measured?Math.max(0,s.used-limit):null}
   }
+  // Counted by the optional Claude Code reminder. What RTKX did not see belongs beside what it saved.
+  const outside=require('./hook.cjs').totals({home:path.dirname(root),days})
+  if(outside.reads)s.nativeReads=outside
   return json?JSON.stringify(s)+'\n':render(s)
 }
 module.exports={summarize,render,command}

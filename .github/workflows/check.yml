@@ -74,7 +74,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: node --test vault.test.cjs install.test.cjs dashboard.test.cjs symbol.test.cjs update.test.cjs
+      - run: node --test vault.test.cjs install.test.cjs dashboard.test.cjs symbol.test.cjs update.test.cjs session.test.cjs
       - run: npm pack --ignore-scripts
       - name: Install the package and register it
         shell: bash

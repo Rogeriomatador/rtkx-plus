@@ -38,7 +38,7 @@ function workspace(dir) {
   function relativeName(name){
     if(typeof name!=='string'||!path.isAbsolute(name)||name.includes('\0'))return name
     const inside=path.relative(root,path.resolve(name))
-    if(!inside||inside.startsWith('..')||path.isAbsolute(inside))throw Error('Outside the root '+path.basename(root)+'. Use a path relative to it')
+    if(!inside||inside.startsWith('..')||path.isAbsolute(inside))throw Error('Outside the root '+path.basename(root)+'. Use a path relative to it, or read that file natively')
     return inside
   }
   function resolve(name){

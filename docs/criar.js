@@ -87,7 +87,7 @@ void main(){vec3 d=normalize(Z+X*q.x*lens.x+Y*q.y*lens.y),c=plain>.5?mix(low,hig
         add(k,{...p,p:[0,1,2].map(j=>p.p[j]+p.r[j*3]*O[0]+p.r[j*3+1]*O[1]+p.r[j*3+2]*O[2]),...(p.kinds&&{white:1})},birth,1,1,1);if(p.kinds){const l=by[k+'|0'];l[12]=l[13]=l[14]=1}
         continue
       }
-      const [w,h,d]=p.size,r=p.r;add(p.k,p,birth,w,h,d)
+      const [w,h,d]=p.size,r=p.r;if(p.ray)for(const [q,a] of [[1,.95],[.78,.94],[.58,.92],[.4,.87],[.22,.7]])add(p.k,{...p,a},birth,w*q,h,d*q);else add(p.k,p,birth,w,h,d)
       for(let i=0;i<3;i++){const e=(Math.abs(r[i*3])*w+Math.abs(r[i*3+1])*h+Math.abs(r[i*3+2])*d)/2;lo[i]=Math.min(lo[i],p.p[i]-e);hi[i]=Math.max(hi[i],p.p[i]+e)}
     }
     const attr=(i,n,st,at,div)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,st*4,at*4);gl.vertexAttribDivisor(i,div)}
@@ -96,7 +96,7 @@ void main(){vec3 d=normalize(Z+X*q.x*lens.x+Y*q.y*lens.y),c=plain>.5?mix(low,hig
     soil=rgb(s.land?s.mats[s.land.kinds[0]].hex:look.sky[1])
     const c=lo.map((x,i)=>(x+hi[i])/2),r=Math.hypot(...lo.map((x,i)=>hi[i]-x))/2||1;center=c;R=r
     // A picture of a place has a far shore and a sky. The page looks at what matters: the middle of the mass.
-    if((s.photo||s.land)&&s.parts.length>200){const wild=/^(?:tree|crown|bush|rock|grass|flowers|cloud|mountain|cliff|water|path|floor)(?:\/|$)/,own=s.land?s.parts.filter(p=>!wild.test(s.groups?.[p.g]??'')):s.parts,q=(own.length>60?own:s.parts).map(p=>p.p),m=[0,1,2].map(i=>q.map(p=>p[i]).sort((a,b)=>a-b)),mid=m.map(l=>l[l.length>>1]);center=[mid[0],mid[1],mid[2]];const d=q.map(p=>Math.hypot(p[0]-mid[0],p[1]-mid[1],p[2]-mid[2])).sort((a,b)=>a-b);R=d[Math.floor(d.length*.86)]*1.08}
+    if((s.photo||s.land)&&s.parts.length>200){const wild=/^(?:tree|crown|bush|rock|grass|flowers|cloud|mountain|cliff|water|path|floor|beam|cracks|Small things)(?:\/|$)/,own=s.land?s.parts.filter(p=>!wild.test(s.groups?.[p.g]??'')):s.parts,q=(own.length>60?own:s.parts).map(p=>p.p),m=[0,1,2].map(i=>q.map(p=>p[i]).sort((a,b)=>a-b)),mid=m.map(l=>l[l.length>>1]);center=[mid[0],mid[1],mid[2]];const d=q.map(p=>Math.hypot(p[0]-mid[0],p[1]-mid[1],p[2]-mid[2])).sort((a,b)=>a-b);R=d[Math.floor(d.length*.86)]*1.08}
     dirty=true
   }
   const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];return o}

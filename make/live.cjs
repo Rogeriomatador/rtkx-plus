@@ -8,7 +8,7 @@ const folder=home=>path.join(home,'.rtkx','live'),id=file=>createHash('sha256').
 function light(s,k=1e3){
   if(!s)return undefined;const {pack}=require('./library.cjs'),n=x=>Math.round(x*k)/k,round=x=>Math.round(x*1e2)/1e2,used=new Set(s.parts.map(p=>p.form).filter(Boolean)),{name,groups,look,mats,photo,land}=s
   return {name,groups,look,mats,...(photo&&{photo}),...(land&&{land:{...land,H:land.H.map(round)}}),forms:Object.fromEntries(Object.entries(s.forms??{}).filter(([k])=>used.has(k)).map(([k,f])=>{const {c,h,data}=pack(f);return [k,{c:c.map(n),h:h.map(n),data}]})),
-    parts:s.parts.map(({k,g,m,p,r,size,s,v,f,form,tone,a,smooth})=>({k,g,m,p:p.map(n),r:r.map(x=>Math.round(x*2e3)/2e3),...(size&&{size:size.map(n)}),...(form&&{form,s:s.map(n)}),...(v&&{v:v.map(n),f}),...(tone&&{tone}),...(a&&{a}),...(smooth&&{smooth})}))}
+    parts:s.parts.map(({k,g,m,p,r,size,s,v,f,form,tone,a,smooth,ray})=>({k,g,m,p:p.map(n),r:r.map(x=>Math.round(x*2e3)/2e3),...(size&&{size:size.map(n)}),...(form&&{form,s:s.map(n)}),...(v&&{v:v.map(n),f}),...(tone&&{tone}),...(a&&{a}),...(smooth&&{smooth}),...(ray&&{ray})}))}
 }
 // Any trouble here is silent: the page is a help, never a reason for a command to fail.
 function note(home,file,{state,scene,score,error}){

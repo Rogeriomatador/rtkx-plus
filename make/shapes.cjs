@@ -180,7 +180,12 @@ function tube(pts,{r=.2,sides=10,shape,smooth=true,steps=6,flat=1,twist=0,closed
   let side;const next=(q,t)=>{side=side?unit(sub(side,t.map(x=>x*dot(side,t)))):unit(cross(Math.abs(t[1])>.9?[0,0,1]:[0,1,0],t));return [side,cross(side,t)]},way=i=>closed?unit(sub(p[(i+1)%n],p[(i+n-1)%n])):unit(sub(p[Math.min(n-1,i+1)],p[Math.max(0,i-1)]))
   // Carry the side along the line, so the section never spins by itself. A ring shares out what is left when it meets its start.
   const frames=p.map((q,i)=>next(q,way(i)));let slip=0;if(closed){const [a,b]=frames[0],e=next(p[0],way(0))[0];slip=Math.atan2(dot(e,b),dot(e,a))/TAU*360}
-  const solids=[];if((!shape||shape==='round')&&flat>.6){const few=p.filter((_,i)=>n<14||i%2===0||i===n-1);if(closed)few.push(p[0]);const m=few.length;few.forEach((q,i)=>{const r=Math.max(.02,at(i/(m-1)));if(i<m-1)solids.push({k:'cyl',r:(r+Math.max(.02,at((i+1)/(m-1))))/2,a:q,b:few[i+1]});if(i&&i<m-1||closed&&!i)solids.push({k:'ball',r,a:q})})}
+  const solids=[];if((!shape||shape==='round')&&flat>=.5){
+    // As few straight pieces as the eye allows: a new one starts where the line leaves the last by a third of its thickness.
+    const all=closed?[...p,p[0]]:p,N=all.length,R=i=>Math.max(.02,at(i/(N-1))),off=(a,b,c)=>{const d=b.map((x,j)=>x-a[j]),e=c.map((x,j)=>x-a[j]),l=Math.hypot(...d)||1,t=Math.max(0,Math.min(1,(e[0]*d[0]+e[1]*d[1]+e[2]*d[2])/l/l));return Math.hypot(...e.map((x,j)=>x-d[j]*t))},few=[0]
+    for(let i=1;i<N-1;i++){const s=few.at(-1);let far=Math.abs(R(i+1)-R(s))>R(s)*.3;for(let k=s+1;k<=i&&!far;k++)far=off(all[s],all[i+1],all[k])>R(k)*.34;if(far)few.push(i)}
+    few.push(N-1);for(let j=0;j<few.length-1;j++){const a=few[j],b=few[j+1];solids.push({k:'cyl',r:(R(a)+R(b))/2,a:all[a],b:all[b]});if(j||closed)solids.push({k:'ball',r:R(a),a:all[a]})}
+  }
   return {...rings(p.map((q,i)=>{const w=Math.max(1e-3,at(i/(closed?n:n-1))*2);return {at:q,w,d:w*flat,turn:twist*i/(n-1)-slip*i/n}}),section(shape,sides),frames,closed),smooth:shape&&shape!=='round'?20:50,...(solids.length&&{solids})}
 }
 // Something that splits: roots, antlers, coral, a dry bush, lightning. Each arm starts inside the one before it, so nothing is loose.

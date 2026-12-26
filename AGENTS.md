@@ -12,7 +12,7 @@
 
 ## Criar
 
-Mapa, objeto ou modelo 3D: skill rtkx-make. `rtkx make studio` muda o lugar aberto, só a pedido. Jogo novo: `op studio` sozinho, depois view check.
+Mapa, objeto ou modelo 3D: skill rtkx-make. Script ou efeito do Roblox: `rtkx script plan "PEDIDO"` antes de escrever. `rtkx make studio` muda o lugar aberto, só a pedido. Jogo novo: `op studio` sozinho, depois view check.
 
 ## Execução
 

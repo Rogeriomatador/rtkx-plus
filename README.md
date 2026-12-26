@@ -36,7 +36,13 @@ Mande uma foto ou uma frase. A IA escreve uma receita curta, e o seu computador 
 
 ![Foto de uma torre à beira de um lago e o modelo criado a partir dela](docs/criar-torre.jpg)
 
-Folhas, texturas, água com reflexo e entalhes vêm prontos: a IA só escreve o nome da peça e do material.
+Folhas, texturas, água com reflexo e entalhes vêm prontos: a IA só escreve o nome da peça e do material. Um conferidor fecha anéis, junta folgas e avisa o que ficou solto.
+
+![Três anéis com pedras lapidadas](docs/criar-anel.jpg)
+
+**Efeitos e scripts:** `rtkx script plan "espada com rastro azul"` dá à IA o que um bom script precisa ter e dez blocos prontos: arma, progresso salvo, partidas, checkpoints, rastro, rasgo no ar, água que reage, vento e impacto. [Ver os blocos](GUIDE.md#pedir-pouco-e-receber-um-script-bom)
+
+![Quadros do rasgo no ar, da mão na água e do rastro de uma espada](docs/efeitos.jpg)
 
 No fim, sai um script do Roblox e um arquivo de modelos lisos, importado uma vez. `rtkx make live --open` mostra o modelo crescendo em uma página do seu computador. **Ainda não testado no Roblox Studio real.** [Como usar](GUIDE.md#criar-mapas-e-objetos) · [Medições e limites](CHANGELOG.md)
 

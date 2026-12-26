@@ -2,9 +2,10 @@
 -- Server: Combat.weapon(tool, {damage = 25, cooldown = 0.55, reach = 7, trail = {style = "fire", color = Color3.new(1, 0.4, 0.1)}})
 -- Player: Combat.play()   -- once, in any LocalScript: trail, hit effect and sound for every weapon
 -- Options: angle 120 (degrees in front), wind 0.12 (time before the blade cuts), swing 0.22 (time it cuts), push 26,
--- heavy 1.6 (damage of the third hit of a row, 1 = off), animations {id, id}, sounds {swing = id, hit = id}, teams true,
+-- heavy 1.6 (damage of the third hit of a row, 1 = off), animations {id, id} (else the common slash), sounds {swing = id, hit = id}, teams true,
 -- hit = function(attacker, humanoid, damage) return damage end.
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Net = require(script.Parent:WaitForChild("Net"))
@@ -163,7 +164,7 @@ function Combat.play()
 		return best
 	end
 	local function sound(tool: Instance, which: string, at: BasePart?)
-		local id = tool:GetAttribute("Sound" .. which)
+		local id = tool:GetAttribute("Sound" .. which) or which == "swing" and "rbxasset://sounds/swordslash.wav"
 		if id and at then
 			local s = Instance.new("Sound")
 			s.SoundId, s.PlaybackSpeed, s.RollOffMaxDistance = id, 0.92 + math.random() * 0.16, 90
@@ -226,6 +227,12 @@ function Combat.play()
 					tracks[id] = animator:LoadAnimation(a)
 				end
 				tracks[id]:Play(0.05)
+			else
+				-- No animation of the game yet: the slash that every Roblox character already knows (its Animate script reads this).
+				local slash = Instance.new("StringValue")
+				slash.Name, slash.Value = "toolanim", "Slash"
+				slash.Parent = tool
+				Debris:AddItem(slash, 0.5)
 			end
 			show(tool, row, tool:GetAttribute("Wind") or 0.12, tool:GetAttribute("Swing") or 0.22)
 			Net.fire("CombatSwing", tool)

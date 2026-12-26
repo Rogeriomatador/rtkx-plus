@@ -457,6 +457,8 @@ K('meteor','r 7, mat (skin), glow MAT (cracks), gems MAT|0 (crystals that grow o
 // Cracks with light that run over the ground from one point and split.
 K('cracks','r 14 (reach), n 7, w .5, mat, from 0 (free middle)',(b,e)=>{
   const r=num(e.r,14),n=num(e.n,7),w=num(e.w,r*.016),m=e.mat??'fire',r0=num(e.from,0),lines=split(b.rng,Array.from({length:n},(_,i)=>{const a=(i+b.rng.range(-.25,.25))/n*2*Math.PI;return [[Math.sin(a)*r0,Math.cos(a)*r0],a]}),{steps:Math.max(5,Math.round((r-r0)/(r*.085))),step:r*.085,width:w,bend:.42,odds:.3,levels:2},(p,a,l)=>({p:[p[0]+Math.sin(a)*l,p[1]+Math.cos(a)*l],a}))
+  // Plain parts: straight bars that lie on the ground, one for each step of the walk.
+  if(b.solid){for(const l of lines)for(let i=0;i<l.length-1;i++){const [[p,q],[o,k]]=[l[i],l[i+1]],y=(x,z)=>b.height(x,z)+.02;b.rod([p[0],y(...p),p[1]],[o[0],y(...o),o[1]],Math.max(.06,(q+k)/2),m,{soft:1,tone:0})}return}
   const v=[],f=[];for(const one of lines){const own=draw(b.rng,one,3,.16)
     // Close points, so that the light follows every bump of the ground.
     const l=[];own.forEach(([p,q],i)=>{const n=own[i+1];l.push([p,q]);if(!n)return;const c=Math.ceil(Math.hypot(n[0][0]-p[0],n[0][1]-p[1])/1.1),bx=b.rng.range(-.12,.12);for(let k=1;k<c;k++){const t=k/c,s=Math.sin(t*3.1416)*bx;l.push([[p[0]+(n[0][0]-p[0])*t+(n[0][1]-p[1])*s,p[1]+(n[0][1]-p[1])*t-(n[0][0]-p[0])*s],(q+(n[1]-q)*t)*b.rng.range(.8,1.2)])}})

@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.8.0-beta.3 · Superfícies, encaixes, efeitos e scripts
+
+Beta para teste. A 0.7.0 continua sendo a versão estável.
+
+### Criação
+- **Construção que se encaixa.** Um conferidor no seu computador fecha anéis, junta folgas, separa faces que piscariam, tira objetos de dentro das casas e dá o nome do que ficou solto. Não gasta tokens quando está tudo certo.
+- **Meteoro refeito:** pele de rocha queimada, veios que se dividem e afinam, e cristais que nascem da pedra. `cracks` leva as rachaduras com luz pelo chão.
+- **Joias:** `band` faz anéis e pulseiras em uma peça só (liso, trançado, com sulco ou com ramos) e `gem` faz pedras lapidadas com garras.
+- **Galhos, raízes e veios** com `branch`.
+- **Um estilo para cada pedido:** superfícies reais, `lowpoly` ou `blocks`.
+- Grama, pedrinhas e grãos no chão, nuvens melhores, facho de luz com poeira, água com margem mais suave, metal com luz de estúdio e telhados, barracas, pontes e bancos com peças corrigidas.
+
+### Efeitos e scripts
+- **`rtkx script plan`**: de um pedido curto, a IA recebe o que um script excelente precisa ter e os blocos prontos que fazem a parte difícil.
+- **Dez blocos em Luau:** `Combat`, `Data`, `Round`, `Zone`, `Net`, `Trail`, `Tear`, `Water`, `Wind` e `Burst`. Vão para o projeto ou para o Studio sem passar pelo chat.
+- O revisor de scripts entende funções que repetem uma chamada com `pcall`.
+
+### Otimização
+- **Peso com limite.** Folhas e pedras ficam mais simples até o mapa caber em 380 mil triângulos, 500 mil com foto ou 150 mil com `--phone`.
+
+### Medições
+
+| O quê | Beta 2 | Beta 3 |
+|---|---:|---:|
+| Peças prontas com parte solta (80 casos) | 12 | 0 |
+| Faces no mesmo plano, que piscam, na vila | 78 | 7 |
+| Texto lido antes de criar uma espada (tokens) | 690 | 705 |
+| Texto lido antes de criar uma vila (tokens) | 1.269 | 1.185 |
+| Texto lido antes de criar uma cratera (tokens) | 1.152 | 1.174 |
+| Contorno igual ao da imagem da espada | 92% | 92% |
+
+| Peso no Roblox | Peças | Triângulos | Desenhos | Com `--phone` |
+|---|---:|---:|---:|---:|
+| Vila | 1.832 | 371 mil (era 298) | 114 | 165 mil triângulos (era 213) |
+| Cratera com rio | 744 | 377 mil (era 199) | 75 | 139 mil triângulos (era 116) |
+| Torre da foto, com o morro em volta | 838 | 515 mil (era 839) | 95 | 371 mil triângulos (era 499) |
+
+- A vila e a cratera ganharam detalhe e ficaram mais pesadas que na beta 2. A torre ficou mais leve.
+- Sem importar os modelos, só com peças do Roblox: vila 2.865 peças (era 2.540) e cratera 1.835.
+
+| Script de uma espada com rastro azul, pedido em uma frase | Escrito do zero | Com os blocos |
+|---|---:|---:|
+| Linhas que a IA escreve | 84 | 9 |
+| Tokens que a IA escreve | 558 | 124 |
+| Tokens lidos antes | 0 | 547 |
+| Rastro | uma cor reta, criado no servidor | camadas, aparece no clique |
+| Colega de time | toma dano | não toma |
+
+- Uma amostra de cada, escrita aqui e testada no substituto do Studio. Outra IA pode escrever melhor ou pior.
+### Limites
+- **Ainda não testado:** o Roblox Studio real, o 3D Importer, Windows, vários jogadores, celular e um modelo real usando tudo isso. Os scripts rodaram em um substituto do Studio.
+- **Passa para o Roblox:** modelos, cores, materiais, luzes, rastros, rasgo, partículas, facho de luz e vento nas árvores. **Muda:** a imagem de cada material, o reflexo da água, as nuvens e a grama fina são as do próprio Roblox. **Precisa de ajuste no jogo:** a superfície da água que se move pede Allow Mesh / Image APIs.
+- Os vídeos são desenhados aqui a partir do código dos blocos. No jogo, a fumaça e o brilho podem sair diferentes.
+- Grama e grãos somam peças pequenas. `look({small:0})` tira.
+- Contagens locais em o200k_base. Não estimam a fatura.
+
 ## 0.8.0-beta.2 · Folhas, água, texturas e luz
 
 Beta para teste. A 0.7.0 continua sendo a versão estável.

@@ -26,7 +26,7 @@ function attempt(scene,solid,{mode='parts',old=false,channels=true,...o}={}){
 }
 module.exports={attempt,LUAU}
 if(require.main===module){
-  const {run}=require('../make/program.cjs'),render=require('../make/render.cjs'),im=require('../make/image.cjs'),[f,out,mode='parts',v='hero']=process.argv.slice(2),code=fs.readFileSync(f,'utf8'),pic=/\bphoto\('([^']+)'/.exec(code)?.[1],ph=require('../make/photo.cjs'),dir=path.dirname(path.resolve(f)),p0=pic&&im.read(path.join(dir,pic)),o={file:f,aspect:p0?p0.w/p0.h:undefined,trace:(n,k)=>ph.tracing(JSON.parse(fs.readFileSync(path.join(dir,n),'utf8')),k)},t=Date.now()
+  const {build:run}=require('../make/program.cjs'),render=require('../make/render.cjs'),im=require('../make/image.cjs'),[f,out,mode='parts',v='hero']=process.argv.slice(2),code=fs.readFileSync(f,'utf8'),pic=/\bphoto\('([^']+)'/.exec(code)?.[1],ph=require('../make/photo.cjs'),dir=path.dirname(path.resolve(f)),p0=pic&&im.read(path.join(dir,pic)),o={file:f,aspect:p0?p0.w/p0.h:undefined,trace:(n,k)=>ph.tracing(JSON.parse(fs.readFileSync(path.join(dir,n),'utf8')),k)},t=Date.now()
   const s=run(code,o),r=attempt(s,run(code,{...o,coarse:true}),{mode,withLight:true});console.log(r.say.join('\n'),'\n'+r.scene.parts.length,'parts,',r.L.files.length,'scripts,',r.L.files.reduce((a,x)=>a+x.length,0),'characters,',Date.now()-t,'ms',JSON.stringify(r.L.cost))
   const P=render.prepare(r.scene),d=render.draw(P,v==='photo'?render.lensCam(s.photo):v[0]==='@'?(([a,b,c])=>({pos:a.split(',').map(Number),to:b.split(',').map(Number),fov:+(c??40)}))(v.slice(1).split(':')):render.view(P,v,1.6),960,600);fs.writeFileSync(out,im.png(d))
 }

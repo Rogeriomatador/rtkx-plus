@@ -11,7 +11,7 @@ function job(j){
   const traces=new Map(),read=n=>{const f=path.resolve(dir,n);if(!traces.has(f)){let t;try{t=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){throw Error('trace "'+n+'": '+(e.code==='ENOENT'||e.code==='ERR_ACCESS_DENIED'?'file not found beside the recipe. Make it with: rtkx make photo IMAGE':'not a file of rtkx make photo'))}if(t.kind!=='object'||!t.all)throw Error('trace "'+n+'" is not a file of rtkx make photo');traces.set(f,t)}return traces.get(f)}
   let shape;const named=/\bphoto\(\s*['"]([^'"]+)['"]/.exec(j.code)?.[1]??null,ref=j.ref??(named?path.resolve(dir,named):null)
   if(ref&&!/\.json$/i.test(ref)&&fs.existsSync(ref)){const p=picture(ref);shape=p.w/p.h}
-  const build=(code,o={})=>program.run(code,{file:path.basename(j.file),aspect:shape,trace:(n,k)=>photo.tracing(read(n),k),...o}),scene=build(j.code)
+  const build=(code,o={})=>program.run(code,{file:path.basename(j.file),aspect:shape,phone:j.phone,trace:(n,k)=>photo.tracing(read(n),k),...o}),scene=build(j.code)
   const traced=(j.ref&&/\.json$/i.test(j.ref)?read(path.relative(dir,j.ref)):null)??(scene.ref&&/\.json$/i.test(scene.ref)?read(scene.ref):null),tall=scene.tall??(()=>{const b=program.bounds(scene.parts);return b.hi[1]-b.lo[1]})()
   const meshes=scene.parts.filter(p=>p.k==='mesh').length,b=scene.parts.length?program.bounds(scene.parts):{lo:[0,0,0],hi:[0,0,0]},about=scene.name+': '+scene.parts.length+' pieces'+(meshes?' ('+meshes+' free shapes)':'')+', '+b.hi.map((x,i)=>near(x-b.lo[i])).join(' x ')+' studs'+(scene.land?', with terrain':'')
   const notes=require('./advise.cjs').advise(scene),say=[about,...notes.map(x=>'! '+x),...scene.lines.map(x=>'> '+x)],files=[],C=require('./compare.cjs')
@@ -42,11 +42,16 @@ function job(j){
     return {text:say.filter(Boolean).join('\n'),files,code,scene:build(code),score:traced?best.iou:best.near,before:traced?before.iou:before.near}
   }
   if(j.action==='build'){
-    const R=require('./roblox.cjs'),L=R.luau(build(j.code,{coarse:true}),{version:j.version,origin:j.at??[0,0,0],withLight:j.light,withTerrain:j.terrain}),out=L.files.map((x,i)=>({name:stem+(L.files.length>1?'.'+(i+1):'')+'.luau',data:Buffer.from(x).toString('base64')}))
-    if(meshes){const g=R.gltf(scene);out.push({name:stem+'.gltf',data:Buffer.from(g.text).toString('base64')});say.push(stem+'.gltf: the same thing as smooth meshes ('+g.triangles+' triangles), for the 3D Importer')}
-    say.splice(1,0,L.parts+' Roblox parts in '+L.files.length+' script'+(L.files.length>1?'s':''))
+    const R=require('./roblox.cjs'),solid=build(j.code,{coarse:true,spots:scene.spots}),L=R.luau(scene,{version:j.version,origin:j.at??[0,0,0],withLight:j.light,withTerrain:j.terrain,solid}),many=(l,k)=>l.map((x,i)=>({name:stem+k+(l.length>1?'.'+(i+1):'')+'.luau',data:Buffer.from(x).toString('base64')})),out=many(L.files,''),c=L.cost,k=n=>n>=1e4?Math.round(n/1e3)+' thousand':n
+    say.splice(1,0,'With parts only: '+L.parts+' Roblox parts in '+L.files.length+' script'+(L.files.length>1?'s':'')+(L.hidden?' ('+L.hidden+' hidden ones left out)':''))
+    if(L.library.items.length){
+      const g=R.gltf(scene,{only:'models'});out.push({name:stem+'.models.gltf',data:Buffer.from(g.text).toString('base64')})
+      say.splice(2,0,'With its '+c.models+' smooth models: '+c.pieces+' pieces, '+k(c.triangles)+' triangles, about '+c.draws+' draws for the graphics card. Import '+stem+'.models.gltf once in Studio (3D Importer), then run the script: it copies them'+(j.mesh?'':'. Without the import: build --mesh'))
+      if(j.mesh)out.push(...many(R.models(L.library,scene,{version:j.version}),'.models'))
+    }
+    if(j.gltf){const g=R.gltf(scene);out.push({name:stem+'.gltf',data:Buffer.from(g.text).toString('base64')});say.push(stem+'.gltf: the whole thing with its textures, for Blender and other programs')}
     if(scene.photo){const c=render.lensCam(scene.photo),o=j.at??[0,0,0];say.push('Same view as the photo in Studio: camera at '+c.pos.map((x,i)=>near(x+o[i])).join(', ')+' looking at '+c.pos.map((x,i)=>near(x+o[i]+c.dir[i]*100)).join(', ')+', FieldOfView '+scene.photo.fov)}
-    if(scene.land&&!j.terrain)say.push('The ground becomes terrain only in a place without terrain. --terrain writes over what is there');return {text:say.join('\n'),files:out,scene,parts:L.parts}
+    if((scene.land||scene.pools)&&!j.terrain)say.push('Ground and water become terrain only in a place without terrain. --terrain writes over what is there');return {text:say.join('\n'),files:out,scene,parts:L.parts}
   }
   throw Error('unknown job')
 }

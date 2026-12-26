@@ -4,7 +4,12 @@
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto')
 const KEEP=8,MAX=30e6
 const folder=home=>path.join(home,'.rtkx','live'),id=file=>createHash('sha256').update(path.resolve(file)).digest('hex').slice(0,12)
-const light=s=>{if(!s)return undefined;const {lines,knobs,...r}=s,n=x=>Math.round(x*1e3)/1e3;void lines;void knobs;return {...r,parts:s.parts.map(({flat,solids,paint,...p})=>({...p,p:p.p.map(n),...(p.size&&{size:p.size.map(n)}),...(p.v&&{v:p.v.map(n)})}))}}
+// Only what the page draws: shared shapes go once, as bytes.
+function light(s,k=1e3){
+  if(!s)return undefined;const {pack}=require('./library.cjs'),n=x=>Math.round(x*k)/k,round=x=>Math.round(x*1e2)/1e2,used=new Set(s.parts.map(p=>p.form).filter(Boolean)),{name,groups,look,mats,photo,land}=s
+  return {name,groups,look,mats,...(photo&&{photo}),...(land&&{land:{...land,H:land.H.map(round)}}),forms:Object.fromEntries(Object.entries(s.forms??{}).filter(([k])=>used.has(k)).map(([k,f])=>{const {c,h,data}=pack(f);return [k,{c:c.map(n),h:h.map(n),data}]})),
+    parts:s.parts.map(({k,g,m,p,r,size,s,v,f,form,tone,a,smooth})=>({k,g,m,p:p.map(n),r:r.map(x=>Math.round(x*2e3)/2e3),...(size&&{size:size.map(n)}),...(form&&{form,s:s.map(n)}),...(v&&{v:v.map(n),f}),...(tone&&{tone}),...(a&&{a}),...(smooth&&{smooth})}))}
+}
 // Any trouble here is silent: the page is a help, never a reason for a command to fail.
 function note(home,file,{state,scene,score,error}){
   try{
@@ -38,4 +43,4 @@ async function command(file,{log,home,open}){
   log(page+'\nIt follows the recipe by itself. Leave it running, Ctrl+C ends it')
   if(open){const [cmd,args]=process.platform==='win32'?['rundll32.exe',['url.dll,FileProtocolHandler',page]]:process.platform==='darwin'?['open',[page]]:['xdg-open',[page]];require('node:child_process').execFile(cmd,args,{windowsHide:true},()=>{})}
 }
-module.exports={note,state,scene,command,folder,id}
+module.exports={light,note,state,scene,command,folder,id}

@@ -3,7 +3,7 @@
 // Nothing here copies a known place. The recipe decides the place, the kit only knows how things are built.
 const {rad}=require('./geom.cjs'),{form,puffs}=require('./nature.cjs'),{curve}=require('./shapes.cjs')
 const kit={},num=(v,d)=>typeof v==='number'?v:d,pair=(v,d)=>Array.isArray(v)?v:typeof v==='number'?[v,v]:d
-const K=(name,fields,fn,o={})=>{kit[name]={fields,fn:o.same?(b,e)=>{const {at,turn,scale,tilt,name:_,...own}=e;void at;void turn;void scale;void tilt;void _;b.same(name+JSON.stringify(own),()=>fn(b,e))}:fn,...o}}
+const K=(name,fields,fn,o={})=>{kit[name]={fields,fn:o.same?(b,e)=>{const {at,turn,scale,tilt,name:_,...own}=e;void at;void turn;void scale;void tilt;void _;b.same(name+JSON.stringify(own),()=>fn(b,e))}:o.nature||o.alt?(b,e)=>{const w=b.alt;b.alt=1;try{return fn(b,e)}finally{b.alt=w}}:fn,...o}}
 // Ground pieces register the height people walk on. Later pieces stand on it by themselves.
 K('floor','size [w,d] or r, h .6, mat, edge MAT, edgew 1.5, tile STUDS, mat2 (checker), rings [[r,MAT]..]',(b,e)=>{
   const h=num(e.h,.6),m=e.mat??'ground',edge=e.edge,w=num(e.edgew,1.5)
@@ -189,8 +189,8 @@ function roof(b,w,d,y,o){
 }
 // A roof that goes around: a tower with several eaves, a kiosk, a temple. sides 4, 6, 8 or more.
 K('skirt','r OUTER, r0 INNER (0 = to a point), h, sides 8, curve 0..1, mat, trim MAT (hips and edge), border .16 (share of the roof in trim), tiles 1, lift (raised corners), brackets MAT|0 (carved wood under the edge), turn0',(b,e)=>{
-  const n=num(e.sides,8),R=num(e.r,12),r0=num(e.r0,R*.6),H=num(e.h,4),c=num(e.curve,.5),m=e.mat??'roof',t=e.trim??'trim',lift=num(e.lift,H*.08),st=c?6:1,half=Math.PI/n,cs=Math.cos(half),sn=Math.sin(half),B=num(e.border,.16),under=e.brackets===undefined?'wooddark':e.brackets
-  const at=u=>[R+(r0-R)*u,H*(u*(1-c)+u**2.1*c)],xs=B?[-1,-1+B*.6,-.45,0,.45,1-B*.6,1]:[-1,-.5,0,.5,1] // radius of the corners and height
+  const n=num(e.sides,8),R=num(e.r,12),r0=num(e.r0,R*.6),H=num(e.h,4),c=num(e.curve,.5),m=e.mat??'roof',t=e.trim??'trim',lift=num(e.lift,H*.08),st=c?b.solid?2:6:1,half=Math.PI/n,cs=Math.cos(half),sn=Math.sin(half),B=num(e.border,.16),under=e.brackets===undefined?'wooddark':e.brackets
+  const at=u=>[R+(r0-R)*u,H*(u*(1-c)+u**2.1*c)],xs=b.solid?B?[-1,-1+B*.6,1-B*.6,1]:[-1,1]:B?[-1,-1+B*.6,-.45,0,.45,1-B*.6,1]:[-1,-.5,0,.5,1] // radius of the corners and height
   const us=B?[0,B,...Array.from({length:st-1},(_,i)=>B+(1-B)*(i+1)/st),1]:Array.from({length:st+1},(_,i)=>i/st)
   const key='skirt'+JSON.stringify([n,R,r0,H,c,m,t,lift,B,under,e.band,e.tiles])
   for(let k=0;k<n;k++)b.frame(0,0,0,360*k/n+num(e.turn0,0),()=>b.same(key,()=>{
@@ -198,9 +198,9 @@ K('skirt','r OUTER, r0 INNER (0 = to a point), h, sides 8, curve 0..1, mat, trim
     b.mesh(sheet(false),m,{tone:0});if(B)b.mesh(sheet(true),t,{tone:0})
     // The dark side that is seen from below, and the edge.
     {const v=[],f=[];xs.forEach((x,i)=>{v.push(...P(x,0).map((q,a)=>a===1?q-.42:q),...P(x*.98,Math.min(.75,(R-r0*.96)/(R-r0||1)*.8)).map((q,a)=>a===1?Math.min(q,H*.2)-.5:q));if(i){const o=i*2;f.push(o-2,o-1,o+1,o-2,o+1,o)}});b.mesh({v,f},under||t,{tone:0})}
-    const L=8;if(e.band!==0)for(let i=0;i<L;i++)b.bar(P(-1+2*i/L,0).map((q,a)=>a===1?q-.12:q+(a===2?.03:0)),P(-1+2*(i+1)/L,0).map((q,a)=>a===1?q-.12:q+(a===2?.03:0)),[.42,.5],t,{tone:0})
+    const L=b.solid?2:8;if(e.band!==0)for(let i=0;i<L;i++)b.bar(P(-1+2*i/L,0).map((q,a)=>a===1?q-.12:q+(a===2?.03:0)),P(-1+2*(i+1)/L,0).map((q,a)=>a===1?q-.12:q+(a===2?.03:0)),[.42,.5],t,{tone:0})
     const w0=R*sn
-    if(e.tiles!==0){const q=Math.max(4,Math.round(w0*2/Math.max(.95,w0/9))),z=b.solid?2:us.length-1;for(let i=1;i<q;i++){const x=-1+2*i/q,own=B&&Math.abs(x)>1-B*.6?t:m;for(let s=0;s<z;s++){const u=b.solid?s/2:us[s],w=b.solid?(s+1)/2:us[s+1],a=P(x,u),d=P(x,w);b.bar([a[0],a[1]+.1,a[2]],[d[0],d[1]+.1,d[2]],[.3,.26],B&&(b.solid?false:s===0)?t:own,{tone:.05})}if(!b.solid){const a=P(x,0);b.cyl(.2,.16,[a[0],a[1]-.06,a[2]+.1],t,{rx:90,tone:0})}}}
+    if(e.tiles!==0){const q=Math.max(4,Math.round(w0*2/Math.max(b.solid?1.7:.95,w0/(b.solid?5:9)))),z=b.solid?1:us.length-1;for(let i=1;i<q;i++){const x=-1+2*i/q,own=B&&Math.abs(x)>1-B*.6?t:m;for(let s=0;s<z;s++){const u=b.solid?0:us[s],w=b.solid?.8:us[s+1],a=P(x,u),d=P(x,w);b.bar([a[0],a[1]+.1,a[2]],[d[0],d[1]+.1,d[2]],[.3,.26],B&&(b.solid?false:s===0)?t:own,{tone:.05})}if(!b.solid){const a=P(x,0);b.cyl(.2,.16,[a[0],a[1]-.06,a[2]+.1],t,{rx:90,tone:0})}}}
     for(let s=0;s<us.length-1;s++){const a=P(1,us[s]),d=P(1,us[s+1]);b.rod([a[0],a[1]+.18,a[2]],[d[0],d[1]+.18,d[2]],Math.max(.24,R*.02),t,{tone:0})}
     // Small figures near the end of the hip, and the raised tip.
     if(lift>.3){const a=P(1,0),q=Math.max(.2,R*.016);b.rod([a[0],a[1]+.16,a[2]],[a[0]*1.05,a[1]+.95,a[2]*1.05],q,t,{tone:0});if(!b.solid)for(const u of [.1,.18,.26]){const d=P(1,u);b.box([q*1.3,q*3.4,q*1.3],[d[0],d[1]+.3,d[2]],t,{tone:0,ry:half/rad})}}
@@ -337,7 +337,7 @@ K('boat','len 14, mat, sail MAT',(b,e)=>{const L=num(e.len,14),m=e.mat??'wood',n
 // Nature
 // Nature. Shapes come from nature.cjs and every copy shares them. b.solid asks for plain parts instead, for a place with no meshes.
 const LEAVES={round:'round',blossom:'round',cypress:'tall',poplar:'tall',acacia:'flat'}
-const amount=(b,r,d)=>[300,800,1700,2800].reduce((a,n,i)=>r*d*(b.phone?.45:1)>=[0,2.2,5,10][i]?n:a,160)
+const amount=(b,r,d)=>[300,800,1700,2800].reduce((a,n,i)=>r*d*(b.phone?.3:1)>=[0,2.2,5,10][i]?n:a,160)
 // The leaves of a tree: r and h in studs, from the bottom of the leaves.
 function leaves(b,r,h,m,d,kind='round'){
   const v=Math.floor(b.rng.next()*3),turn=b.rng.range(0,360),shift=b.rng.range(-.03,.03)
@@ -378,7 +378,7 @@ K('grass','n 5, r 1.4, h 1.4, mat',(b,e)=>{const h=num(e.h,1.4),r=num(e.r,1.4),n
 K('flowers','n 6, r 2, mats [..]',(b,e)=>{const r=num(e.r,2),mats=e.mats??['flower','accent','gold'];for(let i=0,n=num(e.n,6);i<n;i++){const x=b.rng.range(-r,r),z=b.rng.range(-r,r),h=b.rng.range(.8,1.5),m=mats[i%mats.length];if(b.solid){b.box([.12,h,.12],[x,-.05,z],'leaf',{soft:1});b.ball(.34,[x,h,z],m,{soft:1})}else{b.copy(form('stem',0),[h,h,h],[x,-.05,z],'leaf',{ry:i*70,soft:1});b.copy(form('petals',i%3),[.44,.44,.44],[x,h-.08,z],m,{ry:i*40,rx:b.rng.range(-16,16),soft:1});b.ball(.11,[x,h+.04,z],m==='gold'?'wood':'gold',{soft:1})}}},{nature:1})
 K('crystal','h 8, mat',(b,e)=>{const h=num(e.h,8),m=e.mat??'crystal';for(let i=0;i<5;i++){const H=h*(i?b.rng.range(.3,.65):1),w=H*.17,a=i*72;b.frame(i?Math.sin(a*rad)*h*.16:0,-.3,i?Math.cos(a*rad)*h*.16:0,a,()=>{for(const t of [0,45])b.box([w,H,w],[0,0,0],m,{rx:i?b.rng.range(14,26):3,ry:t,tone:.07});},1)}b.box([h*.5,.6,h*.5],[0,-.3,0],'rock',{ry:20})},{nature:1})
 K('mushroom','h 5, mat',(b,e)=>{const h=num(e.h,5);b.cyl(h*.11,h*.62,[0,0,0],'cloth');for(let i=0;i<4;i++)b.cyl(h*.42*Math.cos(i*.42),h*.1,[0,h*(.56+i*.085),0],e.mat??'accent',{tone:.04});for(let i=0;i<6;i++){const a=i*60*rad;b.ball(h*.05,[Math.sin(a)*h*.3,h*.72,Math.cos(a)*h*.3],'cloth')}},{nature:1})
-K('cloud','r 8, mat',(b,e)=>{const r=num(e.r,8);if(!b.solid){b.copy(form('cloud',Math.floor(b.rng.next()*3)),[r*1.6,r*.8,r*1.1],[0,0,0],e.mat??'cloud',{ry:b.rng.range(-25,25),soft:1});return}for(let i=0;i<6;i++)b.ball(r*b.rng.range(.45,.85),[(i-2.5)*r*.55,b.rng.range(-.15,.2)*r,b.rng.range(-.3,.3)*r],e.mat??'cloud',{soft:1,a:.05,tone:0})},{air:1})
+K('cloud','r 8, mat',(b,e)=>{const r=num(e.r,8);if(!b.solid){b.copy(form('cloud',Math.floor(b.rng.next()*3)),[r*1.6,r*.8,r*1.1],[0,0,0],e.mat??'cloud',{ry:b.rng.range(-25,25),soft:1});return}for(let i=0;i<6;i++)b.ball(r*b.rng.range(.45,.85),[(i-2.5)*r*.55,b.rng.range(-.15,.2)*r,b.rng.range(-.3,.3)*r],e.mat??'cloud',{soft:1,a:.05,tone:0})},{air:1,alt:1})
 // Plain shapes, for what the kit does not know.
 K('box','size [w,h,d], mat, rx, ry, rz, a, soft',(b,e)=>{b.box(e.size??[4,4,4],[0,0,0],e.mat??'wall',{...e,tone:0})},{raw:1})
 K('cyl','r, h, mat, rx, rz, a, soft',(b,e)=>{b.cyl(num(e.r,2),num(e.h,4),[0,0,0],e.mat??'wall',{...e,tone:0})},{raw:1})

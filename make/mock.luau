@@ -3,6 +3,8 @@ local Vector3 = {}
 Vector3.__index = function(v, k)
 	if k == "Magnitude" then
 		return math.sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z)
+	elseif k == "Unit" then
+		return v * (1 / math.max(1e-9, v.Magnitude))
 	end
 	return nil
 end
@@ -12,9 +14,64 @@ end
 function Vector3.new(x, y, z)
 	return setmetatable({ X = x or 0, Y = y or 0, Z = z or 0 }, Vector3)
 end
+Vector3.__sub = function(a, b)
+	return Vector3.new(a.X - b.X, a.Y - b.Y, a.Z - b.Z)
+end
+Vector3.__mul = function(a, k)
+	return Vector3.new(a.X * k, a.Y * k, a.Z * k)
+end
+Vector3.zero = Vector3.new()
 local CFrame = {}
-function CFrame.new(x, y, z, qx, qy, qz, qw)
-	return { x, y, z, qx, qy, qz, qw }
+local function frame(p, m)
+	return setmetatable({ p = p, m = m }, CFrame)
+end
+CFrame.__index = function(f, k)
+	local m = f.m
+	if k == "Position" then
+		return f.p
+	elseif k == "Rotation" then
+		return frame(Vector3.new(), m)
+	elseif k == "XVector" then
+		return Vector3.new(m[1], m[4], m[7])
+	elseif k == "YVector" then
+		return Vector3.new(m[2], m[5], m[8])
+	elseif k == "ZVector" then
+		return Vector3.new(m[3], m[6], m[9])
+	elseif k == "Inverse" then
+		return function()
+			local t = { m[1], m[4], m[7], m[2], m[5], m[8], m[3], m[6], m[9] }
+			local p = f.p
+			return frame(Vector3.new(-(t[1] * p.X + t[2] * p.Y + t[3] * p.Z), -(t[4] * p.X + t[5] * p.Y + t[6] * p.Z), -(t[7] * p.X + t[8] * p.Y + t[9] * p.Z)), t)
+		end
+	end
+	return nil
+end
+CFrame.__mul = function(a, b)
+	local m, n, o = a.m, b.m, {}
+	for i = 0, 2 do
+		for j = 1, 3 do
+			o[i * 3 + j] = m[i * 3 + 1] * n[j] + m[i * 3 + 2] * n[3 + j] + m[i * 3 + 3] * n[6 + j]
+		end
+	end
+	local p = b.p
+	return frame(a.p + Vector3.new(m[1] * p.X + m[2] * p.Y + m[3] * p.Z, m[4] * p.X + m[5] * p.Y + m[6] * p.Z, m[7] * p.X + m[8] * p.Y + m[9] * p.Z), o)
+end
+function CFrame.new(x, y, z, a, b, c, w)
+	if type(x) == "table" then
+		return frame(x, { 1, 0, 0, 0, 1, 0, 0, 0, 1 })
+	end
+	a, b, c, w = a or 0, b or 0, c or 0, w or 1
+	return frame(Vector3.new(x, y, z), {
+		1 - 2 * (b * b + c * c), 2 * (a * b - c * w), 2 * (a * c + b * w),
+		2 * (a * b + c * w), 1 - 2 * (a * a + c * c), 2 * (b * c - a * w),
+		2 * (a * c - b * w), 2 * (b * c + a * w), 1 - 2 * (a * a + b * b),
+	})
+end
+function CFrame.Angles(_, y, _)
+	return CFrame.new(0, 0, 0, 0, math.sin(y / 2), 0, math.cos(y / 2))
+end
+function CFrame.fromMatrix(p, x, y, z)
+	return frame(p, { x.X, y.X, z.X, x.Y, y.Y, z.Y, x.Z, y.Z, z.Z })
 end
 local Color3 = {}
 function Color3.new(r, g, b)
@@ -61,6 +118,23 @@ end
 function methods:GetAttribute(k)
 	return self._attributes[k]
 end
+function methods:IsA(class)
+	return self.ClassName == class
+end
+function methods:GetChildren()
+	return table.clone(self._children)
+end
+function methods:GetDescendants()
+	local out = {}
+	local function walk(o)
+		for _, c in o._children do
+			table.insert(out, c)
+			walk(c)
+		end
+	end
+	walk(self)
+	return out
+end
 function methods:Destroy()
 	self.Parent = nil
 end
@@ -69,6 +143,22 @@ function Instance.new(class)
 	local object
 	object = setmetatable({}, {
 		__index = function(_, k)
+			if k == "Position" and data.CFrame then
+				return data.CFrame.Position
+			elseif k == "Clone" then
+				return function()
+					local copy = Instance.new(class)
+					for key, value in data do
+						if key ~= "Parent" and key ~= "_children" and key ~= "_attributes" then
+							copy[key] = value
+						end
+					end
+					for key, value in data._attributes do
+						copy:SetAttribute(key, value)
+					end
+					return copy
+				end
+			end
 			return methods[k] or data[k]
 		end,
 		__newindex = function(_, k, v)
@@ -89,8 +179,11 @@ function Instance.new(class)
 end
 local workspace = Instance.new("Workspace")
 local voxels = { cells = 0, blocks = 0, first = nil }
-local terrain = setmetatable({}, {
-	__index = {
+local terrain = Instance.new("Terrain")
+local water = 0
+do
+	local own = {}
+	own = {
 		CountCells = function()
 			return OLD_TERRAIN and 5 or 0
 		end,
@@ -106,9 +199,31 @@ local terrain = setmetatable({}, {
 				end
 			end
 		end,
+		WriteVoxelChannels = function(_, region, size, channels)
+			assert(not NO_CHANNELS, "no channels here")
+			own.WriteVoxels(nil, region, size, channels.SolidMaterial, channels.SolidOccupancy)
+			for _, column in channels.LiquidOccupancy do
+				for _, row in column do
+					for _, v in row do
+						if v > 0 then
+							water += 1
+						end
+					end
+				end
+			end
+		end,
+		FillBlock = function(_, _, size)
+			water += size.X * size.Y * size.Z / 64
+		end,
+		FillCylinder = function(_, _, height, radius)
+			water += height * radius * radius * math.pi / 64
+		end,
 		SetMaterialColor = function() end,
-	},
-})
+	}
+	for k, v in own do
+		terrain[k] = v
+	end
+end
 workspace.Terrain = terrain
 local services = {
 	ChangeHistoryService = {
@@ -118,7 +233,50 @@ local services = {
 		FinishRecording = function() end,
 	},
 	Lighting = Instance.new("Lighting"),
+	ServerStorage = Instance.new("ServerStorage"),
+	AssetService = {
+		CreateEditableMesh = function()
+			local n = { v = 0, f = 0, c = 0 }
+			return {
+				n = n,
+				AddVertex = function(_, p)
+					assert(p.X == p.X)
+					n.v += 1
+					return n.v
+				end,
+				AddNormal = function()
+					return 1
+				end,
+				AddColor = function()
+					n.c += 1
+					return n.c
+				end,
+				AddTriangle = function(_, a, b, c)
+					assert(a and b and c, "a face without a point")
+					n.f += 1
+					return n.f
+				end,
+				SetFaceNormals = function() end,
+				SetFaceColors = function() end,
+			}
+		end,
+		CreateDataModelContentAsync = function(_, content)
+			return "CreateContentResult.Success", content
+		end,
+		CreateMeshPartAsync = function(_, content)
+			local part = Instance.new("MeshPart")
+			part.CFrame = CFrame.new(0, 0, 0)
+			part.Faces = content.n.f
+			return part
+		end,
+	},
 }
+local Content = {
+	fromObject = function(mesh)
+		return mesh
+	end,
+}
+workspace.Terrain = terrain
 local game = {
 	GetService = function(_, name)
 		return services[name]
@@ -143,7 +301,7 @@ local function report(results)
 	for _, w in warned do
 		print("WARN", w)
 	end
-	print("TERRAIN", voxels.blocks, voxels.cells)
+	print("TERRAIN", voxels.blocks, voxels.cells, math.floor(water))
 	local function walk(o)
 		for _, c in o._children do
 			if c.Size then
@@ -151,9 +309,10 @@ local function report(results)
 				local ball = c:FindFirstChildOfClass("SpecialMesh")
 				print(
 					"PART",
-					c.ClassName .. (c.Shape and ":" .. c.Shape or "") .. (ball and ":mesh" or ""),
+					c.ClassName .. (c.Shape and ":" .. c.Shape or "") .. (ball and ":mesh" or "") .. (c.Model and ":" .. c.Model or ""),
 					c.Size.X, c.Size.Y, c.Size.Z,
-					f[1], f[2], f[3], f[4], f[5], f[6], f[7],
+					f.p.X .. "," .. f.p.Y .. "," .. f.p.Z,
+					table.concat(f.m, ","),
 					string.format("%d,%d,%d", c.Color.R * 255 + 0.5, c.Color.G * 255 + 0.5, c.Color.B * 255 + 0.5),
 					c.Material, c.Transparency, path(c)
 				)

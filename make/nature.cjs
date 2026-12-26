@@ -46,9 +46,9 @@ function crown(rng,{kind='round',leaves=900,size,droop=.25,hull=9}={}){
 // Trunk with roots and branches that reach the masses. Height 1, the crown starts at `from`.
 function trunk(rng,{from=.42,r=.034,lean=.05,to=.8,arms=5,wide=.3,sides=7}={}){
   const s=new Soup(),bend=rng.range(-lean,lean),b2=rng.range(-lean,lean),line=[[0,-.02,0],[bend*.3,from*.45,b2*.2],[bend,from,b2],[bend*.6,to,b2*.4]]
-  s.add(shapes.tube(line,{r:[r*1.75,r*1.12,r*.98,r*.9,r*.78,r*.55,r*.2],sides,steps:4}),0)
-  for(let i=0;i<4;i++){const a=i/4*TAU+rng.range(-.4,.4);s.add(shapes.tube([[0,.055,0],[Math.sin(a)*r*1.5,.016,Math.cos(a)*r*1.5],[Math.sin(a)*r*3,-.02,Math.cos(a)*r*3]],{r:[r*.85,r*.6,r*.2],sides:5,steps:2}),-.05)}
-  for(let i=0;i<arms;i++){const a=i/arms*TAU+rng.range(-.35,.35),y=from*rng.range(.8,1.15),L=wide*rng.range(.55,.8),up=rng.range(.1,.2);s.add(shapes.tube([[bend*y/from*.9,y,b2*y/from*.9],[bend+Math.sin(a)*L*.5,y+up*.75,b2+Math.cos(a)*L*.5],[bend+Math.sin(a)*L,y+up*1.35,b2+Math.cos(a)*L]],{r:[r*.62,r*.42,r*.14],sides:5,steps:3}),.03)}
+  s.add(shapes.tube(line,{r:[r*1.75,r*1.12,r*.98,r*.9,r*.78,r*.55,r*.2],sides,steps:3}),0)
+  for(let i=0;i<4;i++){const a=i/4*TAU+rng.range(-.4,.4);s.add(shapes.tube([[0,.055,0],[Math.sin(a)*r*1.5,.016,Math.cos(a)*r*1.5],[Math.sin(a)*r*3,-.02,Math.cos(a)*r*3]],{r:[r*.85,r*.6,r*.2],sides:4,steps:1}),-.05)}
+  for(let i=0;i<arms;i++){const a=i/arms*TAU+rng.range(-.35,.35),y=from*rng.range(.8,1.15),L=wide*rng.range(.55,.8),up=rng.range(.1,.2);s.add(shapes.tube([[bend*y/from*.9,y,b2*y/from*.9],[bend+Math.sin(a)*L*.5,y+up*.75,b2+Math.cos(a)*L*.5],[bend+Math.sin(a)*L,y+up*1.35,b2+Math.cos(a)*L]],{r:[r*.62,r*.42,r*.14],sides:4,steps:2}),.03)}
   return s.done()
 }
 const MAKE={

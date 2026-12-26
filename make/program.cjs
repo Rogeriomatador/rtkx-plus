@@ -55,7 +55,7 @@ function taken(parts,clear){
 const WILD=new Set(['tree','crown','bush','rock','hill','crater','lake','river','grass','flowers','mushroom','crystal','cliff','mountain','cloud','water','boat','bridge','deck','path','garland','roof','skirt','gallery'])
 function foot(parts,y,level){for(const p of parts)if(p.size&&Math.abs(p.r[4])>.98&&Math.abs(p.p[1]-p.size[1]/2-y)<1.3&&p.size[0]*p.size[2]>5)level([p.p[0],y,p.p[2]],[p.size[0]/2,p.size[2]/2],Math.atan2(p.r[2],p.r[8]),7)}
 // coarse: fewer faces in the free shapes, for parts instead of meshes.
-function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,phone}={}){
+function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,phone,spots}={}){
   const lines=[],scene={name:file.replace(/^.*[\\/]/,'').replace(/\.\w+$/,''),groups:['']},mats={},seen={},floors=[]
   const color=(name,text,o={})=>{
     const m=/^(#[0-9a-f]{6})(?:\s+(\w+))?$/i.exec(String(text).trim())
@@ -71,7 +71,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
     seen[name]=1
     return name
   })
-  b.vary=m=>mats[m]?.vary??0;b.solid=!!coarse;b.phone=!!phone
+  b.vary=m=>mats[m]?.vary??0;b.spots=[];b.solid=!!coarse;b.phone=!!phone
   let photo=null,look={...TIME.day},land=null,named=''
   const check=()=>{if(b.parts.length>MAX)throw Error('more than '+MAX+' parts. Use fewer copies or larger pieces')}
   const ground=(x,z)=>{let y=land?land.at(x,z):0;for(const f of floors){const dx=x-f.x,dz=z-f.z;if(f.r?Math.hypot(dx,dz)<=f.r:(()=>{const c=Math.cos(f.turn*rad),s=Math.sin(f.turn*rad),u=dx*c-dz*s,w=dx*s+dz*c;return Math.abs(u)<=f.size[0]/2&&Math.abs(w)<=f.size[1]/2})())y=Math.max(y,f.y)}return y}
@@ -102,8 +102,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
       for(const p of own){
         const d=p.p.map((x,i)=>x-F.p[i]),q={...p,p:add(F.p,app(M,d))}
         const r=Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j++)r[i*3+j]=M[i*3]*p.r[j]+M[i*3+1]*p.r[3+j]+M[i*3+2]*p.r[6+j]
-        if(p.box){for(let i=0;i<3;i++)for(const j of [0,1,2])r[i*3+j]=r[i*3+j];q.s=[-p.s[0],p.s[1],p.s[2]];q.box=[[-p.box[1][0],p.box[0][1],p.box[0][2]],[-p.box[0][0],p.box[1][1],p.box[1][2]]]}
-        else if(p.k==='mesh'){q.v=p.v.map((x,i)=>i%3===0?-x:x);q.f=p.f.map((_,i)=>p.f[i-i%3+[0,2,1][i%3]]);const X=a=>[-a[0],a[1],a[2]];if(p.flat)q.flat={a:p.flat.a.map(X),n:X(p.flat.n),t:p.flat.t};if(p.solids)q.solids=p.solids.map(s=>({...s,a:X(s.a),...(s.b&&{b:X(s.b)})}))}
+        delete q.u;if(!p.box&&p.k==='mesh'){q.v=p.v.map((x,i)=>i%3===0?-x:x);q.f=p.f.map((_,i)=>p.f[i-i%3+[0,2,1][i%3]]);const X=a=>[-a[0],a[1],a[2]];if(p.flat)q.flat={a:p.flat.a.map(X),n:X(p.flat.n),t:p.flat.t};if(p.solids)q.solids=p.solids.map(s=>({...s,a:X(s.a),...(s.b&&{b:X(s.b)})}))}
         for(const i of [0,3,6])r[i]=-r[i] // each solid is symmetric in its own x, so the frame stays right handed
         q.r=r;b.parts.push(q)
       }
@@ -115,7 +114,8 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
     scatter:({n=10,area=[60,60],at=[0,0],gap=4,clear=2,avoid=[],where}={},fn)=>{
       if(typeof fn!=='function')throw Error('scatter({n, area, gap}, (x, z) => ...)')
       const built=avoid===false?null:taken(b.parts.filter(p=>mats[p.m]?.mat!=='Water'),clear),busy=avoid===false?()=>false:(x,z)=>built(x,z)||b.pools.some(w=>(!land||land.at(x,z)<w.y+.4)&&over(w,x,z)),out=Array.isArray(avoid)?avoid:[]
-      const put=[];for(let k=0;k<n*40&&put.length<n;k++){const x=at[0]+rng.range(-.5,.5)*area[0],z=at[1]+rng.range(-.5,.5)*area[1],[wx,,wz]=add(b.f.p,app(b.f.r,[x*b.f.s,0,z*b.f.s]));if(put.some(q=>Math.hypot(q[0]-x,q[1]-z)<gap)||out.some(q=>q.length===3?Math.hypot(q[0]-x,q[1]-z)<q[2]:x>q[0]&&x<q[2]&&z>q[1]&&z<q[3])||where&&!where(x,z)||busy(wx,wz))continue;put.push([x,z])}
+      // The places come from a chance of their own, and are kept: the version with plain parts puts everything on the same spots.
+      const own=random(Math.floor(rng.next()*4294967296)),old=spots?.[b.spots.length],put=old??[];if(!old)for(let k=0;k<n*40&&put.length<n;k++){const x=at[0]+own.range(-.5,.5)*area[0],z=at[1]+own.range(-.5,.5)*area[1],[wx,,wz]=add(b.f.p,app(b.f.r,[x*b.f.s,0,z*b.f.s]));if(put.some(q=>Math.hypot(q[0]-x,q[1]-z)<gap)||out.some(q=>q.length===3?Math.hypot(q[0]-x,q[1]-z)<q[2]:x>q[0]&&x<q[2]&&z>q[1]&&z<q[3])||where&&!where(x,z)||busy(wx,wz))continue;put.push([x,z])};b.spots.push(put)
       put.forEach(([x,z],i)=>fn(x,z,i));return put.length
     },
     rand:(a=0,z=1)=>rng.range(a,z),pick:l=>rng.pick(l),
@@ -157,7 +157,8 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
       const label=e.name??name
       group(label,e,()=>{
         // Each piece takes one number of the recipe's chance, whatever it does inside: parts or meshes, the map is the same.
-        const own=rng.next,from=b.parts.length;rng.next=random(Math.floor(own()*4294967296)).next;let r;try{r=piece.fn(b,e)}finally{rng.next=own}
+        const own=rng.next,from=b.parts.length,pools=b.pools.length;rng.next=random(Math.floor(own()*4294967296)).next;let r;try{r=piece.fn(b,e)}finally{rng.next=own}
+        if(b.pools.length>pools)for(const p of b.parts.slice(from))if(mats[p.m].mat==='Water')p.pool=1
         if(land&&!WILD.has(name)&&!piece.shape)foot(b.parts.slice(from),b.f.p[1],land.level)
         if(piece.ground&&r){const y=b.f.p[1]+(r.top??0)*b.f.s;if(r.pts)r.pts.forEach(([x,z,h=0])=>floors.push({x:b.f.p[0]+x,z:b.f.p[2]+z,r:r.w/2,y:y+h*b.f.s}));else floors.push({x:b.f.p[0],z:b.f.p[2],r:r.r,size:r.size,turn:e.turn??0,y:r.wet?-Infinity:y})}
       });check()
@@ -181,8 +182,10 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
     // Grass does not hold on a steep side: rock shows there.
     if(bare&&/Grass/.test(mats[l.kinds[0]].mat)){let r=l.kinds.indexOf('rock');for(let j=0;j<=l.nz;j++)for(let i=0;i<=l.nx;i++){const k=j*(l.nx+1)+i,a=l.H[k],dx=((l.H[k+(i<l.nx?1:0)]??a)-l.H[k-(i?1:0)])/l.sx/(i&&i<l.nx?2:1),dz=((l.H[k+(j<l.nz?l.nx+1:0)]??a)-l.H[k-(j?l.nx+1:0)])/l.sz/(j&&j<l.nz?2:1);if(l.K[k]===0&&Math.hypot(dx,dz)>1.05){if(r<0){mats.rock??=color('rock',BASE.rock);seen.rock=1;scene.mats.rock=mats.rock;r=l.kinds.push('rock')-1}l.K[k]=r}}}
     scene.land=l}
+  // A wide block of water is a lake too.
+  for(const p of b.parts)if(!p.pool&&p.size&&mats[p.m].mat==='Water'&&(p.k==='box'||p.k==='cyl')&&Math.abs(p.r[4])>.99&&p.size[0]*p.size[2]>300){p.pool=1;b.pools.push({k:p.k==='box'?'box':'disc',x:p.p[0],y:round(p.p[1]+p.size[1]/2),z:p.p[2],depth:Math.max(4,p.size[1]),turn:Math.atan2(p.r[2],p.r[8]),...(p.k==='box'?{size:[p.size[0],p.size[2]]}:{r:p.size[0]/2})})}
   if(b.pools.length)scene.pools=b.pools
-  scene.lines=lines;scene.forms=b.forms;scene.uses=b.uses
+  scene.lines=lines;scene.forms=b.forms;scene.uses=b.uses;scene.spots=b.spots
   for(const p of scene.parts){const bad=(p.size??p.s??p.v).concat(p.p,p.r).some(x=>!Number.isFinite(x));if(bad)throw Error('Recipe: a piece in "'+(scene.groups[p.g]||'no group')+'" has a size or place that is not a number')}
   return scene
 }

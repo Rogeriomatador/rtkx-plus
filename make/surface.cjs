@@ -2,6 +2,7 @@
 // What every material looks like up close, made by this computer: brick, tiles, planks, stone, sand, cloth, brushed metal.
 // One tile of each repeats without a seam. The drawing, the live page and the glTF read the same tile, so the recipe only
 // says "Brick". Roblox has its own picture for each of these names: this one is close to it, not a copy of it.
+{
 const N=256
 const fr=x=>x-Math.floor(x),mix=(a,b,t)=>a+(b-a)*t,step=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
 const h2=(x,y,s)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,1440662683)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296}
@@ -76,3 +77,4 @@ function sample(t,u,v,wide,out){
 const roughOf=name=>plain[name]??.8
 const kit={tile,sample,roughOf,fbm,noise,cells,SURFACE,N}
 if(typeof module!=='undefined')module.exports=kit;else globalThis.surface=kit
+}

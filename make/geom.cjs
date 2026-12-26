@@ -19,7 +19,7 @@ function random(seed){ // mulberry32: the same recipe always gives the same map
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 // Collects parts inside nested frames.
 class Builder{
-  constructor(rng,mat){this.parts=[];this.rng=rng;this.mat=mat;this.f={p:[0,0,0],r:I,s:1};this.g=0;this.forms={};this.uses=[];this.use=0;this.pools=[]}
+  constructor(rng,mat){this.parts=[];this.rng=rng;this.mat=mat;this.f={p:[0,0,0],r:I,s:1};this.g=0;this.forms={};this.uses=[];this.use=0;this.pools=[];this.alt=0}
   frame(x,y,z,turn,fn,scale=1,tilt){
     const old=this.f,r=mul(old.r,tilt?euler(tilt[0],turn,tilt[1]):turn?ry(turn):I)
     this.f={p:add(old.p,app(old.r,[x*old.s,y*old.s,z*old.s])),r,s:old.s*scale}
@@ -42,6 +42,7 @@ class Builder{
     if(o.soft)p.soft=1
     if(o.light)p.light=o.light
     if(this.use)p.u=this.use
+    if(this.alt)p.alt=1
     this.parts.push(p)
     return p
   }
@@ -65,6 +66,7 @@ class Builder{
     if(o.soft)p.soft=1
     if(o.light)p.light=o.light
     if(this.use)p.u=this.use
+    if(this.alt)p.alt=1
     this.parts.push(p)
     return p
   }
@@ -77,6 +79,7 @@ class Builder{
     if(o.shift)p.tone=(p.tone??0)+o.shift
     if(o.soft)p.soft=1
     if(this.use)p.u=this.use
+    if(this.alt)p.alt=1
     this.parts.push(p)
     return p
   }

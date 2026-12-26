@@ -11,6 +11,8 @@ const digest = data => crypto.createHash('sha256').update(data).digest('hex').sl
 const help = `rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--no-hook] [--root DIR]  register this version and check it
 rtkx uninstall [CLIENT]...     remove the registration, reminder and skill; notes stay
 rtkx hook [on|off]             automatic saving in Claude Code: folded Studio scripts, reminder after large reads
+rtkx make plan|photo|kit|draw|fit|build|studio|live ...  objects and maps from a photo or a few words; rtkx make shows how
+rtkx luau FILE|DIR [--mapa]    what will fail in Luau scripts, or a one-page map of them
 rtkx update [--check | --to VERSION | --on | --off]  install a newer release, or turn the daily check on/off
 rtkx symbol DIR|FILE NAME [NAME ...]  exact definitions by name in one call
 rtkx read FILE [BYTES]         full up to 6 KiB, otherwise 1400-byte preview
@@ -451,6 +453,8 @@ if(require.main===module && ['auto','records','graph','trace','imports','measure
   require('./mcp-gateway.cjs').gateway(process.argv.slice(3),{compact:process.argv[2]==='mcp-call-compact'}).then(raw=>console.log(raw)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='mcp-discover') {
   require('./mcp-discovery.cjs').discover(process.argv.slice(3)).then(result=>console.log(JSON.stringify(result))).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && ['make','luau'].includes(process.argv[2])) {
+  require(process.argv[2]==='make'?'./make.cjs':'./studio-map.cjs').command(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='dashboard') {
   require('./dashboard.cjs').start(process.argv.slice(3)).then(({url})=>console.log(url)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='token-bench') {

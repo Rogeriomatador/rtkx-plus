@@ -5,7 +5,9 @@ const {check,report}=require('./luau-check.cjs'),{script,backup}=require('./stud
 const MAX=160,plain=p=>p.replace(/^game\./,'')
 const SIDE=(cls,p)=>cls==='LocalScript'||/^(?:StarterGui|StarterPlayer|StarterPack|ReplicatedFirst)\b/.test(plain(p))&&cls!=='ModuleScript'?'client':cls==='Script'?'server':'module'
 async function each(list,n,fn){const out=Array(list.length);let k=0;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(k<list.length){const i=k++;out[i]=await fn(list[i],i)}}));return out}
+async function facts(s,text){const r=await check(text,{side:s.cls==='File'?'unknown':SIDE(s.cls,s.path)}),rel=await require('./relations.cjs').relations({type:'lines',rows:text.match(/[^\n]*\n|[^\n]+$/g)??[]}).catch(()=>null);return {...s,...r,values:rel?.values??[]}}
 async function all(host,a){
+  if(host.files)return {list:await each(host.files,4,f=>facts(f,f.text).catch(e=>({...f,error:e.message.slice(0,120)}))),shown:new Set(host.files.map(f=>f.path)),copies:0,cut:0,picked:host.files.length===1}
   const {target_file,path:_,...base}=a.params??{},want=a.query===undefined?null:(Array.isArray(a.query)?a.query:String(a.query).split(',')).map(s=>s.trim().toLowerCase()).filter(Boolean),file=target_file??a.file
   const text=await host.call('search_game_tree',{...base,instance_type:'LuaSourceContainer',max_depth:12,head_limit:400});let rows
   try{rows=JSON.parse(text.replace(/^Note: [^\n]*\n\s*(?=\[)/,''))}catch{throw Error('Unexpected search_game_tree format')}
@@ -14,7 +16,7 @@ async function all(host,a){
   const own=s=>plain(s.path).toLowerCase(),pick=want??(file?[plain(String(file)).toLowerCase()]:null),shown=pick?list.filter(s=>pick.some(w=>own(s)===w||own(s).endsWith('.'+w)||own(s).includes(w))):list
   if(pick&&!shown.length)throw Error('No script matches '+pick.join(', '))
   const cut=list.length>MAX,use=cut?[...new Set([...shown,...list])].slice(0,MAX):list
-  const read=await each(use,4,async s=>{try{const t=await host.call('script_read',{...base,target_file:s.path}),q=script(t);if(!q)return {...s,error:'could not be read'};const {relations}=require('./relations.cjs'),r=await check(q.text,{side:SIDE(s.cls,s.path)}),rel=await relations({type:'lines',rows:q.text.match(/[^\n]*\n|[^\n]+$/g)??[]}).catch(()=>null);return {...s,...r,values:rel?.values??[],chars:t.length}}catch(e){return {...s,error:e.message.slice(0,120)}}})
+  const read=await each(use,4,async s=>{try{const t=await host.call('script_read',{...base,target_file:s.path}),q=script(t);return q?await facts(s,q.text):{...s,error:'could not be read'}}catch(e){return {...s,error:e.message.slice(0,120)}}})
   return {list:read,shown:new Set(shown.map(s=>s.path)),copies,cut:cut?list.length:0,picked:!!pick}
 }
 // Remotes seen from both sides. A name that only one side knows is a sure sign of a mistake, unless code builds the name.
@@ -42,6 +44,18 @@ async function review(host,a){
   for(const s of ok){if(!shown.has(s.path))continue;const w=bad.filter(b=>b.s===s).map(b=>({row:b.row,level:'risk',text:b.text})),notes=[...s.notes,...w].sort((x,y)=>x.row-y.row),t=report(notes,{hints:picked||shown.size<4});n+=notes.filter(x=>x.level!=='hint').length;if(t)out.push(short(s.path,list)+'\n'+t);else clean++}
   for(const s of list)if(s.error&&shown.has(s.path))out.push(plain(s.path)+': '+s.error)
   const hints=picked||shown.size<4?0:ok.filter(s=>shown.has(s.path)).reduce((k,s)=>k+s.notes.filter(x=>x.level==='hint').length,0)
-  return shown.size+' scripts reviewed'+(cut?' (first '+MAX+' of '+cut+')':'')+', '+n+' problem'+(n===1?'':'s')+', '+clean+' clean'+(hints?', '+hints+' small hints left out (ask for one script)':'')+(out.length?'\n'+out.join('\n'):'')
+  return shown.size+' scripts reviewed'+(cut?' (first '+MAX+' of '+cut+')':'')+', '+n+' problem'+(n===1?'':'s')+', '+clean+' clean'+(hints?', '+hints+' small hints left out (ask for one script to see them)':'')+(out.length?'\n'+out.join('\n'):'')
 }
-module.exports={map,review,wires,SIDE}
+// The same two pages for Luau files on disk (Rojo and similar): the ending of the name says the side.
+function onDisk(target){
+  const fs=require('node:fs'),path=require('node:path'),full=path.resolve(target),files=[],one=fs.statSync(full).isFile(),top=one?path.dirname(full):full
+  const add=f=>{const n=path.basename(f).replace(/\.luau?$/,''),cls=/\.client$/.test(n)?'LocalScript':/\.server$/.test(n)?'Script':'ModuleScript',rel=path.relative(top,f).split(path.sep),own=rel.slice(0,-1),name=n.replace(/\.(?:client|server)$/,'');files.push({path:[...own,...(name==='init'&&own.length?[]:[name])].map(x=>x.replaceAll('.','_')).join('.'),cls,text:fs.readFileSync(f,'utf8')})}
+  if(one)add(full);else{const q=[full];while(q.length&&files.length<MAX){const d=q.shift();for(const e of fs.readdirSync(d,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:1)){if(e.name.startsWith('.')||/^(?:node_modules|_Index|DevPackages)$/.test(e.name)||/\.spec\.luau?$/.test(e.name))continue;const f=path.join(d,e.name);if(e.isDirectory())q.push(f);else if(/\.luau?$/.test(e.name)&&files.length<MAX&&fs.statSync(f).size<1<<20)add(f)}}}
+  if(!files.length)throw Error('No .luau or .lua file in '+target);return {files}
+}
+async function command(args){
+  const say=args.find(a=>a.startsWith('--')),target=args.filter(a=>!a.startsWith('--'))[0]
+  if(!target||say&&!['--mapa','--map'].includes(say)){console.log('Uso: rtkx luau ARQUIVO_OU_PASTA [--mapa]\nSem --mapa, mostra só os problemas: nomes que não existem, laços que travam, servidor e cliente trocados, remotes sem par, dados salvos sem proteção.');return}
+  console.log(await (say?map:review)(onDisk(target),{}))
+}
+module.exports={map,review,wires,SIDE,onDisk,command}

@@ -7,7 +7,8 @@ const GLOBALS=new Set(`_G _VERSION assert error getfenv getmetatable ipairs load
 bit32 buffer coroutine debug math os string table task utf8 vector integer shared script game workspace plugin Game Workspace Instance Enum CFrame Vector2 Vector3 Vector2int16 Vector3int16 Color3 BrickColor UDim UDim2 Rect Region3 Region3int16 Ray Random TweenInfo NumberRange NumberSequence NumberSequenceKeypoint ColorSequence ColorSequenceKeypoint PhysicalProperties RaycastParams OverlapParams PathWaypoint DateTime Faces Axes Font Content SharedTable FloatCurveKey RotationCurveKey CatalogSearchParams DockWidgetPluginGuiInfo Secret SecurityCapabilities AdReward
 tick time elapsedTime wait spawn delay warn settings UserSettings stats printidentity version PluginManager DebuggerManager ypcall self`.split(/\s+/))
 const YIELDS=/(?:^|[.:])(?:wait|Wait|WaitForChild|yield|InvokeServer|InvokeClient|GetAsync|SetAsync|UpdateAsync|IncrementAsync|RequestAsync|PostAsync|PlayLocalAudio|MoveTo|PromptPurchase|\w+Async|andThen|await|expect|sleep|delay)$/
-const LOOKUP=new Set(['type','typeof','tonumber','assert','tostring'])
+// These never wait.
+const PLAIN=/^(?:print|warn|error|assert|pairs|ipairs|next|select|type|typeof|tostring|tonumber|rawget|rawset|unpack|setmetatable|(?:math|table|string|os|utf8|bit32|buffer|debug)\.\w+|\w+\.new|.*:(?:GetChildren|GetDescendants|FindFirstChild\w*|IsA|Destroy|Clone|GetAttribute|SetAttribute|GetService|GetPlayers|FireServer|FireClient|FireAllClients|Lerp))$/
 let loading
 async function parser(){const {Parser,Language}=require('web-tree-sitter');await Parser.init();const p=new Parser();p.setLanguage(await Language.load(path.join(__dirname,'vendor','tree-sitter-luau.wasm')));return p}
 // Newer than the grammar, as in relations.cjs. Same length, so every position stays.
@@ -38,7 +39,7 @@ async function check(source,{side='unknown'}={}){
     // What comes from a player can be anything.
     function trust(fn,name){
       const ps=kids(fn.childForFieldName('parameters')??fn).filter(c=>c.type==='parameter').map(c=>c.namedChild(0)?.text).filter(Boolean),given=ps.slice(1).filter(x=>x!=='...'&&x!=='_');if(!given.length)return
-      const body=fn.childForFieldName('body')?.text??fn.text,loose=given.filter(x=>new RegExp('\\b'+x+'\\b').test(body.replace(/^[^\n]*\n/,''))&&!new RegExp('\\b(?:type|typeof|tonumber|assert|tostring|math\\.\\w+|table\\.find|IsA|\\w*[Vv]alid\\w*|\\w*[Cc]heck\\w*|\\w*[Ss]anit\\w*|is\\w+|t\\.\\w+)\\s*\\([^)\\n]*\\b'+x+'\\b|\\['+x+'\\]|\\b'+x+'\\s*(?:==|~=)|(?:==|~=)\\s*'+x+'\\b').test(body))
+      const body=fn.childForFieldName('body')?.text??fn.text.replace(/^[^\n]*\n/,''),loose=given.filter(x=>new RegExp('\\b'+x+'\\b').test(body)&&!new RegExp('\\b(?:type|typeof|tonumber|assert|tostring|math\\.\\w+|table\\.find|IsA|\\w*[Vv]alid\\w*|\\w*[Cc]heck\\w*|\\w*[Ss]anit\\w*|is\\w+|t\\.\\w+)\\s*\\([^)\\n]*\\b'+x+'\\b|\\['+x+'\\]|\\b'+x+'\\s*(?:==|~=)|(?:==|~=)\\s*'+x+'\\b').test(body))
       if(loose.length)say(fn,'risk','remote '+name+' uses '+loose.join(', ')+' from the player without checking the type or the limits')
     }
     const pcalled=n=>{for(let q=n.parent;q;q=q.parent)if(q.type==='function_call'&&/^x?pcall$/.test(q.childForFieldName('name')?.text??''))return true;return false}
@@ -98,12 +99,12 @@ async function check(source,{side='unknown'}={}){
     }
     const top=scope(null);block(root,top)
     if(!broken){
-      const by=new Map();for(const q of pending){if(written.has(q.name)||find(q.s,q.name)?.fn===undefined&&false)continue;const later=find(q.s,q.name),k=q.name+(later?'|'+later.row:'');(by.get(k)??by.set(k,{...q,later,rows:[]}).get(k)).rows.push(q.row)}
+      const by=new Map();for(const q of pending){if(written.has(q.name))continue;const later=find(q.s,q.name),k=q.name+(later?'|'+later.row:'');(by.get(k)??by.set(k,{...q,later,rows:[]}).get(k)).rows.push(q.row)}
       for(const q of by.values())say(q.row,'error',q.later?.row?q.name+' is used here but is only made at row '+q.later.row+': move it up':q.name+' does not exist in this script'+(q.rows.length>1?' (also rows '+q.rows.slice(1,5).join(', ')+')':''))
     }
     // A loop that calls a function of this script may wait inside it.
     const waits=new Set();{const q=[root];while(q.length){const n=q.pop();if(/^function_(?:declaration|definition)$/.test(n.type)&&n.childForFieldName('body')&&calls(n.childForFieldName('body')).some(c=>YIELDS.test(c))){const x=n.childForFieldName('name')?.text;if(x)waits.add(x.split(/[.:]/).at(-1))}q.push(...kids(n))}}
-    for(const [n,c] of frozen)if(!c.some(x=>waits.has(x.split(/[.:]/).at(-1))))say(n,c.length?'risk':'error','while true with nothing that waits: the game freezes'+(c.length?', unless one of its calls waits':''))
+    for(const [n,all] of frozen){const c=all.filter(x=>!PLAIN.test(x));if(!c.some(x=>waits.has(x.split(/[.:]/).at(-1))))say(n,c.length?'risk':'error','while true with nothing that waits: the game freezes'+(c.length?', unless one of its calls waits':''))}
     const order={error:0,risk:1,maybe:2,hint:3};notes.sort((a,b)=>order[a.level]-order[b.level]||a.row-b.row)
     return {notes,remotes,requires,services:[...services.keys()],rows:src.split('\n').length}
   }finally{tree.delete()}
@@ -111,5 +112,4 @@ async function check(source,{side='unknown'}={}){
 const sign={error:'ERROR',risk:'RISK',maybe:'?',hint:'hint'}
 // Rows of one kind of hint are told once.
 function report(notes,{hints=true}={}){const out=[],seen=new Map();for(const n of notes){if(n.level!=='hint'){out.push(n.row+' '+sign[n.level]+' '+n.text);continue}if(!hints)continue;const k=n.text.replace(/^global \w+/,'global');const l=seen.get(k);if(l)l.rows.push(n.row);else{const q={k:n.text,rows:[n.row]};seen.set(k,q);out.push(q)}}return out.map(x=>typeof x==='string'?x:x.rows.slice(0,6).join(',')+(x.rows.length>6?'…':'')+' hint '+x.k).join('\n')}
-void LOOKUP
 module.exports={check,report}

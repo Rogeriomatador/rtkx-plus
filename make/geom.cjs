@@ -25,6 +25,9 @@ class Builder{
     this.f={p:add(old.p,app(old.r,[x*old.s,y*old.s,z*old.s])),r,s:old.s*scale}
     try{fn(this)}finally{this.f=old}
   }
+  // The land under a point of this frame, and a level place cut into it: middle, half sizes, turn, soft edge.
+  height(x,z){if(!this.land)return 0;const f=this.f,q=add(f.p,app(f.r,[x*f.s,0,z*f.s]));return (this.land.at(q[0],q[2])-f.p[1])/f.s}
+  level([x,y,z],[w,d],turn=0,soft=7){if(!this.land)return;const f=this.f,q=add(f.p,app(f.r,[x*f.s,y*f.s,z*f.s]));this.land.level(q,[w*f.s,d*f.s],turn+Math.atan2(f.r[2],f.r[8]),soft)}
   // x,z centre, y bottom before rotation. o: {rx,ry,rz (degrees, about the centre), a transparency, soft no collision, tone, light}
   part(k,[w,h,d],[x,y,z],m,o={}){
     const f=this.f,s=f.s,turn=o.rx||o.ry||o.rz

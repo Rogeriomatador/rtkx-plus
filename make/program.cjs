@@ -9,12 +9,12 @@ const ROBLOX=['Plastic','SmoothPlastic','Neon','Wood','WoodPlanks','Marble','Sla
 const BASE={ground:'#7d9a56 Grass',path:'#b9a98a Cobblestone',wall:'#e8dcc4 Plaster',trim:'#d9cdb4 Limestone',stone:'#9a978f Slate',wood:'#9b6b43 WoodPlanks',wooddark:'#5b3d28 Wood',roof:'#a4503a ClayRoofTiles',leaf:'#5d8f3e LeafyGrass',pine:'#3d6b45 LeafyGrass',blossom:'#f0a9c0 LeafyGrass',trunk:'#6b4a33 Wood',rock:'#85837d Rock',water:'#3f8fb0 Glass',waterbed:'#3b5f63 Sand',foam:'#e9f6fa SmoothPlastic',glass:'#9fcbe0 Glass',metal:'#5a5f68 Metal',gold:'#e0b14a Metal',accent:'#c2413a Fabric',cloth:'#f2ead8 Fabric',flower:'#e8687f SmoothPlastic',light:'#ffd98a Neon',fire:'#ff8a2a Neon',dark:'#2b2a2e SmoothPlastic',skin:'#e0b08c SmoothPlastic',rope:'#c4a676 Fabric',snow:'#f4f8fb Snow',cloud:'#ffffff SmoothPlastic',crystal:'#7fd6ff Glass',sand:'#dcc598 Sand',steel:'#c6ccd3 Metal',leather:'#5a3626 Leather'}
 const VARY={leaf:.1,pine:.1,blossom:.08,rock:.1,stone:.07,wood:.09,wooddark:.07,roof:.09,ground:.05,path:.09,trunk:.06}
 const TIME={
-  day:{clock:14,sun:[140,52],sky:['#4d8fd6','#cfe6f5'],light:'#fff3df',shade:'#9fb8d8',power:1.05,fog:[.0012,'#cfe2f0']},
-  morning:{clock:8,sun:[110,24],sky:['#6ea4d8','#f5dfc4'],light:'#ffe2b8',shade:'#9aaed0',power:1,fog:[.002,'#eadfd2']},
-  golden:{clock:17.2,sun:[220,18],sky:['#5f86b8','#ffd3a0'],light:'#ffc988',shade:'#8b98bd',power:1.12,fog:[.002,'#f3cfa6']},
-  sunset:{clock:17.9,sun:[250,8],sky:['#3f4d86','#ff9a62'],light:'#ff9f62',shade:'#7a78a8',power:1,fog:[.0026,'#e7a07c']},
-  night:{clock:0,sun:[200,48],sky:['#070d20','#1c2c52'],light:'#9db8ff',shade:'#2f3f6b',power:.42,fog:[.002,'#131f3c']},
-  overcast:{clock:12,sun:[150,60],sky:['#9aa7b4','#d3d9de'],light:'#eef1f4',shade:'#b6c0ca',power:.62,fog:[.003,'#cbd2d8']},
+  day:{clock:13.5,sun:[50,52],sky:['#4d8fd6','#cfe6f5'],light:'#fff3df',shade:'#9fb8d8',power:1.12,fog:[.0009,'#cfe2f0']},
+  morning:{clock:8.5,sun:[78,32],sky:['#6ea4d8','#e3eef2'],light:'#ffeccb',shade:'#a9bbdc',power:1.5,fog:[.001,'#e6ecee']},
+  golden:{clock:17.1,sun:[72,24],sky:['#7fa6d0','#fbe3c4'],light:'#ffd29a',shade:'#a9b6d8',power:1.9,fog:[.0012,'#f6dcbc']},
+  sunset:{clock:17.7,sun:[75,13],sky:['#46548f','#ffb385'],light:'#ffb37c',shade:'#8f8cc0',power:2.3,fog:[.0016,'#f0b795']},
+  night:{clock:0,sun:[55,48],sky:['#070d20','#1c2c52'],light:'#9db8ff',shade:'#3a4c80',power:.5,fog:[.0014,'#131f3c']},
+  overcast:{clock:12,sun:[50,60],sky:['#9aa7b4','#d3d9de'],light:'#eef1f4',shade:'#b6c0ca',power:.7,fog:[.002,'#cbd2d8']},
   studio:{clock:14,sun:[215,48],sky:['#8d949c','#c9cdd2'],light:'#ffffff',shade:'#aeb6c2',power:.95,fog:[0,'#c9cdd2'],plain:true}
 }
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
@@ -35,6 +35,23 @@ function lens({horizon=.45,fov=50,eye=6,aspect=16/9,roll=0}={}){
   return {horizon,fov,eye,aspect,roll,pitch:pitch/rad,ray,at,far,tall,spot}
 }
 
+// Is there something built on this point? Wide and thin pieces are the ground itself.
+function taken(parts,clear){
+  const cell=12,grid=new Map()
+  for(const p of parts){
+    const b=bounds([p]),w=b.hi[0]-b.lo[0],d=b.hi[2]-b.lo[2];if(w>40&&d>40&&b.hi[1]-b.lo[1]<2)continue
+    const q={p,b,flat:p.size&&Math.abs(p.r[4])>.98}
+    for(let i=Math.floor((b.lo[0]-clear)/cell);i<=Math.floor((b.hi[0]+clear)/cell);i++)for(let j=Math.floor((b.lo[2]-clear)/cell);j<=Math.floor((b.hi[2]+clear)/cell);j++){const k=i+','+j;(grid.get(k)??grid.set(k,[]).get(k)).push(q)}
+  }
+  return (x,z)=>(grid.get(Math.floor(x/cell)+','+Math.floor(z/cell))??[]).some(({p,b,flat})=>{
+    if(x<b.lo[0]-clear||x>b.hi[0]+clear||z<b.lo[2]-clear||z>b.hi[2]+clear)return false
+    if(!flat)return true
+    const dx=x-p.p[0],dz=z-p.p[2];return Math.abs(p.r[0]*dx+p.r[6]*dz)<p.size[0]/2+clear&&Math.abs(p.r[2]*dx+p.r[8]*dz)<p.size[2]/2+clear
+  })
+}
+// Pieces that grow or float, or that go over a hollow. The ground stays as it is under them. The path does its own.
+const WILD=new Set(['tree','crown','bush','rock','grass','flowers','mushroom','crystal','cliff','mountain','cloud','water','boat','bridge','deck','path','garland','roof','skirt','gallery'])
+function foot(parts,y,level){for(const p of parts)if(p.size&&Math.abs(p.r[4])>.98&&Math.abs(p.p[1]-p.size[1]/2-y)<1.3&&p.size[0]*p.size[2]>5)level([p.p[0],y,p.p[2]],[p.size[0]/2,p.size[2]/2],Math.atan2(p.r[2],p.r[8]),7)}
 // coarse: fewer faces in the free shapes, for parts instead of meshes.
 function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}){
   const lines=[],scene={name:file.replace(/^.*[\\/]/,'').replace(/\.\w+$/,''),groups:['']},mats={},seen={},floors=[]
@@ -90,10 +107,13 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}
     },
     repeat:(n,fn)=>{for(let i=0;i<n;i++)fn(i,n>1?i/(n-1):0)},
     ring:(n,r,fn,{from=0,to=360}={})=>{for(let i=0;i<n;i++){const a=from+(to-from)*(to-from>=360?i/n:n>1?i/(n-1):.5);b.frame(Math.sin(a*rad)*r,0,Math.cos(a*rad)*r,a,()=>fn(i,a))}},
-    // Places that do not touch: fn(x, z, i). area [w,d] or a function (x,z)=>true, around at.
-    scatter:({n=10,area=[60,60],at=[0,0],gap=4,avoid=[],where}={},fn)=>{
-      const put=[];for(let k=0;k<n*40&&put.length<n;k++){const x=at[0]+rng.range(-.5,.5)*area[0],z=at[1]+rng.range(-.5,.5)*area[1];if(put.some(q=>Math.hypot(q[0]-x,q[1]-z)<gap)||avoid.some(q=>q.length===3?Math.hypot(q[0]-x,q[1]-z)<q[2]:x>q[0]&&x<q[2]&&z>q[1]&&z<q[3])||where&&!where(x,z))continue;put.push([x,z]);fn(x,z,put.length-1)}
-      return put.length
+    // Places that touch neither each other nor what is already built (houses, paths, water): fn(x, z, i).
+    // area [w,d], around at. clear: free studs around what is built. avoid false: only gap counts, or more [x,z,r] and [x0,z0,x1,z1].
+    scatter:({n=10,area=[60,60],at=[0,0],gap=4,clear=2,avoid=[],where}={},fn)=>{
+      if(typeof fn!=='function')throw Error('scatter({n, area, gap}, (x, z) => ...)')
+      const busy=avoid===false?()=>false:taken(b.parts,clear),out=Array.isArray(avoid)?avoid:[]
+      const put=[];for(let k=0;k<n*40&&put.length<n;k++){const x=at[0]+rng.range(-.5,.5)*area[0],z=at[1]+rng.range(-.5,.5)*area[1],[wx,,wz]=add(b.f.p,app(b.f.r,[x*b.f.s,0,z*b.f.s]));if(put.some(q=>Math.hypot(q[0]-x,q[1]-z)<gap)||out.some(q=>q.length===3?Math.hypot(q[0]-x,q[1]-z)<q[2]:x>q[0]&&x<q[2]&&z>q[1]&&z<q[3])||where&&!where(x,z)||busy(wx,wz))continue;put.push([x,z])}
+      put.forEach(([x,z],i)=>fn(x,z,i));return put.length
     },
     rand:(a=0,z=1)=>rng.range(a,z),pick:l=>rng.pick(l),
     box:(size,at,m,o)=>{b.box(size,place(at),m,o);check()},cyl:(r,h,at,m,o)=>{b.cyl(r,h,place(at),m,o);check()},
@@ -105,7 +125,10 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}
       const nx=Math.min(256,Math.ceil(size[0]/step)),nz=Math.min(256,Math.ceil(size[1]/step)),sx=size[0]/nx,sz=size[1]/nz,x0=at[0]-size[0]/2,z0=at[1]-size[1]/2,H=new Float64Array((nx+1)*(nz+1)),kinds=[],K=[]
       b.mat(mat)
       for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+i*sx,z=z0+j*sz,y=h(x,z);if(!num(y))throw Error('land: h(x,z) must give a number');H[j*(nx+1)+i]=Math.round(y*100)/100;const m=paint?.(x,z,y)??mat;b.mat(m);let k=kinds.indexOf(m);if(k<0)k=kinds.push(m)-1;K.push(k)}
-      land={nx,nz,sx,sz,x0,z0,H:[...H],kinds,K,at:(x,z)=>{const u=Math.max(0,Math.min(nx-1e-6,(x-x0)/sx)),w=Math.max(0,Math.min(nz-1e-6,(z-z0)/sz)),i=Math.floor(u),j=Math.floor(w),a=u-i,c=w-j,q=(i,j)=>H[j*(nx+1)+i];return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-c)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*c}}
+      const held=new Float32Array(H.length)
+      // Builders level the ground before they build. A place that was already level stays.
+      const level=([cx,cy,cz],[hw,hd],turn,soft)=>{const c=Math.cos(turn),s=Math.sin(turn),far=Math.hypot(hw,hd)+soft;for(let j=Math.max(0,Math.ceil((cz-far-z0)/sz));j<=Math.min(nz,(cz+far-z0)/sz);j++)for(let i=Math.max(0,Math.ceil((cx-far-x0)/sx));i<=Math.min(nx,(cx+far-x0)/sx);i++){const dx=x0+i*sx-cx,dz=z0+j*sz-cz,d=Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-hw-Math.max(sx,sz)*.75),Math.max(0,Math.abs(dx*s+dz*c)-hd-Math.max(sx,sz)*.75));if(d>=soft)continue;const t=1-d/soft,k=j*(nx+1)+i,w=t*t*(3-2*t)*(1-held[k]);land.H[k]+=(cy-.06-land.H[k])*w;held[k]=Math.max(held[k],t*t*(3-2*t))}}
+      land=b.land={nx,nz,sx,sz,x0,z0,H:[...H],kinds,K,level,at:(x,z)=>{const u=Math.max(0,Math.min(nx-1e-6,(x-x0)/sx)),w=Math.max(0,Math.min(nz-1e-6,(z-z0)/sz)),i=Math.floor(u),j=Math.floor(w),a=u-i,c=w-j,q=(i,j)=>land.H[j*(nx+1)+i];return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-c)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*c}}
     },
     trace:(name,tall=1)=>{if(!trace)throw Error('trace reads the file that `rtkx make photo` wrote');scene.ref=name;scene.tall=tall;return trace(name,tall)},
     print:(...a)=>{if(lines.length<40)lines.push(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(0,300))},
@@ -127,8 +150,9 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}
       for(const k of Object.keys(e))if(!known.includes(k)&&!['at','turn','scale','tilt','mat','name','trim','glass','low','over','keep','glow','base'].includes(k))throw Error(name+': unknown option "'+k+'". It takes '+piece.fields)
       const label=e.name??name
       group(label,e,()=>{
-        const r=piece.fn(b,e)
-        if(piece.ground&&r){const y=b.f.p[1]+(r.top??0)*b.f.s;if(r.pts)r.pts.forEach(([x,z])=>floors.push({x:b.f.p[0]+x,z:b.f.p[2]+z,r:r.w/2,y}));else floors.push({x:b.f.p[0],z:b.f.p[2],r:r.r,size:r.size,turn:e.turn??0,y:r.wet?-Infinity:y})}
+        const from=b.parts.length,r=piece.fn(b,e)
+        if(land&&!WILD.has(name))foot(b.parts.slice(from),b.f.p[1],land.level)
+        if(piece.ground&&r){const y=b.f.p[1]+(r.top??0)*b.f.s;if(r.pts)r.pts.forEach(([x,z,h=0])=>floors.push({x:b.f.p[0]+x,z:b.f.p[2]+z,r:r.w/2,y:y+h*b.f.s}));else floors.push({x:b.f.p[0],z:b.f.p[2],r:r.r,size:r.size,turn:e.turn??0,y:r.wet?-Infinity:y})}
       });check()
     }
   }
@@ -146,7 +170,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}
   scene.look=look;scene.mats=Object.fromEntries(Object.keys(seen).map(k=>[k,mats[k]]))
   if(photo)scene.photo={horizon:photo.horizon,fov:photo.fov,eye:photo.eye,aspect:photo.aspect,roll:photo.roll}
   scene.parts=b.parts.map(p=>({...p,...(p.size&&{size:p.size.map(round)}),p:p.p.map(round),r:p.r.map(round),...(p.v&&{v:p.v.map(round)}),...(p.tone&&{tone:Math.round(p.tone*1e3)/1e3})}))
-  if(land){const {at,...l}=land;scene.land=l}
+  if(land){const {at,level,...l}=land;l.H=l.H.map(y=>Math.round(y*100)/100);scene.land=l}
   scene.lines=lines
   for(const p of scene.parts){const bad=(p.size??p.v).concat(p.p,p.r).some(x=>!Number.isFinite(x));if(bad)throw Error('Recipe: a piece in "'+(scene.groups[p.g]||'no group')+'" has a size or place that is not a number')}
   return scene

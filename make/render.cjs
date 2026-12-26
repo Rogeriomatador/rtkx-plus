@@ -178,20 +178,29 @@ function view(P,kind='hero',aspect=16/9){
   const {lo,hi,mid,R}=P,d=[hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]],object=d[1]>Math.max(d[0],d[2])*.45||R<30,fov=object?30:42
   const from={hero:[object?28:32,object?14:27],front:[0,object?3:16],side:[90,object?3:16],back:[180,object?6:22],left:[-38,object?12:24],top:[0,89.5],low:[-20,object?-14:7]}[kind]
   if(!from)throw Error('view is hero, front, side, back, left, top, low, photo, or yaw,pitch such as 30,20')
-  return look(P,from,fov,aspect,mid,d,object)
+  return look(P,from,fov,aspect,mid,object||kind==='top'||kind==='back'?undefined:heart(P))
 }
-function look(P,[yaw,pitch],fov,aspect,mid=P.mid,zoom=1){
+// What was built, without the ground, the trees and the hills around it: a map is seen from close enough to be judged.
+const AROUND=/^(?:tree|crown|bush|rock|grass|flowers|mushroom|cloud|mountain|cliff|water|path|floor|garland|)(?:\/|$)/
+function heart(P){
+  if(P.heart!==undefined)return P.heart
+  const {parts,groups}=P.scene,keep=parts.map(p=>!AROUND.test(groups[p.g]??'')),out=[],V=P.T.V;let R=0
+  if(parts.length>150&&keep.filter(Boolean).length>60)for(let t=0;t<P.T.id.length;t++){const i=P.T.id[t];if(i>=0&&keep[i])for(let j=0;j<3;j++)out.push(V[t*9+j*3],V[t*9+j*3+1],V[t*9+j*3+2])}
+  if(out.length){const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];out.forEach((x,i)=>{const a=i%3;if(x<lo[a])lo[a]=x;if(x>hi[a])hi[a]=x});R=Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2}
+  return P.heart=R>8&&R<P.R*.85?out:null
+}
+function look(P,[yaw,pitch],fov,aspect,mid=P.mid,points){
   const dir=[Math.sin(yaw*rad)*Math.cos(pitch*rad),Math.sin(pitch*rad),Math.cos(yaw*rad)*Math.cos(pitch*rad)],cam={pos:mid.map((x,i)=>x+dir[i]),to:mid,fov},b=basis(cam),T=Math.tan(fov/2*rad);let far=0
   // Just far enough for every corner of the box to fit.
   // Then the middle of what is seen goes to the middle of the picture.
-  const V=P.T.V,n=V.length/3,jump=Math.max(1,Math.floor(n/20000));let to=mid
+  const V=points??P.T.V,n=V.length/3,jump=Math.max(1,Math.floor(n/20000));let to=mid
   for(let k=0;k<3;k++){
     let l=Infinity,r=-Infinity,t=Infinity,u=-Infinity;far=0
     for(let i=0;i<n;i+=jump){const x=V[i*3]-to[0],y=V[i*3+1]-to[1],z=V[i*3+2]-to[2],a=x*b.R[0]+y*b.R[1]+z*b.R[2],c=x*b.U[0]+y*b.U[1]+z*b.U[2],d=x*b.F[0]+y*b.F[1]+z*b.F[2];far=Math.max(far,Math.abs(a)/(T*aspect)-d,Math.abs(c)/T-d)}
     for(let i=0;i<n;i+=jump){const x=V[i*3]-to[0],y=V[i*3+1]-to[1],z=V[i*3+2]-to[2],d=far+x*b.F[0]+y*b.F[1]+z*b.F[2],a=(x*b.R[0]+y*b.R[1]+z*b.R[2])/d,c=(x*b.U[0]+y*b.U[1]+z*b.U[2])/d;l=Math.min(l,a);r=Math.max(r,a);t=Math.min(t,c);u=Math.max(u,c)}
     if(k<2)to=to.map((x,i)=>x+(b.R[i]*(l+r)/2+b.U[i]*(t+u)/2)*far)
   }
-  const D=far*1.06*(typeof zoom==='number'?zoom:1);return {...cam,to,pos:to.map((x,i)=>x+dir[i]*D)}
+  const D=far*(points?1.1:1.06);return {...cam,to,pos:to.map((x,i)=>x+dir[i]*D)}
 }
 const lensCam=(p)=>{const c=Math.cos(p.roll*rad),s=Math.sin(p.roll*rad),pitch=Math.atan((p.horizon-.5)*2*Math.tan(p.fov/2*rad));void c;return {pos:[0,p.eye,0],dir:[0,Math.sin(pitch),-Math.cos(pitch)],up:p.roll?[s,Math.cos(p.roll*rad),0]:undefined,fov:p.fov}}
 module.exports={prepare,draw,view,look,lensCam,raster,triangles,basis,hex,srgb,LIN,mul,sunDir}

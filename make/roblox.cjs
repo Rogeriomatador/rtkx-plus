@@ -112,7 +112,7 @@ if PART == OF then
 	lighting.Ambient = ${night?'Color3.fromRGB(38, 44, 66)':'Color3.fromRGB(92, 98, 110)'}
 	lighting.OutdoorAmbient = ${c(L.shade)}
 	lighting.ColorShift_Top = ${c(L.light)}
-	lighting.Brightness = ${Math.round(L.power*2.4*10)/10}
+	lighting.Brightness = ${Math.round(Math.min(3,L.power*2.4)*10)/10}
 	lighting.GlobalShadows = true
 	local air = lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	air.Density = ${Math.round(Math.min(.45,.24+L.fog[0]*45)*100)/100}

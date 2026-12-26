@@ -21,21 +21,28 @@ K('floor','size [w,d] or r, h .6, mat, edge MAT, edgew 1.5, tile STUDS, mat2 (ch
   return {top:h+.12,size:[W,D]}
 },{ground:1})
 K('path','pts [[x,z]..], w 8, h .35, mat, edge MAT, stones 1',(b,e)=>{
-  const pts=e.pts??[[0,-20],[0,20]],w=num(e.w,8),h=num(e.h,.35),m=e.mat??'path'
-  pts.forEach(([x,z],i)=>{
+  const w=num(e.w,8),h=num(e.h,.35),m=e.mat??'path';let pts=(e.pts??[[0,-20],[0,20]]).map(([x,z])=>[x,0,z])
+  // On a land it follows the hills: short pieces, with the height evened out.
+  if(b.land){
+    const long=pts;pts=[];long.forEach((q,i)=>{const n=long[i+1];if(!n)return pts.push(q);const c=Math.max(1,Math.ceil(Math.hypot(n[0]-q[0],n[2]-q[2])/6));for(let k=0;k<c;k++)pts.push([q[0]+(n[0]-q[0])*k/c,0,q[2]+(n[2]-q[2])*k/c])})
+    for(const q of pts)q[1]=b.height(q[0],q[2]);for(let r=0;r<3;r++){const y=pts.map(q=>q[1]);pts.forEach((q,i)=>{if(i&&i<pts.length-1)q[1]=(y[i-1]+2*y[i]+y[i+1])/4})}
+    pts.forEach((q,i)=>{const n=pts[i+1]??q;b.level([(q[0]+n[0])/2,Math.min(q[1],n[1]),(q[2]+n[2])/2],[w/2+1,Math.hypot(n[0]-q[0],n[2]-q[2])/2+1],Math.atan2(n[0]-q[0],n[2]-q[2]),5)})
+  }
+  const deep=b.land?1.2:0
+  pts.forEach(([x,y,z],i)=>{
     // Joints sit a hair lower, so no two faces share a plane.
-    if(e.edge)b.cyl(w/2+.8,h-.14,[x,0,z],e.edge,{tone:0})
-    b.cyl(w/2-.02,h-.03,[x,0,z],m,{tone:0})
+    if(e.edge)b.cyl(w/2+.8,h-.14+deep,[x,y-deep,z],e.edge,{tone:0})
+    b.cyl(w/2-.02,h-.03+deep,[x,y-deep,z],m,{tone:0})
     const n=pts[i+1]
     if(!n)return
-    const len=Math.hypot(n[0]-x,n[1]-z),turn=Math.atan2(n[0]-x,n[1]-z)/rad
-    b.frame((x+n[0])/2,0,(z+n[1])/2,turn,()=>{
-      if(e.edge)b.box([w+1.6,h-.1,len],[0,0,0],e.edge,{tone:0})
-      b.box([w,h,len],[0,0,0],m,{tone:0})
-      if(e.stones!==0)for(let k=0,c=Math.min(60,Math.round(len*w/26));k<c;k++)b.box([b.rng.range(1.1,2.6),h+.05+k%4*.012,b.rng.range(.9,2)],[b.rng.range(-w/2+1.4,w/2-1.4),0,b.rng.range(-len/2,len/2)],m,{ry:b.rng.range(-14,14),tone:.12})
-    })
+    const flat=Math.hypot(n[0]-x,n[2]-z),dy=n[1]-y,len=Math.hypot(flat,dy),turn=Math.atan2(n[0]-x,n[2]-z)/rad
+    b.frame((x+n[0])/2,(y+n[1])/2,(z+n[2])/2,turn,()=>{
+      if(e.edge)b.box([w+1.6,h-.1+deep,len],[0,-deep,0],e.edge,{tone:0})
+      b.box([w,h+deep,len],[0,-deep,0],m,{tone:0})
+      if(e.stones!==0)for(let k=0,c=Math.min(60,b.land?Math.floor(len*w/26+b.rng.next()):Math.round(len*w/26));k<c;k++)b.box([b.rng.range(1.1,2.6),h+.05+k%4*.012+deep,b.rng.range(.9,2)],[b.rng.range(-w/2+1.4,w/2-1.4),-deep,b.rng.range(-len/2,len/2)],m,{ry:b.rng.range(-14,14),tone:.12})
+    },1,[-Math.atan2(dy,flat)/rad,0])
   })
-  return {top:h,pts,w}
+  return {top:h,pts:pts.map(q=>[q[0],q[2],q[1]]),w}
 },{ground:1})
 K('deck','size [w,d], h 1.2, mat, posts 1, rail 0|1',(b,e)=>{
   const [W,D]=pair(e.size,[12,30]),h=num(e.h,1.2),m=e.mat??'wood',n=Math.max(2,Math.round(D/1.7)),s=D/n
@@ -85,9 +92,9 @@ function pier(b,x,z,h,t,m,cap,ball){
 K('wall','pts|size|r, h 8, t 1.6, mat, cap MAT, every STUDS (piers), crenel 0|1, ball 0|1, open [[x,z,w]..]',(b,e)=>{
   const h=num(e.h,8),t=num(e.t,1.6),m=e.mat??'stone',cap=e.cap??'trim'
   spans(b,e,(mid,len,from,to)=>{
-    b.box([t,h,len],[0,0,mid],m);b.box([t+.7,h*.12+.3,len],[0,0,mid],e.base??cap)
-    if(!e.crenel)b.box([t+.8,.6,len],[0,h-.05,mid],cap)
-    else{b.box([t+.5,.5,len],[0,h-.05,mid],cap);const n=Math.max(1,Math.round(len/3.6)),s=len/n;for(let i=0;i<n;i++)b.box([t,1.7,s*.55],[0,h+.45,from+s*(i+.5)],m)}
+    b.box([t,h,len],[0,0,mid],m);b.box([t+.7,h*.12+.3,len+.16],[0,0,mid],e.base??cap)
+    if(!e.crenel)b.box([t+.8,.6,len+.24],[0,h-.05,mid],cap)
+    else{b.box([t+.5,.5,len+.24],[0,h-.05,mid],cap);const n=Math.max(1,Math.round(len/3.6)),s=len/n;for(let i=0;i<n;i++)b.box([t,1.7,s*.55],[0,h+.45,from+s*(i+.5)],m)}
     // A few raised stones keep a long face from looking empty.
     for(let k=0,c=Math.min(26,Math.round(len*h/46));k<c;k++)b.box([t+.22+k%3*.02,b.rng.range(.5,.95),b.rng.range(1.1,2.3)],[0,b.rng.range(h*.18+.3,h*.86),b.rng.range(from+1.3,to-1.3)],m,{tone:.14})
     const every=num(e.every,0)
@@ -176,14 +183,14 @@ K('gallery','r (posts), r0 (wall inside), h, sides 8, posts 3 (on each side), ma
   for(let k=0;k<n;k++)b.frame(0,0,0,360*k/n+num(e.turn0,0),()=>{
     const w=R*Math.sin(half),z=R*cs,wi=r0*Math.sin(half),zi=r0*cs
     b.box([w*2.12,h*.08,z*.35],[0,-h*.08,z*.86],e.floor??'trim',{tone:0});b.box([wi*2,h,.5],[0,0,zi-.25],e.wallmat??m,{tone:0})
-    const q=Math.max(2,Math.round(wi/2.2));for(let i=0;i<q;i++){const x=-wi+wi*2*(i+.5)/q,ww=wi*2/q*.72;b.box([ww,h*.56,.3],[x,h*.2,zi+.05],e.win??'dark',{tone:0});b.box([ww*.08,h*.56,.4],[x,h*.2,zi+.08],rl);for(const y of [.38,.58])b.box([ww,h*.02,.4],[x,h*y,zi+.08],rl)}
+    const q=Math.max(2,Math.round(wi/2.2));for(let i=0;i<q;i++){const x=-wi+wi*2*(i+.5)/q,ww=wi*2/q*.72;b.box([ww,h*.56,.3],[x,h*.2,zi+.05],e.win??'dark',{tone:0});b.box([ww*.08,h*.56-.1,.4],[x,h*.2+.05,zi+.08],rl);for(const y of [.38,.58])b.box([ww-.1,h*.02,.42],[x,h*y,zi+.08],rl)}
     for(let i=0;i<=p;i++){const x=-w+w*2*i/p;if(i===p)continue;b.box([th,h,th],[x,0,z-th/2],m);b.box([th*2.1,h*.07,th*1.6],[x,h*.86,z-th/2],e.trim??'trim')}
     b.box([w*2-.02,h*.07,th*1.1],[0,h*.93+.04,z-th/2],e.trim??'trim');for(const y of [.05,.24])b.box([w*2,h*.025,th*.6],[0,h*y,z-th/2],rl,{tone:0});const c=Math.round(w*2/1.1);for(let i=0;i<c;i++)b.box([th*.35,h*.2,th*.35],[-w+w*2*(i+.5)/c,h*.05,z-th/2],rl,{tone:0})
   })
 })
 function opening(b,x,y,z,w,h,o){ // a window on a face that looks to +Z
   b.box([w+.9,h+.9,.35],[x,y-.45,z],o.trim);b.box([w,h,.5],[x,y,z],o.glass,{tone:0})
-  b.box([.22,h,.62],[x,y,z],o.trim);b.box([w,.22,.62],[x,y+h/2,z],o.trim);b.box([w+1.5,.35,1],[x,y-.7,z+.2],o.trim)
+  b.box([.22,h-.08,.62],[x,y+.04,z],o.trim);b.box([w-.08,.22,.62],[x,y+h/2,z],o.trim);b.box([w+1.5,.35,1],[x,y-.7,z+.2],o.trim)
   if(o.shutter)for(const s of [-1,1])b.box([w*.45,h+.4,.28],[x+s*(w*.75+.45),y-.2,z+.12],o.shutter)
   if(o.flowers&&b.rng.chance(.6)){b.box([w+.6,.7,.8],[x,y-1.35,z+.65],'wood');for(let i=0;i<4;i++)b.ball(.38,[x-w/2+w*(i+.5)/4,y-.5,z+.7],i%2?'flower':'leaf',{soft:1})}
 }
@@ -206,12 +213,12 @@ K('house','size [w,d], floors 1, fh 9, mat, trim, roof gable|hip|pagoda|flat|con
           else opening(b,x,y+fh*.36,depth,Math.min(3,gap*.42),fh*.36,o)
         }
         if(style==='timber'){
-          for(let i=0;i<=n;i++)b.box([.6,fh,.45],[-L/2+gap*i+(i===0?.3:i===n?-.3:0),y,depth],t)
-          for(const yy of [0,fh-.6])b.box([L,.6,.5],[0,y+yy,depth+.02],t)
+          for(let i=0;i<=n;i++)b.box([.6,fh-.04,.45],[-L/2+gap*i+(i===0?.1:i===n?-.1:0),y,depth],t)
+          for(const yy of [0,fh-.66])b.box([L+.3,.6,.5],[0,y+yy,depth+.02],t)
           for(let i=0;i<n;i+=2)b.bar([-L/2+gap*i+.4,y+.5,depth+.08],[-L/2+gap*i+Math.min(gap*.3,2.2),y+fh*.34,depth+.08],.42,t)
         }
-        if(style==='panel')for(let i=0;i<=n*2;i++)b.box([.35,fh,.3],[-L/2+L*i/(n*2)+(i===0?.17:i===n*2?-.17:0),y,depth+.02],t)
-        if(style==='plain')for(const x of [-1,1])for(let k=0;k<fh/1.6-.5;k++)b.box([k%2?1.9:1.3,1.35,.3],[x*(L/2-(k%2?.95:.65)),y+.1+k*1.6,depth],'trim')
+        if(style==='panel')for(let i=0;i<=n*2;i++)b.box([.35,fh-.04,.3],[-L/2+L*i/(n*2)+(i===0?.04:i===n*2?-.04:0),y,depth+.02],t)
+        if(style==='plain')for(const x of [-1,1])for(let k=0;k<fh/1.6-.5;k++)b.box([k%2?1.9:1.3,1.35,.3],[x*(L/2+.14-(k%2?.95:.65)),y+.1+k*1.6,depth],'trim')
       })
     }
   }

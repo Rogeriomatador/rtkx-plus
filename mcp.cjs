@@ -15,7 +15,7 @@ const app=require('./app.cjs')
 const {createHash}=require('node:crypto')
 const info={name:'rtkx-plus',version:require('./package.json').version}
 const str={type:'string'},num={type:'integer'}
-const views=['auto','outline','digest','graph','trace','select','group','skills','skills-auto','tools','schema','result','packed','records','ranges']
+const views=['auto','check','outline','digest','graph','trace','select','group','skills','skills-auto','tools','schema','result','packed','records','ranges']
 const filter={query:{anyOf:[str,{type:'array',items:str,maxItems:8}]},limit:num,offset:num,take:num,since:str,audit:{type:'boolean'},
   view:{type:'string',enum:views},fields:{type:'array',items:str},prior:str,budgetTokens:num}
 const reply=text=>({content:[{type:'text',text}]})
@@ -99,7 +99,7 @@ async function serve(args) {
   ]
   if(root) tools.push(tool('project_find','Literal project search (string or 2..8 alternatives). countOnly returns matching line/file totals without paging or budget. include/exclude globs. stamp=new then reuse with nextOffset. budgetTokens caps reply. view auto also tries spans: dir + file, [line, text or texts index, last?].',{query:filter.query,view:{enum:['auto']},limit:num,budgetTokens:num,offset:num,include:str,exclude:str,stamp:str,countOnly:{type:'boolean'}},['query']))
   if(files.size||root) tools.push(tool('capture',(root?'file: path in root or f-ID. No file: list (query=glob/substring).':'file: f-ID. No file: list IDs.')+' Keeps 12 snapshots.',{file:str,...activeFilter}))
-  if(studio) tools.push(tool('studio','Open Roblox place. Without source, query (1..8): definition name, Script.name, Script or Script:10-40. Or source with params: search_game_tree {path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path} | script_grep {query} | get_console_output. studio_id only if several are open; datamodel_type Edit by default.',{source:{type:'string',enum:sources},params:{type:'object'},...activeFilter}))
+  if(studio) tools.push(tool('studio','Open Roblox place. Alone: map of all scripts; view check: their errors. Query (1..8): definition name, Script.name, Script or Script:10-40. Or source with params: search_game_tree {path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path} | script_grep {query} | get_console_output. studio_id only if several are open; datamodel_type Edit by default.',{source:{type:'string',enum:sources},params:{type:'object'},...activeFilter}))
   if(store) tools.push(tool('vault','User notes, people and conversations. query: relevant excerpts; array adds synonyms. title: read note (start/end). note {title,type nota|pessoa|conversa|decisao,text,files?,append?}: save, only on user request.',{query:filter.query,title:str,start:num,end:num,budgetTokens:num,note:{type:'object'}}))
   function listing() {
     const withUi=ui()
@@ -107,7 +107,7 @@ async function serve(args) {
     if(!compact)return tools.map(t=>t.name==='connect'&&withUi?linked:t)
     const ops=tools.map(t=>t.name).filter(n=>!(withUi&&n==='connect'))
     if(lean)return [{...require('./lean.cjs').definition,_meta:session.upfront},...(withUi?[linked]:[])]
-    const combined=tool('rtkx',session.about+' Search/recall: id. Auto: definition by name (file optional), scene, records.'+(studio?' studio query: name, Script or Script:10-40 from the open place; or source+params.':'')+(root?' project_find: literals, globs, countOnly, auto.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
+    const combined=tool('rtkx',session.about+' Search/recall: id. Auto: definition by name (file optional), scene, records.'+(studio?' studio query: name, Script or Script:10-40 from the open place; alone: map of all scripts; view check: their errors; or source+params.':'')+(root?' project_find: literals, globs, countOnly, auto.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
       {op:{type:'string',enum:ops},...Object.assign({},...tools.filter(t=>ops.includes(t.name)).map(t=>t.inputSchema.properties)),query:filter.query},['op'])
     // Shorter, and the server already names a wrong option.
     delete combined.inputSchema.additionalProperties
@@ -491,14 +491,17 @@ async function serve(args) {
             return reply((files.size?ids+'\n':'')+root.list(q,Math.min(Math.max(a.limit??300,1),1000)))
           }
           const {raw,label,scope}=source(a.file)
+          if(a.view==='check'){const {report,check}=require('./luau-check.cjs'),n=label.replace(/\.luau?$/,'');if(n===label)throw Error('View check reads .luau or .lua');const r=await check(raw,{side:/\.client$/.test(n)?'client':/\.server$/.test(n)?'server':'unknown'});return reply(label+' '+r.rows+' rows: '+(report(r.notes)||'no problem found'))}
           return await capture(raw,label,scope)
         }
         case 'studio': {
           const code=require('./studio-code.cjs')
           if(a.source===undefined){
-            if(a.query===undefined)throw Error('Use studio with query (definition name, Script.name, Script or Script:10-40) or with source and params')
+            // Alone: every script of the place on one page. view check: only what is wrong in them.
+            const wide=a.view==='check'||(a.query===undefined&&(a.view===undefined||a.view==='auto')),run=wide?require('./studio-map.cjs')[a.view==='check'?'review':'map']:code.lookup
+            if(a.query===undefined&&!wide)throw Error('Use studio with query (definition name, Script.name, Script or Script:10-40), with source and params, or alone for the map of all scripts')
             const c=await upstream()
-            return reply(await code.lookup({
+            return reply(await run({
               async call(name,args){
                 const r=await c.callTool({name,arguments:args}),text=r.content?.find(x=>x.type==='text')?.text??''
                 if(r.isError||!text)throw Error((text.replace(/^\S*sabuiltin_\S+:\d+: /,'')||'Studio returned no text').slice(0,500))

@@ -19,7 +19,7 @@ function random(seed){ // mulberry32: the same recipe always gives the same map
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 // Collects parts inside nested frames.
 class Builder{
-  constructor(rng,mat){this.parts=[];this.rng=rng;this.mat=mat;this.f={p:[0,0,0],r:I,s:1};this.g=0}
+  constructor(rng,mat){this.parts=[];this.rng=rng;this.mat=mat;this.f={p:[0,0,0],r:I,s:1};this.g=0;this.forms={};this.uses=[];this.use=0;this.pools=[]}
   frame(x,y,z,turn,fn,scale=1,tilt){
     const old=this.f,r=mul(old.r,tilt?euler(tilt[0],turn,tilt[1]):turn?ry(turn):I)
     this.f={p:add(old.p,app(old.r,[x*old.s,y*old.s,z*old.s])),r,s:old.s*scale}
@@ -28,6 +28,10 @@ class Builder{
   // The land under a point of this frame, and a level place cut into it: middle, half sizes, turn, soft edge.
   height(x,z){if(!this.land)return 0;const f=this.f,q=add(f.p,app(f.r,[x*f.s,0,z*f.s]));return (this.land.at(q[0],q[2])-f.p[1])/f.s}
   level([x,y,z],[w,d],turn=0,soft=7){if(!this.land)return;const f=this.f,q=add(f.p,app(f.r,[x*f.s,y*f.s,z*f.s]));this.land.level(q,[w*f.s,d*f.s],turn+Math.atan2(f.r[2],f.r[8]),soft)}
+  // Water that Roblox makes as real water: its outline seen from above, the height of the surface and the depth.
+  pool(o,y,depth){const f=this.f,q=add(f.p,app(f.r,[0,y*f.s,0])),R=v=>Math.round(v*100)/100;this.pools.push({k:o.k,x:R(q[0]),y:R(q[1]),z:R(q[2]),depth:R(depth*f.s),turn:Math.atan2(f.r[2],f.r[8]),...(o.r&&{r:R(o.r*f.s)}),...(o.size&&{size:o.size.map(v=>R(v*f.s))}),...(o.pts&&{pts:o.pts.map(([x,z])=>{const p=add(f.p,app(f.r,[x*f.s,0,z*f.s]));return [R(p[0]),R(p[2])]}),w:R(o.w*f.s)})})}
+  // A bed under the water, a beach beside it. out(d, a, x, z): studs from the shore, below 0 is water.
+  shore(f,y,reach,out,depth,mat,given){const Y=y*f.s+f.p[1];this.land.shape(f,reach,(d,a,h,x,z)=>{const o=out(d,a,x,z)*f.s,D=depth*f.s;if(o<0){const t=Math.min(1,-o/(D*2.1));return [Math.min(h,Y-.3-D*t*(2-t)),mat]}if(o<D*2.4){const t=o/(D*2.4),q=t*t*(3-2*t),w=Y+.12+t*1.6;return [given&&h>w?h:h*q+w*(1-q),t<.42&&(!given||h<w+2)?mat:0]}})}
   // x,z centre, y bottom before rotation. o: {rx,ry,rz (degrees, about the centre), a transparency, soft no collision, tone, light}
   part(k,[w,h,d],[x,y,z],m,o={}){
     const f=this.f,s=f.s,turn=o.rx||o.ry||o.rz
@@ -37,6 +41,7 @@ class Builder{
     if(o.a)p.a=o.a
     if(o.soft)p.soft=1
     if(o.light)p.light=o.light
+    if(this.use)p.u=this.use
     this.parts.push(p)
     return p
   }
@@ -59,8 +64,27 @@ class Builder{
     if(o.a)p.a=o.a
     if(o.soft)p.soft=1
     if(o.light)p.light=o.light
+    if(this.use)p.u=this.use
     this.parts.push(p)
     return p
+  }
+  // A shape of nature.cjs, shared by all its copies. size stretches its box, at is where its origin goes.
+  copy([form,shape],size,[x,y,z],m,o={}){
+    const f=this.f,s=f.s,S=size.map(v=>v*s),p={k:'mesh',form,s:S,g:this.g,p:add(f.p,app(f.r,[x*s,y*s,z*s])),r:o.rx||o.ry||o.rz?mul(f.r,euler(o.rx,o.ry,o.rz)):f.r,m:this.mat(m),box:[shape.lo.map((v,i)=>v*S[i]),shape.hi.map((v,i)=>v*S[i])]}
+    this.forms[form]=shape
+    const vary=o.tone??0
+    if(vary)p.tone=(this.rng.next()-.5)*2*vary
+    if(o.shift)p.tone=(p.tone??0)+o.shift
+    if(o.soft)p.soft=1
+    if(this.use)p.u=this.use
+    this.parts.push(p)
+    return p
+  }
+  // The same thing in many places (a window, a lamp, one side of a tower). The first one is the model, the others are its copies.
+  same(key,fn){
+    if(this.use)return fn(this)
+    const f=this.f,keep=this.rng.next;this.use=this.uses.push({key,p:f.p,r:f.r,s:f.s});this.rng.next=random(hash(key)).next
+    try{fn(this)}finally{this.use=0;this.rng.next=keep}
   }
   // A bar of thickness t (or [w,h]) from a to b.
   bar(a,b,t,m,o={}){
@@ -78,14 +102,22 @@ class Builder{
   }
 }
 // Corners of a part in the world, for bounds and drawing.
-const corners=p=>{const [w,h,d]=p.size.map(x=>x/2),out=[];for(const x of [-w,w])for(const y of [-h,h])for(const z of [-d,d])out.push(add(p.p,app(p.r,[x,y,z])));return out}
+const corners=p=>{if(p.box){const o=[];for(const x of [0,1])for(const y of [0,1])for(const z of [0,1])o.push(add(p.p,app(p.r,[p.box[x][0],p.box[y][1],p.box[z][2]])));return o}const [w,h,d]=p.size.map(x=>x/2),out=[];for(const x of [-w,w])for(const y of [-h,h])for(const z of [-d,d])out.push(add(p.p,app(p.r,[x,y,z])));return out}
 function bounds(parts){
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity]
   for(const p of parts){
+    if(p.box){const [a,b]=p.box;for(let i=0;i<3;i++){let l=p.p[i],h=p.p[i];for(let j=0;j<3;j++){const x=p.r[i*3+j]*a[j],y=p.r[i*3+j]*b[j];l+=Math.min(x,y);h+=Math.max(x,y)}lo[i]=Math.min(lo[i],l);hi[i]=Math.max(hi[i],h)}continue}
     if(p.k==='mesh'){for(let i=0;i<p.v.length;i+=3){const q=add(p.p,app(p.r,[p.v[i],p.v[i+1],p.v[i+2]]));for(let j=0;j<3;j++){if(q[j]<lo[j])lo[j]=q[j];if(q[j]>hi[j])hi[j]=q[j]}};continue}
     // Half extents of a rotated box, without its eight corners.
     for(let i=0;i<3;i++){const e=(Math.abs(p.r[i*3])*p.size[0]+Math.abs(p.r[i*3+1])*p.size[1]+Math.abs(p.r[i*3+2])*p.size[2])/2;lo[i]=Math.min(lo[i],p.p[i]-e);hi[i]=Math.max(hi[i],p.p[i]+e)}
   }
   return {lo,hi}
 }
-module.exports={Builder,random,hash,mul,app,add,euler,ry,rx,rz,I,corners,bounds,rad}
+// Is this place over that water?
+function over(w,x,z){
+  if(w.k==='line'){for(let i=0;i<w.pts.length-1;i++){const [ax,az]=w.pts[i],dx=w.pts[i+1][0]-ax,dz=w.pts[i+1][1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-ax-dx*t,z-az-dz*t)<w.w/2)return true}return false}
+  const dx=x-w.x,dz=z-w.z;if(w.k==='disc')return Math.hypot(dx,dz)<w.r
+  const c=Math.cos(w.turn),s=Math.sin(w.turn);return Math.abs(dx*c-dz*s)<w.size[0]/2&&Math.abs(dx*s+dz*c)<w.size[1]/2
+}
+module.exports={over,Builder,random,hash,mul,app,add,euler,ry,rx,rz,I,corners,bounds,rad}
+

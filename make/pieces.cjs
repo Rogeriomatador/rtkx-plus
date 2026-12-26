@@ -1,7 +1,7 @@
 'use strict'
 // Pieces of a map. Each one takes a few options and gives many well made parts, in its own frame: front is +Z, bottom is y 0.
 // Nothing here copies a known place. The recipe decides the place, the kit only knows how things are built.
-const {rad}=require('./geom.cjs')
+const {rad}=require('./geom.cjs'),{form,puffs}=require('./nature.cjs'),{curve}=require('./shapes.cjs')
 const kit={},num=(v,d)=>typeof v==='number'?v:d,pair=(v,d)=>Array.isArray(v)?v:typeof v==='number'?[v,v]:d
 const K=(name,fields,fn,o={})=>{kit[name]={fields,fn,...o}}
 // Ground pieces register the height people walk on. Later pieces stand on it by themselves.
@@ -59,11 +59,39 @@ K('stairs','w 10, steps 6, rise 1, run 1.6, mat, side MAT',(b,e)=>{
   if(e.side)for(const x of [-1,1])b.wedge([.9,rise*n+.7,run*n],[x*(w/2+.45),0,run*n/2],e.side,{ry:180})
 })
 K('water','size [w,d] or r, mat, depth 3',(b,e)=>{
-  const m=e.mat??'water',dep=num(e.depth,3)
-  if(e.r){b.cyl(e.r,.6,[0,-dep,0],'waterbed',{tone:0});b.cyl(e.r,dep-.5,[0,-dep+.6,0],m,{a:.35,soft:1,tone:0})}
-  else{const [W,D]=pair(e.size,[60,60]);b.box([W,.6,D],[0,-dep,0],'waterbed',{tone:0});b.box([W,dep-.5,D],[0,-dep+.6,0],m,{a:.35,soft:1,tone:0})}
+  const m=e.mat??'water',dep=num(e.depth,3),S=pair(e.size,[60,60]);b.pool(e.r?{k:'disc',r:e.r}:{k:'box',size:S},.1,dep)
+  if(e.r){b.cyl(e.r,.6,[0,-dep,0],'waterbed',{tone:0});b.cyl(e.r,dep-.5,[0,-dep+.6,0],m,{soft:1,tone:0})}
+  else{const [W,D]=pair(e.size,[60,60]);b.box([W,.6,D],[0,-dep,0],'waterbed',{tone:0});b.box([W,dep-.5,D],[0,-dep+.6,0],m,{soft:1,tone:0})}
   return {top:.1,wet:1,r:e.r,size:e.r?undefined:pair(e.size,[60,60])}
 },{ground:1,low:1})
+// The ground itself, changed by a word. They need land(...) first. Later pieces stand on the new ground.
+const need=(b,n)=>{if(!b.land)throw Error(n+' changes the ground. Call land({size, h, mat}) before it')}
+// Uneven all around, and the same at 0 and 360 degrees. Gives about -1 to 1.
+const wobble=(b)=>{const k=[2,3,5,9].map((f,i)=>[f,b.rng.range(0,6.28),[.5,.3,.2,.12][i]]);return a=>k.reduce((s,[f,p,w])=>s+Math.sin(a*f+p)*w,0)}
+const fade=u=>{const t=Math.max(0,Math.min(1,u));return t*t*(3-2*t)}
+K('hill','r 30, h 12, flat 0..1 (level top), mat',(b,e)=>{need(b,'hill');const r=num(e.r,30),h=num(e.h,12),f=num(e.flat,0),w=wobble(b);b.land.shape(b.f,r*1.2,(d,a,y)=>{const u=d/(r*(1+w(a)*.12));if(u>=1)return;const k=f?fade((1-u)/(1-f*.85)):(1-u*u)**1.6;return [y+h*k*(f?1:1+w(a*1.7+d*.05)*.07),e.mat&&k>.08?e.mat:0]})},{shape:1})
+K('crater','r 24, depth .34 (of r), rim .12 (of r), mat, dust MAT (rays around), rocks 10, glow MAT (hot bottom)',(b,e)=>{
+  need(b,'crater');const r=num(e.r,24),D=r*num(e.depth,.34),L=r*num(e.rim,.12),m=e.mat??'rock',dust=e.dust??m,w=wobble(b),v=wobble(b),ray=b.rng.range(0,6.28),y0=b.f.p[1],peak=r>38?D*.32:0
+  b.land.shape(b.f,r*2.6,(d,a,y)=>{
+    const R=r*(1+w(a)*.07),u=d/R;if(u<1){const t=(1-u*u)**.8,step=Math.sin(u*9+w(a))*.035*(u>.35&&u<.95?1:0);return [y*(1-t)+y0*t-D*(t-step)+L*(1+v(a)*.45)*u**5+peak*Math.exp(-((u/.16)**2)),e.glow&&u<.34+w(a*2)*.05?e.glow:m]}
+    const k=Math.exp(-(u-1)*3.6),q=Math.abs(Math.sin(a*4.5+ray+w(a)*.6))**5*(1.55-u*.5)+(1.28-u)*2.6+v(a*2)*.12;return [y+L*(1+v(a)*.45)*k*(1+w(a*3)*.12),q>.42?(u<1.12?m:dust):0]
+  })
+  const n=num(e.rocks,10);for(let i=0;i<n;i++){const a=(i+b.rng.next()*.8)/n*6.283,d=r*(i%3?b.rng.range(.98,1.6):b.rng.range(.55,.9)),x=Math.sin(a)*d,z=Math.cos(a)*d;b.frame(x,b.height(x,z),z,0,()=>kit.rock.fn(b,{r:r*b.rng.range(.03,.085)*(i%4?1:1.6),mat:m}))}
+  if(e.glow)b.frame(0,b.height(0,0),0,0,()=>{b.ball(.5,[0,1.5,0],e.glow,{soft:1,light:[Math.min(60,r*1.6),2]})})
+},{shape:1})
+// The surface sits a little under the ground around it. The shore is sand unless told.
+K('lake','r 20, depth 6, shore MAT, y (height of the water), mat',(b,e)=>{
+  need(b,'lake');const r=num(e.r,20),D=num(e.depth,6),w=wobble(b),R=a=>r*(1+w(a)*.13),f=b.f.s;let low=Infinity;for(let i=0;i<24;i++){const a=i/24*6.283;low=Math.min(low,b.height(Math.sin(a)*R(a),Math.cos(a)*R(a)))}
+  const Y=num(e.y,low-.5);b.shore(b.f,Y,r*1.55,(d,a)=>d-R(a),D,e.shore??'sand',e.y!==undefined)
+  b.pool({k:'disc',r:r*1.2},Y,D);b.part('cyl',[r*2.4,.12,r*2.4],[0,Y-.12,0],e.mat??'water',{soft:1,tone:0});void f
+},{wild:1})
+K('river','pts [[x,z]..], w 14, depth 4, shore MAT, y (height of the water), mat',(b,e)=>{
+  need(b,'river');const W=num(e.w,14),D=num(e.depth,4),line=curve((e.pts??[[-60,0],[0,6],[60,0]]).map(([x,z])=>[x,0,z]),6).map(q=>[q[0],q[2]]),w=wobble(b),far=(x,z)=>{let k=Infinity,at=0;for(let i=0;i<line.length-1;i++){const [ax,az]=line[i],dx=line[i+1][0]-ax,dz=line[i+1][1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(x-ax-dx*t,z-az-dz*t);if(d<k){k=d;at=i+t}}return [k,at]}
+  const Y=num(e.y,Math.min(...line.map(([x,z])=>b.height(x,z)))-.5),reach=Math.max(...line.map(q=>Math.hypot(...q)))+W*2.2
+  b.shore(b.f,Y,reach,(d,a,x,z)=>{const [k,t]=far(x,z);return k-W/2*(1+w(t*.35)*.22)},D,e.shore??'sand',e.y!==undefined)
+  const V=[],F=[];line.forEach(([x,z],i)=>{const a=line[Math.max(0,i-1)],c=line[Math.min(line.length-1,i+1)],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l;V.push(x+nx*W*.8,0,z+nz*W*.8,x-nx*W*.8,0,z-nz*W*.8);if(i){const k=i*2;F.push(k-2,k,k-1,k-1,k,k+1)}})
+  b.pool({k:'line',pts:line,w:W*1.6},Y,D);b.mesh({v:V,f:F},e.mat??'water',{at:[0,Y,0],soft:1})
+},{wild:1})
 // Walls follow points. `open` [[x,z,width]..] leaves passages.
 function run(e){
   if(e.pts)return e.closed?[...e.pts,e.pts[0]]:e.pts
@@ -266,9 +294,9 @@ K('stall','size [w,d], mat, cloth MAT, goods 1',(b,e)=>{
 })
 K('fountain','r 8, mat, trim',(b,e)=>{
   const r=num(e.r,8),m=e.mat??'stone',t=e.trim??'trim',n=16
-  b.cyl(r+1.4,.5,[0,0,0],t);b.cyl(r-.5,1.5,[0,0,0],'waterbed',{tone:0});b.cyl(r-.5,.35,[0,1.5,0],'water',{a:.3,soft:1,tone:0})
+  b.cyl(r+1.4,.5,[0,0,0],t);b.cyl(r-.5,1.5,[0,0,0],'waterbed',{tone:0});b.cyl(r-.5,.35,[0,1.5,0],'water',{soft:1,tone:0})
   for(let i=0;i<n;i++){const a=i/n*360,L=2*(r+.6)*Math.tan(180/n*rad)+.05;b.box([L,2.2,1.2],[Math.sin(a*rad)*r,0,Math.cos(a*rad)*r],m,{ry:a});b.box([L+.1,.4,1.7],[Math.sin(a*rad)*r,2.18,Math.cos(a*rad)*r],t,{ry:a,tone:0})}
-  b.cyl(r*.2,5.4,[0,.5,0],m);b.cyl(r*.27,.7,[0,3,0],t);b.cyl(r*.46,.5,[0,5.3,0],t);b.cyl(r*.42,.75,[0,5.4,0],'water',{a:.3,soft:1,tone:0});b.cyl(r*.1,2.6,[0,5.8,0],m);b.cyl(r*.2,.45,[0,8.3,0],t);b.ball(r*.1,[0,9.1,0],'gold')
+  b.cyl(r*.2,5.4,[0,.5,0],m);b.cyl(r*.27,.7,[0,3,0],t);b.cyl(r*.46,.5,[0,5.3,0],t);b.cyl(r*.42,.75,[0,5.4,0],'water',{soft:1,tone:0});b.cyl(r*.1,2.6,[0,5.8,0],m);b.cyl(r*.2,.45,[0,8.3,0],t);b.ball(r*.1,[0,9.1,0],'gold')
   for(let i=0;i<8;i++){const a=i*45*rad;b.bar([Math.sin(a)*r*.4,6,Math.cos(a)*r*.4],[Math.sin(a)*r*.56,1.8,Math.cos(a)*r*.56],.3,'foam',{a:.45,soft:1})}
 })
 K('lamp','h 11, style post|lantern|torch|modern|stone, mat, glow MAT',(b,e)=>{
@@ -280,6 +308,7 @@ K('lamp','h 11, style post|lantern|torch|modern|stone, mat, glow MAT',(b,e)=>{
   if(s==='lantern'){b.box([2.6,.3,.3],[1.1,h-.3,0],m);b.box([1.2,1.7,1.2],[2,h-2.4,0],g,{light});b.box([1.5,.3,1.5],[2,h-.7,0],m);b.box([1.5,.25,1.5],[2,h-2.65,0],m);return}
   b.box([1.5,.3,1.5],[0,h,0],m);b.box([1.15,1.8,1.15],[0,h+.3,0],g,{light});b.box([1.9,.35,1.9],[0,h+2.1,0],m);b.box([1.1,.4,1.1],[0,h+2.45,0],m);b.ball(.28,[0,h+3.1,0],m)
 })
+K('beam','r 3, h 60, mat, range 40  (a shaft of light)',(b,e)=>{const r=num(e.r,3),h=num(e.h,60),m=e.mat??'light';for(const [k,a] of [[1,.93],[.62,.86],[.3,.62]])b.cyl(r*k,h*(1-k*.12),[0,0,0],m,{a,soft:1,tone:0});b.ball(r*.5,[0,r*.5,0],m,{soft:1,tone:0,light:[num(e.range,40),2.5]})},{air:1})
 K('banner','h 14, w 3, mat, pole MAT',(b,e)=>{
   const h=num(e.h,14),w=num(e.w,3),m=e.mat??'accent',L=h*.55
   b.cyl(.8,.6,[0,0,0],'stone');b.cyl(.25,h,[0,.6,0],e.pole??'metal');b.ball(.45,[0,h+.9,0],'gold');b.box([w+1,.28,.28],[w/2-.3,h-.8,0],e.pole??'metal')
@@ -298,37 +327,50 @@ K('cart','mat, cloth MAT',(b,e)=>{const m=e.mat??'wood';b.box([4.4,.4,7],[0,2.2,
 K('sign','w 4, h 6, mat, face MAT',(b,e)=>{const w=num(e.w,4),h=num(e.h,6);b.box([.5,h,.5],[0,0,0],'wooddark');b.box([w,1.9,.35],[0,h-2.2,.3],e.mat??'wood');b.box([w-.5,1.4,.42],[0,h-1.95,.3],e.face??'trim',{tone:0});b.box([w*.6,.14,.5],[0,h-1.2,.3],'dark');b.box([w*.42,.14,.5],[0,h-1.6,.3],'dark')})
 K('boat','len 14, mat, sail MAT',(b,e)=>{const L=num(e.len,14),m=e.mat??'wood',n=7;for(let i=0;i<n;i++){const u=(i+.5)/n,w=L*.3*Math.sin(Math.PI*(.16+u*.84))**.7+.3,z=-L/2+L*u;b.box([w,.6,L/n+.05],[0,-.4+Math.abs(u-.5)**3*4,z],'wooddark');for(const x of [-1,1])b.box([.35,1.7,L/n+.25],[x*w/2,-.1+Math.abs(u-.5)**3*7,z],m,{rz:-x*12})}for(const z of [-.18,.15])b.box([L*.27,.3,1.2],[0,1,z*L],m);if(e.sail){b.cyl(.25,L,[0,.2,L*.08],'wooddark');for(let i=0;i<5;i++)b.box([.15,L*.15,L*.42*(1-i*.17)],[.1+Math.sin(i*.7)*.3,L*.16+i*L*.148,L*.08-L*.21*(1-i*.17)],e.sail,{soft:1,tone:0})}})
 // Nature
-K('tree','style round|pine|palm|blossom|bare|cypress, h 16, wide .33 (of h), detail .8, mat (leaf), trunk MAT',(b,e)=>{
-  const s=e.style??'round',h=num(e.h,16)*b.rng.range(.88,1.12),t=e.trunk??'trunk',m=e.mat??(s==='blossom'?'blossom':s==='pine'?'pine':'leaf'),lean=b.rng.range(-5,5)
-  if(s==='pine'){b.cyl(h*.035+.2,h*.3,[0,0,0],t);const n=5;for(let i=0;i<n;i++){const u=i/n,r=h*.24*(1-u*.8);b.cyl(r,h*.055,[0,h*(.17+u*.72),0],m,{tone:.09});b.cyl(r*.74,h*.06,[0,h*(.222+u*.72),0],m,{tone:.09});b.cyl(r*.45,h*.05,[0,h*(.28+u*.72),0],m,{tone:.09})}if(e.snow)for(let i=0;i<n;i++)b.cyl(h*.24*(1-i/n*.8)*.7,h*.02,[0,h*(.28+i/n*.72),0],'snow',{tone:0});return}
-  if(s==='cypress'){b.cyl(.5,h*.16,[0,0,0],t);for(let i=0;i<8;i++)b.cyl(h*.1*Math.sin(Math.PI*(.14+i/8*.84))+.15,h*.13,[0,h*(.1+i*.108),0],m);return}
-  if(s==='palm'){let p=[0,0,0];const n=6,k=b.rng.range(.6,1.5);for(let i=0;i<n;i++){const u=(i+1)/n,q=[Math.sin(u*1.3)*k*h*.17,h*u,0];b.rod(p,[q[0],q[1]+.2,q[2]],h*.036*(1-u*.35)+.15,i%2?t:'wood');p=q}
-    for(let i=0;i<9;i++)b.frame(p[0],p[1],p[2],i*40+b.rng.range(-8,8),()=>{const L=h*.17;b.bar([0,.2,0],[0,L*.32,L],[1.5,.22],m,{soft:1});b.bar([0,L*.32,L*.96],[0,L*.02,L*2],[1.7,.2],m,{soft:1});b.bar([0,L*.04,L*1.94],[0,-L*.75,L*2.65],[1,.18],m,{soft:1})})
-    for(let i=0;i<3;i++)b.ball(.5,[p[0]+Math.sin(i*2.1)*.8,p[1]-.5,Math.cos(i*2.1)*.8],'wooddark');return}
-  if(s==='bare'){const grow=(a,dir,len,r,n)=>{const c=a.map((v,i)=>v+dir[i]*len);b.rod(a,c,r,t);if(!n)return;for(let i=0;i<(n>1?3:2);i++){const g=b.rng.range(0,6.28),w=b.rng.range(.45,.85),d=[dir[0]+Math.sin(g)*w,dir[1]*.8+.2,dir[2]+Math.cos(g)*w],q=Math.hypot(...d);grow(c,d.map(v=>v/q),len*b.rng.range(.55,.75),r*.62,n-1)}};grow([0,0,0],[lean*.01,1,0],h*.36,h*.034+.15,3);return}
-  // round and blossom: a bent trunk, two branches, a crown of balls in several tones
-  const c=[Math.sin(lean*rad)*h*.5,h*.52,0];b.cyl(h*.06+.2,.6,[0,0,0],t);b.rod([0,0,0],[c[0]*.6,h*.33,0],h*.038+.22,t);b.rod([c[0]*.6,h*.31,0],c,h*.03+.15,t)
-  for(const x of [-1,1])b.rod([c[0]*.7,h*.38,0],[c[0]+x*h*.17,h*.56,x*h*.07],h*.018+.12,t)
-  b.frame(c[0],h*.44,0,0,()=>crown(b,h*num(e.wide,.33),h*.58,m,num(e.detail,.8)))
+// Nature. Shapes come from nature.cjs and every copy shares them. b.solid asks for plain parts instead, for a place with no meshes.
+const LEAVES={round:'round',blossom:'round',cypress:'tall',poplar:'tall',acacia:'flat'}
+const amount=(b,r,d)=>[300,800,1700,2800].reduce((a,n,i)=>r*d*(b.phone?.45:1)>=[0,2.2,5,10][i]?n:a,160)
+// The leaves of a tree: r and h in studs, from the bottom of the leaves.
+function leaves(b,r,h,m,d,kind='round'){
+  const v=Math.floor(b.rng.next()*3),turn=b.rng.range(0,360),shift=b.rng.range(-.03,.03)
+  if(!b.solid){b.copy(form(kind,v,amount(b,Math.min(r,h),d)),[r*b.rng.range(.94,1.06),h,r*b.rng.range(.94,1.06)],[0,0,0],m,{ry:turn,soft:1,shift});return}
+  b.frame(0,0,0,turn,()=>puffs(kind,b.rng).forEach(([x,y,z,a,c],i)=>{b.part('ball',[a*r*2.06,c*h*2.06,a*r*2.06],[x*r,(y-c)*h,z*r],m,{tone:0,soft:1}).tone=shift+(y-.5)*.14-(i?0:.04)}))
+}
+const wood=(b,kind,h,t,w=h)=>b.copy(form(kind,Math.floor(b.rng.next()*3)),[w,h,w],[0,0,0],t,{ry:b.rng.range(0,360)})
+K('tree','style round|pine|palm|blossom|willow|cypress|acacia|bare, h 16, wide .33 (of h), detail 1, mat (leaf), trunk MAT, snow 0|1',(b,e)=>{
+  const s=e.style??'round',h=num(e.h,16)*b.rng.range(.88,1.12),t=e.trunk??'trunk',m=e.mat??(s==='blossom'?'blossom':s==='pine'?'pine':'leaf'),d=num(e.detail,1),w=num(e.wide,{pine:.27,cypress:.13,willow:.42,acacia:.46,palm:.36}[s]??.33)*h
+  if(s==='pine'){
+    if(b.solid){b.cyl(h*.022+.15,h*.3,[0,0,0],t);const n=7;for(let i=0;i<n;i++){const u=i/n,r=w*(1-u*.88),y=.13+u*.8;b.cyl(r,h*.03,[0,h*y,0],m,{tone:.08});b.cyl(r*.78,h*.045,[0,h*(y+.028),0],m,{tone:.08});b.cyl(r*.52,h*.055,[0,h*(y+.066),0],m,{tone:.08})}return}
+    wood(b,'mast',h,t);b.copy(form('pine',Math.floor(b.rng.next()*3),amount(b,w*1.4,d)),[w,h*.88,w],[0,h*.12,0],m,{ry:b.rng.range(0,360),soft:1,shift:b.rng.range(-.03,.03)});if(e.snow)b.copy(form('pine',0,260),[w*.9,h*.86,w*.9],[0,h*.165,0],'snow',{soft:1});return
+  }
+  if(s==='palm'){
+    if(b.solid){let p=[0,0,0];const k=b.rng.range(.6,1.5);for(let i=0;i<6;i++){const u=(i+1)/6,q=[Math.sin(u*1.3)*k*h*.12,h*u,0];b.rod(p,[q[0],q[1]+.2,q[2]],h*.03*(1-u*.35)+.12,i%2?t:'wood');p=q}
+      for(let i=0;i<9;i++)b.frame(p[0],p[1],p[2],i*40+b.rng.range(-8,8),()=>{const L=w*.42;b.bar([0,.2,0],[0,L*.32,L],[1.5,.22],m,{soft:1});b.bar([0,L*.32,L*.96],[0,L*.02,L*2],[1.7,.2],m,{soft:1});b.bar([0,L*.04,L*1.94],[0,-L*.75,L*2.65],[1,.18],m,{soft:1})});return}
+    const f=form('palmtrunk',Math.floor(b.rng.next()*3)),y=b.rng.range(0,360),c=Math.cos(y*rad),q=Math.sin(y*rad),x=f[1].top[0]*h;b.copy(f,[h,h,h],[0,0,0],t,{ry:y});b.copy(form('palm',Math.floor(b.rng.next()*3),amount(b,w,d)),[w,w,w],[x*c,h*.995,-x*q],m,{ry:b.rng.range(0,360),soft:1,shift:b.rng.range(-.03,.03)});for(let i=0;i<3;i++)b.ball(h*.022,[x*c+Math.sin(i*2.1)*h*.03,h*.97,-x*q+Math.cos(i*2.1)*h*.03],'wooddark',{soft:1});return
+  }
+  if(s==='bare'&&!b.solid){wood(b,'bare',h,t);return}
+  if(s==='bare'){const grow=(a,dir,len,r,n)=>{const c=a.map((v,i)=>v+dir[i]*len);b.rod(a,c,r,t);if(!n)return;for(let i=0;i<(n>1?3:2);i++){const g=b.rng.range(0,6.28),w=b.rng.range(.45,.85),d=[dir[0]+Math.sin(g)*w,dir[1]*.8+.2,dir[2]+Math.cos(g)*w],q=Math.hypot(...d);grow(c,d.map(v=>v/q),len*b.rng.range(.55,.75),r*.62,n-1)}};grow([0,0,0],[.03,1,0],h*.36,h*.034+.15,2);return}
+  if(s==='willow'){if(b.solid)b.cyl(h*.045+.15,h*.62,[0,0,0],t);else{wood(b,'trunk',h,t);b.copy(form('willow',Math.floor(b.rng.next()*3),amount(b,w*1.3,d)),[w,h*.92,w],[0,h*.08,0],m,{ry:b.rng.range(0,360),soft:1,shift:b.rng.range(-.03,.03)});return}}
+  const kind=LEAVES[s]??'round',from=s==='cypress'?.06:s==='acacia'?.62:.36,high=s==='cypress'?.94:s==='acacia'?.34:.66
+  if(b.solid){if(s!=='willow'){b.cyl(h*.036+.15,h*(from+high*.45),[0,0,0],t);b.cyl(h*.055+.2,h*.04,[0,0,0],t)}}else wood(b,s==='cypress'?'stub':'trunk',h,t)
+  b.frame(0,h*from,0,0,()=>leaves(b,w,h*high,m,d,s==='willow'?'flat':kind))
   if(s==='blossom')for(let i=0;i<9;i++)b.box([.5,.07,.4],[b.rng.range(-h*.4,h*.4),.02+i*.004,b.rng.range(-h*.4,h*.4)],m,{ry:b.rng.range(0,90),soft:1})
 },{nature:1})
-// The leaves of a tree as a loose cloud: round inside, broken at the edge. wide and high in studs, from the bottom of the leaves.
-const crown=(b,r,h,m,d=1)=>{
-  const n=Math.round(16*d),spot=(k,g)=>{const y=1-2*(k+.5)/g,q=Math.sqrt(1-y*y),a=k*2.39996+b.rng.range(-.35,.35);return [Math.cos(a)*q,y,Math.sin(a)*q]}
-  b.ball(Math.min(r,h/2)*.62,[0,h*.5,0],m,{tone:-.06});for(let k=0;k<n;k++){const [x,y,z]=spot(k,n),s=b.rng.range(.3,.46),o=b.rng.range(.56,.78);b.ball(Math.min(r,h/2)*s,[x*r*o,h/2+y*h/2*o,z*r*o],m,{tone:.05+.09*Math.abs(y)})}
-  // Loose leaves: thin plates that leave the round shape at every angle.
-  const l=Math.round(80*d);for(let k=0;k<l;k++){const [x,y,z]=spot(k,l),s=Math.max(.6,Math.min(2.2,r*b.rng.range(.14,.26))),o=b.rng.range(.76,.97);b.box([s,s*.14,s*b.rng.range(.5,.8)],[x*r*o,h/2+y*h/2*o,z*r*o],m,{rx:b.rng.range(-70,70),ry:b.rng.range(0,360),rz:b.rng.range(-70,70),soft:1,tone:.2})}
-}
-K('crown','r 6, h 8, mat, detail 1  (only the leaves; at gives their bottom)',(b,e)=>crown(b,num(e.r,6),num(e.h,num(e.r,6)*1.3),e.mat??'leaf',num(e.detail,1)),{nature:1})
-K('bush','r 1.8, mat, flowers MAT',(b,e)=>{const r=num(e.r,1.8),m=e.mat??'leaf';b.ball(r,[0,r*.6,0],m);b.ball(r*.75,[r*.9,r*.45,r*.2],m,{tone:.13});b.ball(r*.7,[-r*.75,r*.45,-r*.35],m,{tone:.13});if(e.flowers)for(let i=0;i<6;i++){const a=i*1.05;b.ball(.28,[Math.sin(a)*r*.85,r*(.75+(i%3)*.2),Math.cos(a)*r*.85],e.flowers,{soft:1})}},{nature:1})
-K('rock','r 2.5, mat, moss MAT',(b,e)=>{const r=num(e.r,2.5),m=e.mat??'rock';b.box([r*1.9,r*1.25,r*1.6],[0,-r*.2,0],m,{rx:b.rng.range(-14,14),ry:b.rng.range(0,90),rz:b.rng.range(-14,14)});b.box([r*1.25,r*1.05,r*1.2],[r*.75,-r*.25,r*.45],m,{rx:b.rng.range(-20,20),ry:b.rng.range(0,90),rz:b.rng.range(-20,20),tone:.12});b.box([r*.9,r*.7,r*.8],[-r*.8,-r*.2,r*.5],m,{ry:b.rng.range(0,90),rz:b.rng.range(-22,22),tone:.12});if(e.moss)b.box([r*1.4,r*.2,r*1.1],[0,r*.93,0],e.moss,{ry:30,rz:6})},{nature:1})
-K('cliff','w 30, h 20, d 10, mat, top MAT',(b,e)=>{const w=num(e.w,30),h=num(e.h,20),d=num(e.d,10),m=e.mat??'rock',n=Math.max(3,Math.round(w/6));for(let i=0;i<n;i++)for(let j=0;j<2;j++){const H=h*(j?b.rng.range(.8,1.05):b.rng.range(.45,.75)),x=-w/2+w*(i+.5)/n;b.box([w/n*b.rng.range(1.15,1.5),H,d*b.rng.range(.6,.85)],[x,-1,(j?-.22:.22)*d],m,{ry:b.rng.range(-16,16),rz:b.rng.range(-4,4),tone:.12});if(e.top&&j)b.box([w/n*1.35,1,d*.75],[x,H-1.3,-.22*d],e.top,{ry:b.rng.range(-12,12)})}},{nature:1})
-K('mountain','r 40, h 50, mat, snow 0|1',(b,e)=>{const r=num(e.r,40),h=num(e.h,50),m=e.mat??'rock';for(let k=0;k<4;k++){const ox=k?b.rng.range(-.45,.45)*r:0,oz=k?b.rng.range(-.35,.35)*r:0,s=k?b.rng.range(.4,.7):1,n=7;for(let i=0;i<n;i++){const u=i/n;b.box([r*1.5*s*(1-u)**.85+2,h*s/n*1.25,r*1.35*s*(1-u)**.85+2],[ox,h*s*u-1,oz],e.snow&&u>.55?'snow':m,{ry:i*23+k*40,rz:b.rng.range(-3,3),tone:.08})}}},{nature:1})
-K('grass','n 5, h 1.4, mat',(b,e)=>{const h=num(e.h,1.4);for(let i=0,n=num(e.n,5);i<n;i++)b.wedge([.14,h*b.rng.range(.7,1.2),.5],[b.rng.range(-.8,.8),-.05,b.rng.range(-.8,.8)],e.mat??'leaf',{ry:b.rng.range(0,360),rz:b.rng.range(-16,16),soft:1,tone:.15})},{nature:1})
-K('flowers','n 6, r 2, mats [..]',(b,e)=>{const r=num(e.r,2),mats=e.mats??['flower','accent','gold'];for(let i=0,n=num(e.n,6);i<n;i++){const x=b.rng.range(-r,r),z=b.rng.range(-r,r),h=b.rng.range(.8,1.5);b.box([.12,h,.12],[x,-.05,z],'leaf',{soft:1});b.ball(.34,[x,h,z],mats[i%mats.length],{soft:1})}},{nature:1})
+K('crown','r 6, h 8, mat, detail 1, style round|tall|flat  (only the leaves; at gives their bottom)',(b,e)=>leaves(b,num(e.r,6),num(e.h,num(e.r,6)*1.3),e.mat??'leaf',num(e.detail,1),e.style==='tall'?'tall':e.style==='flat'?'flat':'round'),{nature:1})
+K('bush','r 1.8, mat, flowers MAT',(b,e)=>{const r=num(e.r,1.8),m=e.mat??'leaf';if(b.solid){b.ball(r,[0,r*.6,0],m);b.ball(r*.75,[r*.9,r*.45,r*.2],m,{tone:.13});b.ball(r*.7,[-r*.75,r*.45,-r*.35],m,{tone:.13})}else b.copy(form('low',Math.floor(b.rng.next()*3),amount(b,r*1.3,1)),[r*1.5,r*1.7,r*1.5],[0,-r*.1,0],m,{ry:b.rng.range(0,360),soft:1,shift:b.rng.range(-.04,.04)});if(e.flowers)for(let i=0;i<7;i++){const a=i*2.4,q=Math.sqrt((i+.5)/7);if(b.solid)b.ball(.28,[Math.sin(a)*r*q*1.1,r*(1.5-q*.7),Math.cos(a)*r*q*1.1],e.flowers,{soft:1});else b.copy(form('petals',i%3),[.42,.42,.42],[Math.sin(a)*r*q*1.35,r*(1.62-q*.75),Math.cos(a)*r*q*1.35],e.flowers,{ry:a*50,rx:Math.cos(a)*q*50,rz:-Math.sin(a)*q*50,soft:1})}},{nature:1})
+K('rock','r 2.5, mat, moss MAT, n 1',(b,e)=>{const r=num(e.r,2.5),m=e.mat??'rock',one=(x,z,q)=>{const sink=b.rng.range(.18,.34);if(b.solid){b.box([q*1.6,q*1.15,q*1.4],[x,-q*sink,z],m,{rx:b.rng.range(-14,14),ry:b.rng.range(0,90),rz:b.rng.range(-14,14),tone:.1});return}b.copy(form('rock',Math.floor(b.rng.next()*5),q>1.2&&!b.phone?900:260),[q*b.rng.range(.9,1.25),q*b.rng.range(.7,1),q*b.rng.range(.85,1.1)],[x,q*(.62-sink),z],m,{ry:b.rng.range(0,360),rx:b.rng.range(-12,12),rz:b.rng.range(-12,12),shift:b.rng.range(-.05,.05)})}
+  one(0,0,r);one(r*.95,r*.55,r*.5);one(-r*.8,r*.75,r*.34);for(let i=1;i<num(e.n,1);i++){const a=b.rng.range(0,6.28),d=r*b.rng.range(1.3,2.4);one(Math.sin(a)*d,Math.cos(a)*d,r*b.rng.range(.25,.7))}
+  if(e.moss)b.solid?b.box([r*1.2,r*.2,r],[0,r*.72,0],e.moss,{ry:30,rz:6}):b.copy(form('low',1,260),[r*.8,r*.35,r*.8],[0,r*.95,0],e.moss,{soft:1})},{nature:1})
+K('cliff','w 30, h 20, d 10, mat, top MAT',(b,e)=>{const w=num(e.w,30),h=num(e.h,20),d=num(e.d,10),m=e.mat??'rock',n=Math.max(3,Math.round(w/6));if(!b.solid){const v=Math.floor(b.rng.next()*3),at=[0,-.4,0],s=[w/2,h,d];if(e.top){b.copy(form('cliff_base',v),s,at,m);b.copy(form('cliff_top',v),s,at,e.top)}else b.copy(form('cliff',v),s,at,m);return}
+  for(let i=0;i<n;i++)for(let j=0;j<2;j++){const H=h*(j?b.rng.range(.8,1.05):b.rng.range(.45,.75)),x=-w/2+w*(i+.5)/n;b.box([w/n*b.rng.range(1.15,1.5),H,d*b.rng.range(.6,.85)],[x,-1,(j?-.22:.22)*d],m,{ry:b.rng.range(-16,16),rz:b.rng.range(-4,4),tone:.12});if(e.top&&j)b.box([w/n*1.35,1,d*.75],[x,H-1.3,-.22*d],e.top,{ry:b.rng.range(-12,12)})}},{nature:1})
+K('mountain','r 40, h 50, mat, snow 0|1',(b,e)=>{const r=num(e.r,40),h=num(e.h,50),m=e.mat??'rock';if(!b.solid){const v=Math.floor(b.rng.next()*4),s=[r*1.15,h,r*1.15],o={ry:b.rng.range(0,360)};if(e.snow){b.copy(form('mountain_base',v),s,[0,-.5,0],m,o);b.copy(form('mountain_top',v),s,[0,-.5,0],'snow',o)}else b.copy(form('mountain',v),s,[0,-.5,0],m,o);return}
+  for(let k=0;k<4;k++){const ox=k?b.rng.range(-.45,.45)*r:0,oz=k?b.rng.range(-.35,.35)*r:0,s=k?b.rng.range(.4,.7):1,n=7;for(let i=0;i<n;i++){const u=i/n;b.box([r*1.5*s*(1-u)**.85+2,h*s/n*1.25,r*1.35*s*(1-u)**.85+2],[ox,h*s*u-1,oz],e.snow&&u>.55?'snow':m,{ry:i*23+k*40,rz:b.rng.range(-3,3),tone:.08})}}},{nature:1})
+K('grass','n 5, r 1.4, h 1.4, mat',(b,e)=>{const h=num(e.h,1.4),r=num(e.r,1.4),n=num(e.n,5);if(!b.solid){for(let i=0;i<Math.max(1,n/3);i++){const a=i*2.4,q=i?r*.9:0;b.copy(form('grass',i%3,n>8?900:260),[r*.8,h*b.rng.range(.85,1.2),r*.8],[Math.sin(a)*q,-.05,Math.cos(a)*q],e.mat??'leaf',{ry:b.rng.range(0,360),soft:1,shift:b.rng.range(-.04,.06)})}return}
+  for(let i=0;i<n;i++)b.wedge([.14,h*b.rng.range(.7,1.2),.5],[b.rng.range(-.8,.8),-.05,b.rng.range(-.8,.8)],e.mat??'leaf',{ry:b.rng.range(0,360),rz:b.rng.range(-16,16),soft:1,tone:.15})},{nature:1})
+K('flowers','n 6, r 2, mats [..]',(b,e)=>{const r=num(e.r,2),mats=e.mats??['flower','accent','gold'];for(let i=0,n=num(e.n,6);i<n;i++){const x=b.rng.range(-r,r),z=b.rng.range(-r,r),h=b.rng.range(.8,1.5),m=mats[i%mats.length];if(b.solid){b.box([.12,h,.12],[x,-.05,z],'leaf',{soft:1});b.ball(.34,[x,h,z],m,{soft:1})}else{b.copy(form('stem',0),[h,h,h],[x,-.05,z],'leaf',{ry:i*70,soft:1});b.copy(form('petals',i%3),[.44,.44,.44],[x,h-.08,z],m,{ry:i*40,rx:b.rng.range(-16,16),soft:1});b.ball(.11,[x,h+.04,z],m==='gold'?'wood':'gold',{soft:1})}}},{nature:1})
 K('crystal','h 8, mat',(b,e)=>{const h=num(e.h,8),m=e.mat??'crystal';for(let i=0;i<5;i++){const H=h*(i?b.rng.range(.3,.65):1),w=H*.17,a=i*72;b.frame(i?Math.sin(a*rad)*h*.16:0,-.3,i?Math.cos(a*rad)*h*.16:0,a,()=>{for(const t of [0,45])b.box([w,H,w],[0,0,0],m,{rx:i?b.rng.range(14,26):3,ry:t,tone:.07});},1)}b.box([h*.5,.6,h*.5],[0,-.3,0],'rock',{ry:20})},{nature:1})
 K('mushroom','h 5, mat',(b,e)=>{const h=num(e.h,5);b.cyl(h*.11,h*.62,[0,0,0],'cloth');for(let i=0;i<4;i++)b.cyl(h*.42*Math.cos(i*.42),h*.1,[0,h*(.56+i*.085),0],e.mat??'accent',{tone:.04});for(let i=0;i<6;i++){const a=i*60*rad;b.ball(h*.05,[Math.sin(a)*h*.3,h*.72,Math.cos(a)*h*.3],'cloth')}},{nature:1})
-K('cloud','r 8, mat',(b,e)=>{const r=num(e.r,8);for(let i=0;i<6;i++)b.ball(r*b.rng.range(.45,.85),[(i-2.5)*r*.55,b.rng.range(-.15,.2)*r,b.rng.range(-.3,.3)*r],e.mat??'cloud',{soft:1,a:.05,tone:0})},{air:1})
+K('cloud','r 8, mat',(b,e)=>{const r=num(e.r,8);if(!b.solid){b.copy(form('cloud',Math.floor(b.rng.next()*3)),[r*1.6,r*.8,r*1.1],[0,0,0],e.mat??'cloud',{ry:b.rng.range(-25,25),soft:1});return}for(let i=0;i<6;i++)b.ball(r*b.rng.range(.45,.85),[(i-2.5)*r*.55,b.rng.range(-.15,.2)*r,b.rng.range(-.3,.3)*r],e.mat??'cloud',{soft:1,a:.05,tone:0})},{air:1})
 // Plain shapes, for what the kit does not know.
 K('box','size [w,h,d], mat, rx, ry, rz, a, soft',(b,e)=>{b.box(e.size??[4,4,4],[0,0,0],e.mat??'wall',{...e,tone:0})},{raw:1})
 K('cyl','r, h, mat, rx, rz, a, soft',(b,e)=>{b.cyl(num(e.r,2),num(e.h,4),[0,0,0],e.mat??'wall',{...e,tone:0})},{raw:1})

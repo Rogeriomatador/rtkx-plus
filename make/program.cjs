@@ -2,19 +2,21 @@
 // Runs a recipe: a short JavaScript program that says what to build. It gives a scene: plain numbers that the
 // drawing, the live view, the comparison and Roblox all read. The recipe has no files, network or processes.
 const vm=require('node:vm')
-const {Builder,random,bounds,rad,app,add}=require('./geom.cjs'),shapes=require('./shapes.cjs'),{kit}=require('./pieces.cjs')
+const {Builder,random,bounds,rad,app,add,over}=require('./geom.cjs'),shapes=require('./shapes.cjs'),{kit}=require('./pieces.cjs')
 const HEX=/^#[0-9a-f]{6}$/i
-const ROBLOX=['Plastic','SmoothPlastic','Neon','Wood','WoodPlanks','Marble','Slate','Concrete','Granite','Brick','Pebble','Cobblestone','CorrodedMetal','DiamondPlate','Foil','Metal','Grass','Sand','Fabric','Ice','Glass','ForceField','Asphalt','LeafyGrass','Limestone','Rock','Sandstone','Snow','Mud','Basalt','Ground','CrackedLava','Glacier','Pavement','Salt','Cardboard','Carpet','CeramicTiles','ClayRoofTiles','RoofShingles','Leather','Plaster','Rubber']
+const ROBLOX=['Plastic','SmoothPlastic','Neon','Wood','WoodPlanks','Marble','Slate','Concrete','Granite','Brick','Pebble','Cobblestone','CorrodedMetal','DiamondPlate','Foil','Metal','Grass','Sand','Fabric','Ice','Glass','ForceField','Asphalt','LeafyGrass','Limestone','Rock','Sandstone','Snow','Mud','Basalt','Ground','CrackedLava','Glacier','Pavement','Salt','Cardboard','Carpet','CeramicTiles','ClayRoofTiles','RoofShingles','Leather','Plaster','Rubber','Water']
 // Colors that go well together, by role. A recipe changes only what it needs.
-const BASE={ground:'#7d9a56 Grass',path:'#b9a98a Cobblestone',wall:'#e8dcc4 Plaster',trim:'#d9cdb4 Limestone',stone:'#9a978f Slate',wood:'#9b6b43 WoodPlanks',wooddark:'#5b3d28 Wood',roof:'#a4503a ClayRoofTiles',leaf:'#5d8f3e LeafyGrass',pine:'#3d6b45 LeafyGrass',blossom:'#f0a9c0 LeafyGrass',trunk:'#6b4a33 Wood',rock:'#85837d Rock',water:'#3f8fb0 Glass',waterbed:'#3b5f63 Sand',foam:'#e9f6fa SmoothPlastic',glass:'#9fcbe0 Glass',metal:'#5a5f68 Metal',gold:'#e0b14a Metal',accent:'#c2413a Fabric',cloth:'#f2ead8 Fabric',flower:'#e8687f SmoothPlastic',light:'#ffd98a Neon',fire:'#ff8a2a Neon',dark:'#2b2a2e SmoothPlastic',skin:'#e0b08c SmoothPlastic',rope:'#c4a676 Fabric',snow:'#f4f8fb Snow',cloud:'#ffffff SmoothPlastic',crystal:'#7fd6ff Glass',sand:'#dcc598 Sand',steel:'#c6ccd3 Metal',leather:'#5a3626 Leather'}
+const BASE={ground:'#7d9a56 Grass',path:'#b9a98a Cobblestone',wall:'#e8dcc4 Plaster',trim:'#d9cdb4 Limestone',stone:'#9a978f Slate',wood:'#9b6b43 WoodPlanks',wooddark:'#5b3d28 Wood',roof:'#a4503a ClayRoofTiles',leaf:'#5d8f3e LeafyGrass',pine:'#3d6b45 LeafyGrass',blossom:'#f0a9c0 LeafyGrass',trunk:'#6b4a33 Wood',rock:'#85837d Rock',water:'#2c8296 Water',waterbed:'#3b5f63 Sand',foam:'#e9f6fa SmoothPlastic',glass:'#9fcbe0 Glass',metal:'#5a5f68 Metal',gold:'#e0b14a Metal',accent:'#c2413a Fabric',cloth:'#f2ead8 Fabric',flower:'#e8687f SmoothPlastic',light:'#ffd98a Neon',fire:'#ff8a2a Neon',dark:'#2b2a2e SmoothPlastic',skin:'#e0b08c SmoothPlastic',rope:'#c4a676 Fabric',snow:'#f4f8fb Snow',cloud:'#ffffff SmoothPlastic',crystal:'#7fd6ff Glass',sand:'#dcc598 Sand',steel:'#c6ccd3 Metal',leather:'#5a3626 Leather'}
 const VARY={leaf:.1,pine:.1,blossom:.08,rock:.1,stone:.07,wood:.09,wooddark:.07,roof:.09,ground:.05,path:.09,trunk:.06}
 const TIME={
-  day:{clock:13.5,sun:[50,52],sky:['#4d8fd6','#cfe6f5'],light:'#fff3df',shade:'#9fb8d8',power:1.12,fog:[.0009,'#cfe2f0']},
-  morning:{clock:8.5,sun:[78,32],sky:['#6ea4d8','#e3eef2'],light:'#ffeccb',shade:'#a9bbdc',power:1.5,fog:[.001,'#e6ecee']},
-  golden:{clock:17.1,sun:[72,24],sky:['#7fa6d0','#fbe3c4'],light:'#ffd29a',shade:'#a9b6d8',power:1.9,fog:[.0012,'#f6dcbc']},
-  sunset:{clock:17.7,sun:[75,13],sky:['#46548f','#ffb385'],light:'#ffb37c',shade:'#8f8cc0',power:2.3,fog:[.0016,'#f0b795']},
-  night:{clock:0,sun:[55,48],sky:['#070d20','#1c2c52'],light:'#9db8ff',shade:'#3a4c80',power:.5,fog:[.0014,'#131f3c']},
-  overcast:{clock:12,sun:[50,60],sky:['#9aa7b4','#d3d9de'],light:'#eef1f4',shade:'#b6c0ca',power:.7,fog:[.002,'#cbd2d8']},
+  day:{clock:13.5,sun:[50,52],sky:['#4d8fd6','#cfe6f5'],light:'#fff3df',shade:'#9fb8d8',power:1.12,fog:[.0006,'#cfe2f0'],clouds:.45},
+  morning:{clock:8.5,sun:[78,32],sky:['#6ea4d8','#e3eef2'],light:'#ffeccb',shade:'#a9bbdc',power:1.5,fog:[.0007,'#e6ecee'],clouds:.5},
+  golden:{clock:17.1,sun:[72,24],sky:['#7fa6d0','#fbe3c4'],light:'#ffd29a',shade:'#a9b6d8',power:1.9,fog:[.0007,'#f6dcbc'],clouds:.5},
+  sunset:{clock:17.7,sun:[75,13],sky:['#46548f','#ffb385'],light:'#ffb37c',shade:'#8f8cc0',power:2.3,fog:[.0008,'#f0b795'],clouds:.62},
+  night:{clock:0,sun:[55,48],sky:['#070d20','#1c2c52'],light:'#9db8ff',shade:'#3a4c80',power:.5,fog:[.0014,'#131f3c'],clouds:.25},
+  overcast:{clock:12,sun:[50,60],sky:['#9aa7b4','#d3d9de'],light:'#eef1f4',shade:'#b6c0ca',power:.7,fog:[.002,'#cbd2d8'],clouds:.95},
+  storm:{clock:15,sun:[60,46],sky:['#4a5560','#8d989f'],light:'#dfe6ee',shade:'#8c99a8',power:.62,fog:[.0035,'#87929a'],clouds:1},
+  space:{clock:0,sun:[62,28],sky:['#020308','#05070d'],light:'#fffaf0',shade:'#1d2432',power:2.1,fog:[0,'#05070d'],clouds:0,stars:1},
   studio:{clock:14,sun:[-35,42],sky:['#8d949c','#c9cdd2'],light:'#ffffff',shade:'#aeb6c2',power:.95,fog:[0,'#c9cdd2'],plain:true}
 }
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
@@ -50,10 +52,10 @@ function taken(parts,clear){
   })
 }
 // Pieces that grow or float, or that go over a hollow. The ground stays as it is under them. The path does its own.
-const WILD=new Set(['tree','crown','bush','rock','grass','flowers','mushroom','crystal','cliff','mountain','cloud','water','boat','bridge','deck','path','garland','roof','skirt','gallery'])
+const WILD=new Set(['tree','crown','bush','rock','hill','crater','lake','river','grass','flowers','mushroom','crystal','cliff','mountain','cloud','water','boat','bridge','deck','path','garland','roof','skirt','gallery'])
 function foot(parts,y,level){for(const p of parts)if(p.size&&Math.abs(p.r[4])>.98&&Math.abs(p.p[1]-p.size[1]/2-y)<1.3&&p.size[0]*p.size[2]>5)level([p.p[0],y,p.p[2]],[p.size[0]/2,p.size[2]/2],Math.atan2(p.r[2],p.r[8]),7)}
 // coarse: fewer faces in the free shapes, for parts instead of meshes.
-function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}){
+function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,phone}={}){
   const lines=[],scene={name:file.replace(/^.*[\\/]/,'').replace(/\.\w+$/,''),groups:['']},mats={},seen={},floors=[]
   const color=(name,text,o={})=>{
     const m=/^(#[0-9a-f]{6})(?:\s+(\w+))?$/i.exec(String(text).trim())
@@ -69,7 +71,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}
     seen[name]=1
     return name
   })
-  b.vary=m=>mats[m]?.vary??0
+  b.vary=m=>mats[m]?.vary??0;b.solid=!!coarse;b.phone=!!phone
   let photo=null,look={...TIME.day},land=null,named=''
   const check=()=>{if(b.parts.length>MAX)throw Error('more than '+MAX+' parts. Use fewer copies or larger pieces')}
   const ground=(x,z)=>{let y=land?land.at(x,z):0;for(const f of floors){const dx=x-f.x,dz=z-f.z;if(f.r?Math.hypot(dx,dz)<=f.r:(()=>{const c=Math.cos(f.turn*rad),s=Math.sin(f.turn*rad),u=dx*c-dz*s,w=dx*s+dz*c;return Math.abs(u)<=f.size[0]/2&&Math.abs(w)<=f.size[1]/2})())y=Math.max(y,f.y)}return y}
@@ -100,7 +102,8 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}
       for(const p of own){
         const d=p.p.map((x,i)=>x-F.p[i]),q={...p,p:add(F.p,app(M,d))}
         const r=Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j++)r[i*3+j]=M[i*3]*p.r[j]+M[i*3+1]*p.r[3+j]+M[i*3+2]*p.r[6+j]
-        if(p.k==='mesh'){q.v=p.v.map((x,i)=>i%3===0?-x:x);q.f=p.f.map((_,i)=>p.f[i-i%3+[0,2,1][i%3]]);const X=a=>[-a[0],a[1],a[2]];if(p.flat)q.flat={a:p.flat.a.map(X),n:X(p.flat.n),t:p.flat.t};if(p.solids)q.solids=p.solids.map(s=>({...s,a:X(s.a),...(s.b&&{b:X(s.b)})}))}
+        if(p.box){for(let i=0;i<3;i++)for(const j of [0,1,2])r[i*3+j]=r[i*3+j];q.s=[-p.s[0],p.s[1],p.s[2]];q.box=[[-p.box[1][0],p.box[0][1],p.box[0][2]],[-p.box[0][0],p.box[1][1],p.box[1][2]]]}
+        else if(p.k==='mesh'){q.v=p.v.map((x,i)=>i%3===0?-x:x);q.f=p.f.map((_,i)=>p.f[i-i%3+[0,2,1][i%3]]);const X=a=>[-a[0],a[1],a[2]];if(p.flat)q.flat={a:p.flat.a.map(X),n:X(p.flat.n),t:p.flat.t};if(p.solids)q.solids=p.solids.map(s=>({...s,a:X(s.a),...(s.b&&{b:X(s.b)})}))}
         for(const i of [0,3,6])r[i]=-r[i] // each solid is symmetric in its own x, so the frame stays right handed
         q.r=r;b.parts.push(q)
       }
@@ -111,7 +114,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}
     // area [w,d], around at. clear: free studs around what is built. avoid false: only gap counts, or more [x,z,r] and [x0,z0,x1,z1].
     scatter:({n=10,area=[60,60],at=[0,0],gap=4,clear=2,avoid=[],where}={},fn)=>{
       if(typeof fn!=='function')throw Error('scatter({n, area, gap}, (x, z) => ...)')
-      const busy=avoid===false?()=>false:taken(b.parts,clear),out=Array.isArray(avoid)?avoid:[]
+      const built=avoid===false?null:taken(b.parts.filter(p=>mats[p.m]?.mat!=='Water'),clear),busy=avoid===false?()=>false:(x,z)=>built(x,z)||b.pools.some(w=>(!land||land.at(x,z)<w.y+.4)&&over(w,x,z)),out=Array.isArray(avoid)?avoid:[]
       const put=[];for(let k=0;k<n*40&&put.length<n;k++){const x=at[0]+rng.range(-.5,.5)*area[0],z=at[1]+rng.range(-.5,.5)*area[1],[wx,,wz]=add(b.f.p,app(b.f.r,[x*b.f.s,0,z*b.f.s]));if(put.some(q=>Math.hypot(q[0]-x,q[1]-z)<gap)||out.some(q=>q.length===3?Math.hypot(q[0]-x,q[1]-z)<q[2]:x>q[0]&&x<q[2]&&z>q[1]&&z<q[3])||where&&!where(x,z)||busy(wx,wz))continue;put.push([x,z])}
       put.forEach(([x,z],i)=>fn(x,z,i));return put.length
     },
@@ -121,14 +124,17 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}
     wedge:(size,at,m,o)=>{b.wedge(size,place(at),m,o);check()},bar:(a,z,t,m,o)=>{b.bar(a,z,t,m,o);check()},rod:(a,z,r,m,o)=>{b.rod(a,z,r,m,o);check()},
     cone:(r,h,at,m,o={})=>{b.mesh(shapes.lathe([[r,0],[o.top??0,h]],{sides:o.sides??20}),m,{...o,at:place(at)});check()},
     // The ground of a map: size [w,d], h(x,z) in studs. In Roblox it becomes real terrain.
-    land:({size=[200,200],h=()=>0,mat='ground',step=4,at=[0,0],paint}={})=>{
+    land:({size=[200,200],h=()=>0,mat='ground',step,at=[0,0],paint}={})=>{
+      step??=Math.max(1.5,Math.min(4,Math.max(...size)/110))
       const nx=Math.min(256,Math.ceil(size[0]/step)),nz=Math.min(256,Math.ceil(size[1]/step)),sx=size[0]/nx,sz=size[1]/nz,x0=at[0]-size[0]/2,z0=at[1]-size[1]/2,H=new Float64Array((nx+1)*(nz+1)),kinds=[],K=[]
       b.mat(mat)
       for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+i*sx,z=z0+j*sz,y=h(x,z);if(!num(y))throw Error('land: h(x,z) must give a number');H[j*(nx+1)+i]=Math.round(y*100)/100;const m=paint?.(x,z,y)??mat;b.mat(m);let k=kinds.indexOf(m);if(k<0)k=kinds.push(m)-1;K.push(k)}
       const held=new Float32Array(H.length)
       // Builders level the ground before they build. A place that was already level stays.
       const level=([cx,cy,cz],[hw,hd],turn,soft)=>{const c=Math.cos(turn),s=Math.sin(turn),far=Math.hypot(hw,hd)+soft;for(let j=Math.max(0,Math.ceil((cz-far-z0)/sz));j<=Math.min(nz,(cz+far-z0)/sz);j++)for(let i=Math.max(0,Math.ceil((cx-far-x0)/sx));i<=Math.min(nx,(cx+far-x0)/sx);i++){const dx=x0+i*sx-cx,dz=z0+j*sz-cz,d=Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-hw-Math.max(sx,sz)*.75),Math.max(0,Math.abs(dx*s+dz*c)-hd-Math.max(sx,sz)*.75));if(d>=soft)continue;const t=1-d/soft,k=j*(nx+1)+i,w=t*t*(3-2*t)*(1-held[k]);land.H[k]+=(cy-.06-land.H[k])*w;held[k]=Math.max(held[k],t*t*(3-2*t))}}
-      land=b.land={nx,nz,sx,sz,x0,z0,H:[...H],kinds,K,level,at:(x,z)=>{const u=Math.max(0,Math.min(nx-1e-6,(x-x0)/sx)),w=Math.max(0,Math.min(nz-1e-6,(z-z0)/sz)),i=Math.floor(u),j=Math.floor(w),a=u-i,c=w-j,q=(i,j)=>land.H[j*(nx+1)+i];return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-c)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*c}}
+      // The whole ground near a frame, point by point: fn(distance, angle, height, x, z) gives the new height and material, or nothing.
+      const shape=(f,far,fn)=>{const X=f.p[0],Z=f.p[2],R=far*f.s,c=f.r[0]/Math.hypot(f.r[0],f.r[6]),s=-f.r[6]/Math.hypot(f.r[0],f.r[6]);for(let j=Math.max(0,Math.ceil((Z-R-z0)/sz));j<=Math.min(nz,(Z+R-z0)/sz);j++)for(let i=Math.max(0,Math.ceil((X-R-x0)/sx));i<=Math.min(nx,(X+R-x0)/sx);i++){const dx=x0+i*sx-X,dz=z0+j*sz-Z,d=Math.hypot(dx,dz);if(d>R)continue;const u=(dx*c-dz*s)/f.s,w=(dx*s+dz*c)/f.s,k=j*(nx+1)+i,r=fn(d/f.s,Math.atan2(u,w),land.H[k],u,w);if(!r)continue;if(!num(r[0]))throw Error('the ground needs a number');land.H[k]=r[0];if(r[1]){b.mat(r[1]);let q=kinds.indexOf(r[1]);if(q<0)q=kinds.push(r[1])-1;K[k]=q}}}
+      land=b.land={nx,nz,sx,sz,x0,z0,H:[...H],kinds,K,level,shape,bare:!paint,at:(x,z)=>{const u=Math.max(0,Math.min(nx-1e-6,(x-x0)/sx)),w=Math.max(0,Math.min(nz-1e-6,(z-z0)/sz)),i=Math.floor(u),j=Math.floor(w),a=u-i,c=w-j,q=(i,j)=>land.H[j*(nx+1)+i];return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-c)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*c}}
     },
     trace:(name,tall=1)=>{if(!trace)throw Error('trace reads the file that `rtkx make photo` wrote');scene.ref=name;scene.tall=tall;return trace(name,tall)},
     print:(...a)=>{if(lines.length<40)lines.push(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(0,300))},
@@ -150,8 +156,9 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}
       for(const k of Object.keys(e))if(!known.includes(k)&&!['at','turn','scale','tilt','mat','name','trim','glass','low','over','keep','glow','base'].includes(k))throw Error(name+': unknown option "'+k+'". It takes '+piece.fields)
       const label=e.name??name
       group(label,e,()=>{
-        const from=b.parts.length,r=piece.fn(b,e)
-        if(land&&!WILD.has(name))foot(b.parts.slice(from),b.f.p[1],land.level)
+        // Each piece takes one number of the recipe's chance, whatever it does inside: parts or meshes, the map is the same.
+        const own=rng.next,from=b.parts.length;rng.next=random(Math.floor(own()*4294967296)).next;let r;try{r=piece.fn(b,e)}finally{rng.next=own}
+        if(land&&!WILD.has(name)&&!piece.shape)foot(b.parts.slice(from),b.f.p[1],land.level)
         if(piece.ground&&r){const y=b.f.p[1]+(r.top??0)*b.f.s;if(r.pts)r.pts.forEach(([x,z,h=0])=>floors.push({x:b.f.p[0]+x,z:b.f.p[2]+z,r:r.w/2,y:y+h*b.f.s}));else floors.push({x:b.f.p[0],z:b.f.p[2],r:r.r,size:r.size,turn:e.turn??0,y:r.wet?-Infinity:y})}
       });check()
     }
@@ -169,10 +176,14 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse}={}
   const round=x=>Math.round(x*1e4)/1e4
   scene.look=look;scene.mats=Object.fromEntries(Object.keys(seen).map(k=>[k,mats[k]]))
   if(photo)scene.photo={horizon:photo.horizon,fov:photo.fov,eye:photo.eye,aspect:photo.aspect,roll:photo.roll}
-  scene.parts=b.parts.map(p=>({...p,...(p.size&&{size:p.size.map(round)}),p:p.p.map(round),r:p.r.map(round),...(p.v&&{v:p.v.map(round)}),...(p.tone&&{tone:Math.round(p.tone*1e3)/1e3})}))
-  if(land){const {at,level,...l}=land;l.H=l.H.map(y=>Math.round(y*100)/100);scene.land=l}
-  scene.lines=lines
-  for(const p of scene.parts){const bad=(p.size??p.v).concat(p.p,p.r).some(x=>!Number.isFinite(x));if(bad)throw Error('Recipe: a piece in "'+(scene.groups[p.g]||'no group')+'" has a size or place that is not a number')}
+  scene.parts=b.parts.map(p=>({...p,...(p.size&&{size:p.size.map(round)}),p:p.p.map(round),r:p.r.map(round),...(p.v&&{v:p.v.map(round)}),...(p.s&&{s:p.s.map(round)}),...(p.tone&&{tone:Math.round(p.tone*1e3)/1e3})}))
+  if(land){const {at,level,shape,bare,...l}=land;l.H=l.H.map(y=>Math.round(y*100)/100)
+    // Grass does not hold on a steep side: rock shows there.
+    if(bare&&/Grass/.test(mats[l.kinds[0]].mat)){let r=l.kinds.indexOf('rock');for(let j=0;j<=l.nz;j++)for(let i=0;i<=l.nx;i++){const k=j*(l.nx+1)+i,a=l.H[k],dx=((l.H[k+(i<l.nx?1:0)]??a)-l.H[k-(i?1:0)])/l.sx/(i&&i<l.nx?2:1),dz=((l.H[k+(j<l.nz?l.nx+1:0)]??a)-l.H[k-(j?l.nx+1:0)])/l.sz/(j&&j<l.nz?2:1);if(l.K[k]===0&&Math.hypot(dx,dz)>1.05){if(r<0){mats.rock??=color('rock',BASE.rock);seen.rock=1;scene.mats.rock=mats.rock;r=l.kinds.push('rock')-1}l.K[k]=r}}}
+    scene.land=l}
+  if(b.pools.length)scene.pools=b.pools
+  scene.lines=lines;scene.forms=b.forms;scene.uses=b.uses
+  for(const p of scene.parts){const bad=(p.size??p.s??p.v).concat(p.p,p.r).some(x=>!Number.isFinite(x));if(bad)throw Error('Recipe: a piece in "'+(scene.groups[p.g]||'no group')+'" has a size or place that is not a number')}
   return scene
 }
 function distance(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}

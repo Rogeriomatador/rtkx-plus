@@ -14,11 +14,11 @@ Os testes de [conexão compacta](dashboard.test.cjs) e [cartão MCP Apps](v05.te
 
 **[Meu consumo](GUIDE.md#painel-pessoal)** · Rode `node rtkx.cjs dashboard local` no checkout para visualizar o grafo do perfil no navegador.
 
-[**Baixar a beta.12**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.12) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Como testar localmente](RELEASE-BETA.md) · [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+[**Baixar a 0.7.0**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
 
-A instalação estável abaixo continua na 0.6.0. As seções experimentais descrevem a beta. Use somente servidores confiáveis e ações explicitamente autorizadas.
+A 0.7.0 é a versão estável. As seções marcadas como experimentais ainda podem mudar. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
-**Novo na 0.6.0** · Use `rtkx auto cena.json` para ler um relatório de cena ou `rtkx auto example.luau step` para recuperar uma função. No MCP, peça `view:"auto"` em capture, studio ou search. [Guia de uso](GUIDE.md) · [Como reproduzir](RESULTS.md)
+**Novo na 0.7.0** · Depois de conectar, a IA segue usando o RTKX sozinha. No Roblox Studio, `op studio` com `query` acha uma função pelo nome no lugar aberto. Use `rtkx auto cena.json` para ler um relatório de cena ou `rtkx auto example.luau step` para recuperar uma função. No MCP, peça `view:"auto"` em capture, studio ou search. [Guia de uso](GUIDE.md) · [Como reproduzir](RESULTS.md)
 
 ![Comparação das sessões completas e pontuais](docs/compare06.svg)
 
@@ -83,7 +83,7 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.12/rtkx-plus-local-0.7.0-beta.12.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0/rtkx-plus-local-0.7.0.tgz
 rtkx install
 ~~~
 
@@ -99,12 +99,12 @@ Ao conectar, o RTKX consulta a lista de versões no GitHub no máximo uma vez po
 |---|---|
 | `rtkx update --check` | Mostra se há versão nova |
 | `rtkx update` | Baixa, confere o SHA-256 e instala |
-| `rtkx update --to 0.7.0-beta.7` | Instala uma versão específica, útil para voltar |
+| `rtkx update --to 0.7.0-beta.12` | Instala uma versão específica, útil para voltar |
 | `rtkx update --off` | Desliga a consulta diária. `--on` religa |
 
 A beta.7 e as anteriores não têm esse aviso. Quem as usa precisa reinstalar uma vez pelo comando acima. O SHA-256 vem da mesma release: detecta download corrompido, mas não substitui uma assinatura.
 
-A versão estável continua na [0.6.0](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.6.0), sem o cofre e sem `rtkx install`.
+Quem usa a 0.6.0 ou anterior não recebe o aviso de atualização. Instale uma vez pelo comando acima.
 
 ### Cadastro manual
 
@@ -116,7 +116,7 @@ Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja per
 | Codex com CLI | `rtkx setup codex --root PASTA` |
 | Outro cliente MCP stdio (Cursor, VS Code, Claude Desktop…) | `rtkx config --tools compact --root PASTA` e importe a entrada gerada |
 | Menos tokens por chamada (opcional) | Troque `compact` por `lean`. [Como usar](GUIDE.md#modo-lean-opcional) |
-| Projeto aberto no cliente (beta.5) | `--root auto` acompanha a pasta de cada sessão, exceto a pasta pessoal e a raiz do disco |
+| Projeto aberto no cliente (0.7.0) | `--root auto` acompanha a pasta de cada sessão, exceto a pasta pessoal e a raiz do disco |
 | Projeto inteiro | `--root PASTA` libera todos os arquivos de texto da pasta, exceto segredos e pastas geradas |
 | Roblox Studio em Windows | Abra o projeto com o MCP oficial habilitado e acrescente `--studio auto` |
 | Arquivos avulsos e relatórios do Blender | `--file ui.luau --file cena.json` |
@@ -132,7 +132,7 @@ O primeiro cadastro depende de acesso local ao terminal ou suporte a MCP. O serv
 
 ## Busca literal no projeto (experimental)
 
-Com Node 24+, rode na raiz deste checkout depois de `npm ci --ignore-scripts`. Troque `node rtkx.cjs` por `rtkx` se a beta já estiver instalada.
+Com Node 24+, rode na raiz deste checkout depois de `npm ci --ignore-scripts`. Troque `node rtkx.cjs` por `rtkx` se ele já estiver instalada.
 
 ~~~sh
 node rtkx.cjs project-find . projectFind --or fitSearch --include "*.cjs" --exclude "*.test.cjs"
@@ -205,7 +205,7 @@ Para executar, prepare um plano explícito de até oito ações como `[{"server"
 |---|---|
 | O que tem nesse arquivo? | `view:"outline"` (ou `rtkx outline app.ts`) lista funções, classes e títulos com `início-fim`. A IA pede só o trecho que interessa. |
 | Por que o build falhou? | `view:"digest"` (ou `rtkx digest build.log`) agrupa as linhas repetidas e mantém todos os erros, avisos e falhas com a linha original. |
-| Quais scripts usam StartRound ou EndRound? | Na beta.3, use `project_find` com `query:["StartRound","EndRound"]` e `include:"*.luau"`. |
+| Quais scripts usam StartRound ou EndRound? | Use `project_find` com `query:["StartRound","EndRound"]` e `include:"*.luau"`. |
 | Quais arquivos existem? | `capture` sem arquivo, com `query:"*.ts"`, lista o projeto com uma linha por pasta. |
 | Quem chama `step`? | `rtkx trace example.luau step` segue as chamadas pelo nome e indica as linhas. |
 | Quais módulos esse arquivo importa? | `rtkx imports ui.luau` retorna cada chamada direta de require com o número da linha. |

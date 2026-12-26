@@ -77,12 +77,64 @@ function renderSavings(d,filter){
     add(row,'b',outcome(c)==='loss'?'over':'plus',number(c.candidateTokens))
   }
 }
+const commands={sh:['npm','rtkx'],ps:['npm.cmd','rtkx.cmd']}
+function setupInstall(){
+  const box=get('install'),copy=get('copy'),text=box.textContent
+  const choose=shell=>{
+    const [npm,rtkx]=commands[shell]
+    box.textContent=text.replace(/^npm /,npm+' ').replace(/\nrtkx /,'\n'+rtkx+' ')
+    for(const b of document.querySelectorAll('[data-shell]'))b.setAttribute('aria-pressed',String(b.dataset.shell===shell))
+  }
+  for(const b of document.querySelectorAll('[data-shell]'))b.onclick=()=>choose(b.dataset.shell)
+  if(/Windows/.test(navigator.userAgent))choose('ps')
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(box.textContent);copy.textContent='Copiado'}
+    catch{getSelection().selectAllChildren(box);copy.textContent='Selecionado'}
+    setTimeout(()=>copy.textContent='Copiar',2000)
+  }
+}
+function setupSymbols(d){
+  const pick=get('symbolCase'),box=get('symbolBars')
+  add(pick,'option','','nove definições somadas').value='total'
+  for(const [i,r] of d.rows.entries())add(pick,'option','',r.name+' em '+r.file).value=i
+  const show=()=>{
+    const r=pick.value==='total'?d.total:d.rows[pick.value],peak=Math.max(r.whole,r.grepRead,r.symbol)
+    box.replaceChildren()
+    for(const [label,n,cls] of [['Arquivo inteiro',r.whole,'raw'],['grep e o trecho exato',r.grepRead,'raw'],['RTKX, pelo nome',r.symbol,r.symbol>r.grepRead?'over':'plus']]){
+      const row=add(box,'div','bar')
+      add(row,'span','',label);add(row,'b',cls,number(n))
+      fill(add(box,'div','track'),n,peak,cls)
+    }
+  }
+  pick.onchange=show
+  show()
+}
+const momentNames={'first message':'Primeira mensagem','message after connecting':'Mensagem depois de conectar','after /compact':'Depois de resumir a conversa (/compact)',subagent:'Dentro de um subagente'}
+const schemas={no:'ferramenta escondida','after ToolSearch':'ferramenta achada pela busca',session:'ferramenta carregada'}
+function setupMoments([before,after]){
+  const body=get('moments')
+  for(const [key,label] of Object.entries(momentNames)){
+    const row=add(body,'tr')
+    add(row,'th','',label).scope='row'
+    for(const v of [before,after]){
+      const m=v.moments[key],good=m.schema==='session'&&m.rule
+      add(row,'td',good?'plus':'over',(good?'✓ ':'✕ ')+schemas[m.schema]+(m.rule?', com a regra':', sem a regra'))
+    }
+  }
+  const row=add(body,'tr')
+  add(row,'th','','Pedidos ao modelo para conectar').scope='row'
+  for(const v of [before,after])add(row,'td','',String(v.requestsToConnect))
+}
 async function load(name){
   const response=await fetch('data/'+name+'.json')
   if(!response.ok)throw Error(response.status)
   return response.json()
 }
 async function init(){
+  setupInstall()
+  const [symbols,session]=await Promise.all(['symbol','session'].map(load))
+  setupSymbols(symbols)
+  setupMoments(session)
   const [d,n,h,v,latest,adaptive]=await Promise.all(['benchmark','native','community','versions','compare06','adaptive07'].map(load))
   get('outcome').onchange=()=>renderSavings(adaptive,get('outcome').value)
   renderSavings(adaptive,'all')

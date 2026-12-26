@@ -1,6 +1,6 @@
 {
   "name": "rtkx-plus-local",
-  "version": "0.7.0-beta.12",
+  "version": "0.7.0",
   "private": true,
   "description": "RTKX Plus: local MCP that cuts AI context tokens with outlines, log digests, exact recall, Luau graphs, Godot, Roblox Studio and Blender views",
   "bin": {
@@ -91,7 +91,6 @@
     "plugins/rtkx-plus",
     ".agents/plugins/marketplace.json",
     "CHANGELOG.md",
-    "RELEASE-BETA.md",
     "BENCHMARK.md",
     "guides.json",
     "connection.md",

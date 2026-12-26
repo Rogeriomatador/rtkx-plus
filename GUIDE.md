@@ -1,4 +1,4 @@
-# RTKX Plus 0.7.0-beta.12
+# RTKX Plus 0.7.0
 
 ## Godot 4
 
@@ -151,7 +151,7 @@ Encontre um objeto no Blender, leia uma função no Studio ou consulte vários t
 Instale Node.js 24 ou superior. No Windows, se necessário use npm.cmd e rtkx.cmd.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.12/rtkx-plus-local-0.7.0-beta.12.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0/rtkx-plus-local-0.7.0.tgz
 rtkx connect
 rtkx guide "roblox ui celular"
 ~~~

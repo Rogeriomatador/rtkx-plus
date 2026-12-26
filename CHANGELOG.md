@@ -8,6 +8,7 @@
 - Script grande volta como índice, busca agrupa as linhas por script, árvore volta recuada e console longo volta resumido. O original completo segue em `recall` raw.
 - Em registros locais, sem o prefixo os scripts usaram 21% menos tokens, a busca agrupada 27%, a árvore 78% e o console 32%. Cada número vale só para aquele formato, não para a sessão inteira.
 - `capture` com um nome que não é definição mostra as linhas em que ele aparece, em vez de dar erro.
+
 ## 0.7.0-beta.12 · A sessão continua conectada
 
 O número beta.11 não foi publicado.

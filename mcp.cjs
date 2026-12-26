@@ -216,7 +216,7 @@ async function serve(args) {
     try {
       const definition=tools.find(t=>t.name===name)
       if(!definition)throw Error('Unsupported tool')
-      const a=forgiving(name,sent)
+      let a=forgiving(name,sent)
       if(name==='vault'){
         const v=require('./vault.cjs')
         if(Object.keys(a).some(k=>!['op','query','title','start','end','budgetTokens','note'].includes(k))||[a.query,a.title,a.note].filter(x=>x!==undefined).length!==1)

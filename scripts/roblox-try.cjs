@@ -12,7 +12,7 @@ function attempt(scene,solid,{mode='parts',old=false,channels=true,...o}={}){
     for(const x of L.library.items)one(x.name,x.lo.map((a,i)=>(a+x.hi[i])/2),x.lo.map((a,i)=>x.hi[i]-a));for(const [n,c] of [['o',[0,0,0]],['x',[8,0,0]],['y',[0,8,0]],['z',[0,0,8]]])one('rtkx_'+n,c,[.2,.4,.6])}
   if(mode==='mesh'){R.models(L.library,scene).forEach(add);src.push('for _, p in services.ServerStorage:GetDescendants() do if p.ClassName == "MeshPart" then p.Model = p.Name end end')}
   L.files.forEach(add);if(mode==='import')src.push('box:Destroy()');src.push('report(results)')
-  const f=path.join(os.tmpdir(),'rtkx-try-'+process.pid+'.luau');fs.writeFileSync(f,src.join('\n'));const q=spawnSync(LUAU,[f],{encoding:'utf8',maxBuffer:1e9});fs.rmSync(f,{force:true});if(q.status!==0)throw Error((q.stdout+q.stderr).slice(-1500))
+  const f=path.join(os.tmpdir(),'rtkx-try-'+process.pid+'.luau');fs.writeFileSync(f,src.join('\n'));const q=spawnSync(LUAU,[f],{encoding:'utf8',maxBuffer:1e9});fs.rmSync(f,{force:true});if(q.error)throw Error('The Luau program did not run: '+q.error.message);if(q.status!==0)throw Error((q.stdout+q.stderr).slice(-1500))
   const parts=[],mats={},forms={},say=[],by=new Map(L.library.items.map(x=>[x.name,x]))
   for(const l of q.stdout.split('\n')){
     if(!l.startsWith('PART')){if(l)say.push(l);continue}

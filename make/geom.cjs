@@ -20,7 +20,7 @@ function random(seed){ // mulberry32: the same recipe always gives the same map
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 // Collects parts inside nested frames.
 class Builder{
-  constructor(rng,mat){this.parts=[];this.rng=rng;this.mat=mat;this.f={p:[0,0,0],r:I,s:1};this.g=0;this.forms={};this.uses=[];this.use=0;this.pools=[];this.alt=0}
+  constructor(rng,mat){this.parts=[];this.rng=rng;this.mat=mat;this.f={p:[0,0,0],r:I,s:1};this.g=0;this.forms={};this.uses=[];this.use=0;this.pools=[];this.rocks=[];this.alt=0}
   frame(x,y,z,turn,fn,scale=1,tilt){
     const old=this.f,r=mul(old.r,tilt?euler(tilt[0],turn,tilt[1]):turn?ry(turn):I)
     this.f={p:add(old.p,app(old.r,[x*old.s,y*old.s,z*old.s])),r,s:old.s*scale}
@@ -28,6 +28,9 @@ class Builder{
   }
   // The land under a point of this frame, and a level place cut into it: middle, half sizes, turn, soft edge.
   height(x,z){if(!this.land)return 0;const f=this.f,q=add(f.p,app(f.r,[x*f.s,0,z*f.s]));return (this.land.at(q[0],q[2])-f.p[1])/f.s}
+  // Rocks that lie on the ground, seen from this frame.
+  rock(x,z,r){const f=this.f,q=add(f.p,app(f.r,[x*f.s,0,z*f.s]));this.rocks.push([q[0],q[2],r*f.s])}
+  stones(){const f=this.f;return this.rocks.map(([x,z,r])=>{const d=[x-f.p[0],z-f.p[2]];return {x:(f.r[0]*d[0]+f.r[6]*d[1])/f.s,z:(f.r[2]*d[0]+f.r[8]*d[1])/f.s,r:r/f.s}})}
   level([x,y,z],[w,d],turn=0,soft=7){if(!this.land)return;const f=this.f,q=add(f.p,app(f.r,[x*f.s,y*f.s,z*f.s]));this.land.level(q,[w*f.s,d*f.s],turn+Math.atan2(f.r[2],f.r[8]),soft)}
   // Water that Roblox makes as real water: its outline seen from above, the height of the surface and the depth.
   pool(o,y,depth){const f=this.f,q=add(f.p,app(f.r,[0,y*f.s,0])),R=v=>Math.round(v*100)/100;this.pools.push({k:o.k,x:R(q[0]),y:R(q[1]),z:R(q[2]),depth:R(depth*f.s),turn:Math.atan2(f.r[2],f.r[8]),...(o.r&&{r:R(o.r*f.s)}),...(o.size&&{size:o.size.map(v=>R(v*f.s))}),...(o.pts&&{pts:o.pts.map(([x,z])=>{const p=add(f.p,app(f.r,[x*f.s,0,z*f.s]));return [R(p[0]),R(p[2])]}),w:R(o.w*f.s)})})}

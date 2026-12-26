@@ -108,6 +108,15 @@ test('the script for Studio: parts, imported models that arrive turned, and mode
   const list=x=>x.scene.parts.map(p=>{const q=require('./make/geom.cjs').bounds([p]);return [...q.lo,...q.hi].map(v=>Math.round(v*20)/20).join()}).sort();assert.deepEqual(list(a),list(m));const A=box(a),B=box(parts);for(let i=0;i<3;i++)assert.ok(Math.abs(A.lo[i]-B.lo[i])<4&&Math.abs(A.hi[i]-B.hi[i])<4)
   const water=x=>Number(/TERRAIN\t\d+\t\d+\t(\d+)/.exec(x.say.join('\n'))[1]);assert.ok(water(parts)>20);assert.match(old.say.join(),/already has terrain/);assert.equal(water(old),0);assert.ok(old.scene.parts.length>parts.scene.parts.length,'the water stays as glass');assert.match(no.say.join(),/Vila/)
 })
+test('with the smooth models in the place nothing is built twice and nothing is missing',{skip:!fs.existsSync(require('./scripts/roblox-try.cjs').LUAU)},()=>{
+  const {attempt}=require('./scripts/roblox-try.cjs'),land="land({size:[90,90],mat:'ground',h:()=>0});"
+  for(const code of ["band({gem:'crystal',side:2})","gem({set:'gold'})",land+"cracks({at:[0,0],r:20})","house({chimney:1})","house({roof:'hip',style:'timber',floors:2})","tower({top:'cone'})","meteor({gems:'crystal'});lamp({at:[20,0]});fountain({at:[-30,0]})"]){
+    const s=run(code),b=run(code,{coarse:true}),smooth=attempt(s,b,{mode:'mesh'}),plain=attempt(s,b);assert.equal(smooth.scene.parts.length,smooth.L.cost.pieces,code);assert.equal(plain.scene.parts.length,plain.L.parts,code)}
+})
+test('light in the ground goes around the rocks, so no piece of it comes out loose on the other side',()=>{
+  const s=run("land({size:[120,120],h:()=>0});for(let i=0;i<9;i++)rock({at:[Math.sin(i*.7)*16,Math.cos(i*.7)*16],r:3.5});cracks({at:[0,0],r:34,w:.5,mat:'fire'})"),k=s.parts.find(p=>s.groups[p.g]==='cracks'),rocks=s.parts.filter(p=>s.groups[p.g]==='rock');assert.ok(k.v.length>600&&rocks.length>=9)
+  for(let i=0;i<k.v.length;i+=9)for(const q of rocks)assert.ok(Math.hypot(k.v[i+3]+k.p[0]-q.p[0],k.v[i+5]+k.p[2]-q.p[2])>q.s[0]*.75,'under a rock')
+})
 test('glTF: shared meshes, faces that exist, and textures that repeat without a seam',()=>{
   const s=run("tree({at:[0,0]});tree({at:[20,0]});tree({at:[40,0]});house({at:[0,20]})"),g=JSON.parse(R.gltf(s).text),data=Buffer.from(g.buffers[0].uri.split(',')[1],'base64');assert.equal(data.length,g.buffers[0].byteLength);assert.ok(g.nodes.length>g.meshes.length);assert.ok(g.images.length>=4)
   for(const m of g.meshes){const p=m.primitives[0],i=g.accessors[p.indices],v=g.accessors[p.attributes.POSITION],b=g.bufferViews[i.bufferView];let top=0;for(let k=0;k<i.count;k++)top=Math.max(top,data.readUInt32LE(b.byteOffset+k*4));assert.ok(top<v.count)}

@@ -10,7 +10,7 @@ function play(code,{scripts={}}={}){
   src.push('local Scripts = {}');for(const [n,t] of Object.entries(scripts))src.push('Scripts["'+n+'"] = function(script)\n'+clean(t)+'\nend')
   src.push(code,'for _, l in logs do real_print("LOG " .. l) end\nfor _, e in errors do real_print("ERROR " .. e) end')
   const f=path.join(os.tmpdir(),'rtkx-play-'+process.pid+'-'+Math.random().toString(36).slice(2)+'.luau');fs.writeFileSync(f,src.join('\n'));const q=spawnSync(LUAU,[f],{encoding:'utf8',maxBuffer:1e8});if(q.status===0)fs.rmSync(f,{force:true})
-  if(q.status!==0)throw Error((q.stdout+q.stderr).slice(-1800));return q.stdout.trim().split('\n')
+  if(q.error)throw Error('The Luau program did not run: '+q.error.message);if(q.status!==0)throw Error((q.stdout+q.stderr).slice(-1800));return q.stdout.trim().split('\n')
 }
 module.exports={play,names,LUAU,has:()=>fs.existsSync(LUAU)}
 if(require.main===module)console.log(play(fs.readFileSync(process.argv[2],'utf8')).join('\n'))

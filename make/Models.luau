@@ -1,7 +1,8 @@
 --!strict
 -- RTKX Plus: makes the smooth models of __TITLE__ inside Studio, with no import and no upload. Made by `rtkx make build --mesh`.
 -- They stay in ServerStorage, in "RTKX models", and the build script copies them. Needs a Studio with editable meshes.
--- After it, save the place, close it and open it again once: if the models are still there, they are kept in the file.
+-- Roblox says that this kind of model lives only while the place is open. To keep the map, import the .gltf file in the 3D
+-- Importer. This way is good to look at it now.
 local ITEMS: { { any } } = {
 	__ITEMS__
 }
@@ -69,7 +70,7 @@ for _, item in ITEMS do
 		mesh:SetFaceColors(face, { color, color, color })
 	end
 	local content = (Content :: any).fromObject(mesh)
-	-- A fixed copy of the mesh, that the place can keep. Older versions of Studio only have the editable one.
+	-- A fixed copy of the mesh, lighter than the editable one. Older versions of Studio only have the editable one.
 	pcall(function()
 		local result, fixed = assets:CreateDataModelContentAsync(content)
 		if fixed and result == (Enum :: any).CreateContentResult.Success then

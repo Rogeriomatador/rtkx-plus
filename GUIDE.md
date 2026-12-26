@@ -48,7 +48,7 @@ scatter({n:30,area:[150,110],gap:8},(x,z)=>tree({at:[x,z],h:rand(12,20)}))
 `rtkx make` lista a linguagem, e `rtkx make kit house tree` mostra as opções de cada peça. Há exemplos em `make/examples`.
 
 - **Folhas, telhas e entalhes de verdade no Roblox:** importe `NOME.models.gltf` uma vez pelo 3D Importer e rode o script de novo. Ele copia os modelos em vez de montar com peças. Sem a importação, o mapa também funciona, só com peças nativas.
-- **Sem importar nada:** `--mesh` gera scripts que criam os modelos dentro do Studio. Ainda não sabemos se esses modelos continuam no lugar salvo, então confira antes de depender deles.
+- **Sem importar nada:** `--mesh` gera scripts que criam os modelos dentro do Studio, para ver na hora. O Roblox trata esses modelos como temporários, então para guardar o mapa importe o arquivo `.gltf`.
 - **Peças que se encaixam:** um anel feito de blocos fecha sozinho, folgas pequenas somem, duas faces no mesmo plano são separadas para não piscar, e uma árvore ou banco dentro de uma casa sai para o lado. O que só a receita resolve aparece em uma linha com `!`, como `Poste: wood box is 4.1 away from the rest`. Sem problema, nenhuma linha.
 - **Estilo:** `look({style:'real'})` é o normal, com a superfície própria de cada material. `'lowpoly'` tem faces grandes, e `'blocks'` usa só peças simples do Roblox.
 - **Peso com limite:** acima de 380 mil triângulos (500 mil quando há foto, 150 mil com `--phone`), folhas e pedras ficam mais simples até caber. Nada sai do lugar. Se paredes e telhados já pesam mais que isso, o mapa passa do limite.

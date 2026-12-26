@@ -20,7 +20,7 @@ rtkx make photo IMAGE [--tall N]: an object is cut out and put on ruled paper, a
 rtkx make kit NAME...: the options of some pieces
 rtkx make draw FILE.js: a picture and what is wrong in words; with a photo, side by side [--view hero,front,side,back,left,top,low|YAW:PITCH] [--big] [--ref IMAGE|TRACE] [--phone]
 rtkx make fit FILE.js: this computer moves numbers and colors until it meets the photo [--seconds 20] [--shapes]
-rtkx make build FILE.js: Roblox script and its smooth models for the 3D Importer [--out DIR] [--at x,y,z] [--light] [--terrain] [--phone] lighter [--mesh] models with no import [--gltf] for Blender
+rtkx make build FILE.js: Roblox script and its smooth models for the 3D Importer [--out DIR] [--at x,y,z] [--light] [--terrain] [--phone] lighter [--mesh] models with no import, gone when the place closes [--gltf] for Blender
 rtkx make studio FILE.js: the same, sent to the open Studio, only when the person asked
 rtkx make live [FILE.js]: a page on this computer that shows it being built, at no token cost
 ${language(true)}

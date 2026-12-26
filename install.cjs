@@ -201,6 +201,22 @@ function refreshSkills({home=os.homedir()}={}){
   return done
 }
 // rtkx hook [on|off]: without a word, only tells the state.
+// An older version is about to take this place. It would leave alone, and even break on, what only this version knows: the
+// reminder after a compaction, the Studio names of the hook and the second skill. Called before, it gives the work for after.
+function stepBack({home=os.homedir()}={}){
+  const make=skillText('rtkx-make')
+  return ()=>{for(const c of Object.values(clients(home))){
+    try{
+      const text=c.hooks&&fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):''
+      if(text.includes('"'+MARK+'"')){
+        const own=JSON.parse(text.replace(/^\uFEFF/,'')).hooks.PostToolUse?.flatMap(g=>g.hooks??[]).find(ours),data=JSON.parse(setHook(text,null))
+        if(own)data.hooks={...data.hooks,PostToolUse:[...data.hooks?.PostToolUse??[],{matcher:'Read|Bash|PowerShell',hooks:[{...own,timeout:5}]}]}
+        save(c.hooks,JSON.stringify(data,null,2)+'\n',home)
+      }
+    }catch{}
+    if(c.skills)try{const dir=path.join(c.skills,'rtkx-make'),f=path.join(dir,'SKILL.md');if(fs.readFileSync(f,'utf8')===make){fs.rmSync(f);if(!fs.readdirSync(dir).length)fs.rmdirSync(dir)}}catch{}
+  }}
+}
 function hookCommand([word,...rest],{home=os.homedir(),log=console.log}={}){
   if(rest.length||![undefined,'on','off'].includes(word))throw Error('rtkx hook [on|off]')
   const c=clients(home).claude,text=fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):''
@@ -231,4 +247,4 @@ async function command(argv,remove=false){
     if(r.flags.includes('auto')&&r.flags[r.flags.indexOf('--root')+1]==='auto')console.log('Ele poderá ler os arquivos de texto do projeto aberto em cada sessão. Para limitar: rtkx install --root PASTA')
   }finally{await client.close()}
 }
-module.exports={install,command,hookCommand,refreshSkills,clients,setJson,setToml,setHook,stableNode}
+module.exports={install,command,hookCommand,refreshSkills,clients,setJson,setToml,setHook,stableNode,stepBack}

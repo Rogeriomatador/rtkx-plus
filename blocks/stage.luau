@@ -560,6 +560,8 @@ Inst.__index = function(o, k)
 		return d.name
 	elseif k == "ClassName" then
 		return d.class
+	elseif d.service and type(d.own[k]) == "function" then
+		return d.own[k]
 	elseif methods[k] then
 		return methods[k]
 	end

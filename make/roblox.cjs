@@ -44,7 +44,7 @@ function encode(parts,mats){
     const o=i*SIZE;let {k,size,r}=p;if(k==='cyl'&&!p.ray){size=[size[1],size[0],size[2]];r=mul(r,TURN)}
     const even=k==='ball'&&Math.max(...size)-Math.min(...size)<.004,kind=p.ray?5:k==='box'?0:k==='cyl'?1:k==='ball'?(even?2:4):3,L=Math.max(...size)>130,u=L?.04:.002,q=quaternion(r)
     if(L)big++
-    b[o]=kind|(p.soft?8:0)|(L?16:0)|(p.light?32:0)|(p.alt?64:0)|(p.pool?128:0);b[o+1]=mats.indexOf(p.m);b.writeInt8(Math.max(-90,Math.min(90,Math.round((p.tone??0)*170))),o+2);b[o+3]=Math.round((p.a??0)*100);b.writeUInt16LE(p.g,o+4)
+    b[o]=kind|(p.soft?8:0)|(L?16:0)|(p.light?32:0)|(p.alt?64:0)|(p.pool?128:0);b[o+1]=mats.indexOf(p.m);b.writeInt8(Math.max(-90,Math.min(90,Math.round((p.tone??0)*170))),o+2);b[o+3]=Math.round((p.a??0)*100)|(p.only?128:0);b.writeUInt16LE(p.g,o+4)
     size.forEach((x,j)=>b.writeUInt16LE(Math.max(25,Math.min(L?51200:65535,Math.round(Math.max(.05,x)/u))),o+6+j*2));p.p.forEach((x,j)=>b.writeInt32LE(Math.round(x*1000),o+12+j*4));for(let j=0;j<3;j++)b.writeInt16LE(Math.round(q[j]*32767),o+24+j*2)
     if(p.light){b[o+30]=Math.min(60,p.light[0]);b[o+31]=Math.min(255,Math.round((p.light[1]??1)*20))}
   })
@@ -201,11 +201,15 @@ end
 const COPY=40
 // solid is the same recipe run with plain parts only. Without it every free shape is cut into wedges here.
 function luau(scene,{version='0',origin=[0,0,0],withLight=false,withTerrain=false,solid=scene}={}){
-  const B=bury(native(solid),solid.mats),parts=B.parts,L=library(scene),mats=[...new Set([...parts.map(p=>p.m),...L.places.map(p=>p.m)])];if(mats.length>255)throw Error('Roblox: over 255 materials')
+  const B=bury(native(solid),solid.mats),L=library(scene),plain=B.parts,extra=[]
+  // Two builds in one script. With the smooth models in the place it shows what the scene has beside them (rest), and
+  // without them the plain version. A part of both is written once; the others say to which one they belong.
+  const id=(p,S)=>[p.k,p.m,S.groups[p.g],p.a??0,p.soft?1:0,p.light?p.light.join():'',p.ray?1:0,...p.size.map(x=>Math.round(x*50)),...p.p.map(x=>Math.round(x*50)),...p.r.map(x=>Math.round(x*50))].join(),have=new Map(),both=new Set()
+  if(L.items.length){plain.forEach((p,i)=>{const k=id(p,solid);(have.get(k)??have.set(k,[]).get(k)).push(i)});for(const p of bury(native({parts:L.rest}),scene.mats).parts){const i=have.get(id(p,scene))?.shift();if(i===undefined)extra.push(p);else both.add(i)}}
+  const parts=[...plain,...extra],mats=[...new Set([...parts.map(p=>p.m),...L.places.map(p=>p.m)])];if(mats.length>255)throw Error('Roblox: over 255 materials')
   const names=new Map(),group=(s,g)=>{const n=s.groups[g]??'';if(!names.has(n))names.set(n,names.size);return names.get(n)}
   const text=fs.readFileSync(path.join(__dirname,'Build.luau'),'utf8').replace(/\r/g,''),max=Math.floor(LIMIT*3/4/SIZE/3)*3,out=[]
-  // A leaf crown or a carved roof is left out of the parts when its model is in the place.
-  const mark=parts.map(p=>({...p,g:group(solid,p.g),alt:(p.alt||p.u)&&!p.light&&solid.mats[p.m].mat!=='Water'}))
+  const mark=parts.map((p,i)=>({...p,g:group(i<plain.length?solid:scene,p.g),alt:L.items.length>0&&i<plain.length&&!both.has(i),only:i>=plain.length}))
   const copies=Buffer.alloc(L.places.length*COPY),index=new Map(L.items.map((x,i)=>[x.name,i]))
   L.places.forEach((p,i)=>{const o=i*COPY,q=quaternion(p.r);copies[o]=(p.soft?8:0)|(p.solid?16:0);copies[o+1]=mats.indexOf(p.m);copies.writeInt8(Math.max(-90,Math.min(90,Math.round((p.tone??0)*170))),o+2);copies[o+3]=Math.round((p.a??0)*100);copies.writeUInt16LE(group(scene,p.g),o+4);copies.writeUInt16LE(index.get(p.item),o+6);p.s.forEach((x,j)=>copies.writeFloatLE(x,o+8+j*4));p.p.forEach((x,j)=>copies.writeFloatLE(x,o+20+j*4));for(let j=0;j<3;j++)copies.writeInt16LE(Math.round(q[j]*32767),o+32+j*2)})
   const base=b=>Buffer.concat([b,Buffer.alloc((3-b.length%3)%3)]).toString('base64'),n=x=>Math.round(x*1e3)/1e3
@@ -216,7 +220,7 @@ function luau(scene,{version='0',origin=[0,0,0],withLight=false,withTerrain=fals
     const fill={TITLE:scene.name,NAME:scene.name,VERSION:version,ORIGIN:origin.join(', '),GROUPS:[...names.keys()].map(quote).join(', '),MATERIALS:mats.map(m=>{const x=(solid.mats[m]??scene.mats[m]);return '{ '+color(x.hex)+', Enum.Material.'+shown(x.mat)+', '+(REFLECT[x.mat]??0)+', '+(x.mat==='Water'?.35:0)+' }'}).join(', '),DATA:base(encode(list,mats)),PART:k+1,OF:of,SIZE,COPY,COPIES:base(c),MODELS:L.items.map(x=>'{ "'+x.name+'", '+[...x.lo.map((a,i)=>n((a+x.hi[i])/2)),...x.lo.map((a,i)=>n(x.hi[i]-a))].join(', ')+' }').join(', '),FORCE:withTerrain?'true':'false',LAND:scene.land||scene.pools?.length?'true':'false',EXTRA:k===of-1?(terrain(scene,withTerrain)+(withLight?light(scene):'')).trim():''}
     out.push(text.replace(/"__NAME__"/,()=>quote(fill.NAME)).replace(/__(TITLE|VERSION|ORIGIN|GROUPS|MATERIALS|DATA|PART|OF|SIZE|COPY|COPIES|MODELS|FORCE|LAND|EXTRA)__/g,(_,n)=>String(fill[n])))
   })
-  return {files:out,parts:parts.length,hidden:B.hidden,meshes:scene.parts.filter(p=>p.k==='mesh').length,library:L,cost:cost(scene,L),solid:cost({...solid,parts:solid.parts})}
+  return {files:out,parts:plain.length,hidden:B.hidden,meshes:scene.parts.filter(p=>p.k==='mesh').length,library:L,cost:cost(scene,L),solid:cost({...solid,parts:solid.parts})}
 }
 // Scripts that make the models inside Studio, with no import: each mesh goes to ServerStorage, and the build copies it.
 function models(L,scene,{version='0'}={}){

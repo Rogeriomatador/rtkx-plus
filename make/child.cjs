@@ -48,7 +48,7 @@ function job(j){
     say.splice(1,0,'With parts only: '+L.parts+' Roblox parts in '+L.files.length+' script'+(L.files.length>1?'s':'')+(L.hidden?' ('+L.hidden+' hidden ones left out)':''))
     if(L.library.items.length){
       const g=R.gltf(scene,{only:'models'});out.push({name:stem+'.models.gltf',data:Buffer.from(g.text).toString('base64')})
-      say.splice(2,0,'With its '+c.models+' smooth models: '+c.pieces+' pieces, '+k(c.triangles)+' triangles, about '+c.draws+' draws for the graphics card. Import '+stem+'.models.gltf once in Studio (3D Importer), then run the script: it copies them'+(j.mesh?'':'. Without the import: build --mesh'))
+      say.splice(2,0,'With its '+c.models+' smooth models: '+c.pieces+' pieces, '+k(c.triangles)+' triangles, about '+c.draws+' draws for the graphics card. Import '+stem+'.models.gltf once in Studio (3D Importer), then run the script: it copies them'+(j.mesh?'':'. Only to look at it now, with no import: build --mesh'))
       if(j.mesh)out.push(...many(R.models(L.library,scene,{version:j.version}),'.models'))
     }
     if(j.gltf){const g=R.gltf(scene);out.push({name:stem+'.gltf',data:Buffer.from(g.text).toString('base64')});say.push(stem+'.gltf: the whole thing with its textures, for Blender and other programs')}

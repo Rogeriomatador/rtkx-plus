@@ -1,7 +1,15 @@
 name: Testes
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+# A new push to the same pull request takes the place of the run before it.
+concurrency:
+  group: testes-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   verify:
     strategy:
@@ -24,10 +32,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          case "$RUNNER_OS" in Linux) name=ubuntu;; macOS) name=macos;; *) name=windows;; esac
+          case "$RUNNER_OS" in
+            Linux) name=ubuntu; sum=186e5ddaa2b048ebc7390c11ed1b00c04e7d3beaffed429250329e3575d2ece2;;
+            # The ready program for Mac runs only on Apple chips, so Homebrew brings the one for this computer.
+            macOS) brew install luau; echo "LUAU=$(brew --prefix)/bin/luau" >> "$GITHUB_ENV"; "$(brew --prefix)/bin/luau" --help | head -3; exit 0;;
+            *) name=windows; sum=5afe2fd5db34a045a2e4261ec0ea3144da6346ff38808726d5ac6e06115081c6;;
+          esac
           mkdir -p "$RUNNER_TEMP/luau"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/luau/luau.zip" "https://github.com/luau-lang/luau/releases/download/0.745/luau-$name.zip"
-          cd "$RUNNER_TEMP/luau" && (sha256sum luau.zip || shasum -a 256 luau.zip)
+          cd "$RUNNER_TEMP/luau" && echo "$sum *luau.zip" | sha256sum -c -
           if [ "$RUNNER_OS" = Windows ]; then "$SYSTEMROOT/System32/tar.exe" -xf luau.zip; else unzip -o -q luau.zip; fi
           ls
           node -e "const p=require('path').join(process.env.RUNNER_TEMP,'luau',process.platform==='win32'?'luau.exe':'luau');if(!require('fs').existsSync(p))throw Error('no '+p);require('fs').appendFileSync(process.env.GITHUB_ENV,'LUAU='+p+'\n')"
@@ -94,6 +107,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node --test vault.test.cjs install.test.cjs dashboard.test.cjs symbol.test.cjs update.test.cjs session.test.cjs
       - run: npm pack --ignore-scripts
+      - name: Update from older versions, go back and uninstall
+        run: |
+          git fetch --depth 1 origin tag v0.6.0 tag v0.7.0
+          node scripts/upgrade-try.cjs
       - name: Install the package and register it
         shell: bash
         run: |

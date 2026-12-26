@@ -123,13 +123,14 @@ local shapes = { [1] = Enum.PartType.Cylinder, [2] = Enum.PartType.Ball }
 for i = 0, count - 1 do
 	local at = i * __SIZE__
 	local head = buffer.readu8(bytes, at)
-	if (ready and head // 64 % 2 == 1) or (POOLS and head // 128 % 2 == 1) then
+	-- Some parts belong only to the build without smooth models, others only to the one with them.
+	if (if ready then head // 64 % 2 == 1 else buffer.readu8(bytes, at + 3) // 128 == 1) or (POOLS and head // 128 % 2 == 1) then
 		continue
 	end
 	local kind, soft, big, light = head % 8, head // 8 % 2 == 1, head // 16 % 2 == 1, head // 32 % 2 == 1
 	local material = MATERIALS[buffer.readu8(bytes, at + 1) + 1]
 	local tone = buffer.readi8(bytes, at + 2) / 100
-	local clear = buffer.readu8(bytes, at + 3) / 100
+	local clear = buffer.readu8(bytes, at + 3) % 128 / 100
 	local group = GROUPS[buffer.readu16(bytes, at + 4) + 1]
 	local unit = if big then 0.04 else 0.002
 	local size = Vector3.new(

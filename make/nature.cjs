@@ -33,7 +33,7 @@ function puffs(kind,rng){
   return [[0,.5,0,.46,.32],...ring(6,.24,.56,.31,.17,0),...ring(7,.46,.64,.3,.17,.5),...ring(6,.67,.46,.3,.17,.2),...ring(3,.84,.22,.25,.13,.6),[j(.1),.92,j(.1),.18,.08]]
 }
 function crown(rng,{kind='round',leaves=900,size,droop=.25,hull=9}={}){
-  const s=new Soup(),P=puffs(kind,rng),deep=(p,skip,k)=>P.some((q,i)=>i!==skip&&((p[0]-q[0])/q[3]/k)**2+((p[1]-q[1])/q[4]/k)**2+((p[2]-q[2])/q[3]/k)**2<1)
+  const s=new Soup(),few=leaves<400,P=few?puffs(kind,rng).filter((_,i)=>i%2===0||i<1).map(q=>[q[0],q[1],q[2],q[3]*1.3,q[4]*1.3]):puffs(kind,rng);if(few)hull=leaves<200?5:6;else if(leaves<1000)hull=Math.min(hull,7);const deep=(p,skip,k)=>P.some((q,i)=>i!==skip&&((p[0]-q[0])/q[3]/k)**2+((p[1]-q[1])/q[4]/k)**2+((p[2]-q[2])/q[3]/k)**2<1)
   // The dark inside, uneven, so that light seems to go through the leaves in front of it.
   P.forEach((q,i)=>s.mass([q[0],q[1],q[2]],[q[3]*.68,q[4]*.68,q[3]*.68],hull,Math.max(4,hull*.6|0),-.22,{skip:p=>deep(p,i,.7),bump:n=>.8+.24*Math.abs(Math.sin(n[0]*5+i)*Math.cos(n[2]*6+n[1]*4+i*2))}))
   // Leaves come in small groups that leave one twig, not one by one: the edge of the crown is loose and light passes.
@@ -82,10 +82,11 @@ const MAKE={
   petals:(g)=>{const s=new Soup();for(let i=0;i<6;i++){const a=i/6*TAU;s.leaf([Math.sin(a)*.1,0,Math.cos(a)*.1],[Math.sin(a),.28,Math.cos(a)],.95,[0,1,0],unit([Math.sin(a)*.3,1,Math.cos(a)*.3]),g.range(-.05,.05)+i%2*.05,.12)}return s.done()},
   stem:()=>{const s=new Soup();for(const [x,z] of [[.05,0],[0,.05]]){const N=[0,1,0],A=s.dot([-x,0,-z],N),B=s.dot([x,0,z],N),C=s.dot([x*.6,1,z*.6],N),D=s.dot([-x*.6,1,-z*.6],N);s.f.push(A,B,C,A,C,D);s.c.push(-.05,.05)}s.leaf([0,.25,0],[.3,.5,.06],.16,[0,1,0],[0,1,0],.05);s.leaf([0,.4,0],[-.24,.66,-.1],.14,[0,1,0],[0,1,0],.02);return s.done()},
   // A boulder: broken by planes, then worn: soft edges, small hollows and cracks. Radius 1.
-  rock:(g,q)=>{const s=new Soup(),planes=Array.from({length:13},(_,i)=>{const y=1-2*(i+.5)/13,w=Math.sqrt(1-y*y),a=i*2.39996+g.range(-.5,.5);return [unit([Math.cos(a)*w+g.range(-.35,.35),y+g.range(-.3,.3),Math.sin(a)*w+g.range(-.35,.35)]),g.range(.6,.96)]}),m=ball(q>500?4:q>200?3:2),off=g.range(0,40),dark=[]
+  rock:(g,q)=>{const s=new Soup(),planes=Array.from({length:13},(_,i)=>{const y=1-2*(i+.5)/13,w=Math.sqrt(1-y*y),a=i*2.39996+g.range(-.5,.5);return [unit([Math.cos(a)*w+g.range(-.35,.35),y+g.range(-.3,.3),Math.sin(a)*w+g.range(-.35,.35)]),g.range(.6,.96)]}),m=ball(q>500?4:q>300?3:2),off=g.range(0,40),dark=[]
     for(let i=0;i<m.v.length;i+=3){const d=unit([m.v[i],m.v[i+1],m.v[i+2]]);let r=1.08,near=9;for(const [n,k] of planes){const c=dot(n,d);if(c>.05){const e=k/c;near=Math.min(near,Math.abs(e-r));const h=Math.max(0,.1-Math.abs(e-r))/.1;r=Math.min(r,e)-h*h*.1*.25}}
       const a=ripple([d[0]+off,d[1],d[2]],3.1),b=ripple([d[0],d[1]+off,d[2]],8.3),c=1-Math.abs(ripple([d[2]+off,d[0],d[1]],2.2)*2-1),crack=Math.max(0,c-.93)/.07;r*=1+(a-.5)*.11+(b-.5)*.045-crack*.05;dark.push(-crack*.16+(b-.5)*.1);m.v[i]=d[0]*r;m.v[i+1]=d[1]*r;m.v[i+2]=d[2]*r}
     s.add(m,i=>{const y=(m.v[m.f[i*3]*3+1]+m.v[m.f[i*3+1]*3+1]+m.v[m.f[i*3+2]*3+1])/3;return y*.1+(dark[m.f[i*3]]+dark[m.f[i*3+1]]+dark[m.f[i*3+2]])/3});return s.done()},
+  bead:(g)=>{const s=new Soup(),m=ball(1);s.add(m,0);return s.done()},
   cloud:(g)=>{const s=new Soup(),P=[[0,.1,0,.52,.62],[-.42,-.06,.06,.38,.44],[.42,-.04,-.06,.42,.48],[-.75,-.18,-.04,.24,.28],[.78,-.18,.05,.24,.28],[.12,-.05,.3,.36,.4],[-.14,-.06,-.28,.34,.4]];P.forEach((q,i)=>s.mass([q[0],q[1]*.6,q[2]],[q[3],q[4],q[3]],12,8,.02,{skip:p=>P.some((o,j)=>j!==i&&((p[0]-o[0])/o[3])**2+((p[1]-o[1]*.6)/o[4])**2+((p[2]-o[2])/o[3])**2<.92),bump:n=>n[1]<-.2?1+(n[1]+.2)*.55:1+g.next()*.03}));return s.done()}
 }
 const ripple=(d,f)=>{let a=0,w=.5;for(let i=0;i<3;i++){a+=(Math.sin(d[0]*f*1.7+d[1]*f*2.3+i*4)*Math.sin(d[1]*f*1.9-d[2]*f*2.1+i*2)*.5+.5)*w;w*=.5;f*=2.1}return a/.875}

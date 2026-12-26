@@ -138,5 +138,12 @@ function taken(parts,clear){
     const dx=x-p.p[0],dz=z-p.p[2];return Math.abs(p.r[0]*dx+p.r[6]*dz)<p.size[0]/2+clear&&Math.abs(p.r[2]*dx+p.r[8]*dz)<p.size[2]/2+clear
   })
 }
-module.exports={over,taken,Builder,random,hash,mul,app,add,euler,ry,rx,rz,I,corners,bounds,rad}
+// Height of the ground between its points, on a soft curve through them. The drawing has a point between every two; so does this.
+const mid=(a,b,c,d)=>{const m=(b+c)*.5625-(a+d)*.0625,lo=Math.min(b,c),hi=Math.max(b,c),k=(hi-lo)*.3;return Math.max(lo-k,Math.min(hi+k,m))}
+function soil(l,x,z){
+  const {nx,nz,H}=l,W=nx+1,q=(i,j)=>H[Math.max(0,Math.min(nz,j))*W+Math.max(0,Math.min(nx,i))],row=(I,j)=>I%2?mid(q((I>>1)-1,j),q(I>>1,j),q((I>>1)+1,j),q((I>>1)+2,j)):q(I>>1,j),h=(I,J)=>J%2?mid(row(I,(J>>1)-1),row(I,J>>1),row(I,(J>>1)+1),row(I,(J>>1)+2)):row(I,J>>1)
+  const u=Math.max(0,Math.min(nx*2-1e-6,(x-l.x0)/l.sx*2)),w=Math.max(0,Math.min(nz*2-1e-6,(z-l.z0)/l.sz*2)),i=Math.floor(u),j=Math.floor(w),a=u-i,c=w-j
+  return (h(i,j)*(1-a)+h(i+1,j)*a)*(1-c)+(h(i,j+1)*(1-a)+h(i+1,j+1)*a)*c
+}
+module.exports={mid,soil,over,taken,Builder,random,hash,mul,app,add,euler,ry,rx,rz,I,corners,bounds,rad}
 

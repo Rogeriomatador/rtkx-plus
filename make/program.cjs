@@ -2,7 +2,7 @@
 // Runs a recipe: a short JavaScript program that says what to build. It gives a scene: plain numbers that the
 // drawing, the live view, the comparison and Roblox all read. The recipe has no files, network or processes.
 const vm=require('node:vm')
-const {Builder,random,bounds,rad,app,add,over,taken}=require('./geom.cjs'),shapes=require('./shapes.cjs'),{kit}=require('./pieces.cjs'),{form}=require('./nature.cjs'),joints=require('./joints.cjs')
+const {Builder,random,bounds,rad,app,add,over,taken,soil}=require('./geom.cjs'),shapes=require('./shapes.cjs'),{kit}=require('./pieces.cjs'),{form}=require('./nature.cjs'),joints=require('./joints.cjs')
 const HEX=/^#[0-9a-f]{6}$/i
 const ROBLOX=['Plastic','SmoothPlastic','Neon','Wood','WoodPlanks','Marble','Slate','Concrete','Granite','Brick','Pebble','Cobblestone','CorrodedMetal','DiamondPlate','Foil','Metal','Grass','Sand','Fabric','Ice','Glass','ForceField','Asphalt','LeafyGrass','Limestone','Rock','Sandstone','Snow','Mud','Basalt','Ground','CrackedLava','Glacier','Pavement','Salt','Cardboard','Carpet','CeramicTiles','ClayRoofTiles','RoofShingles','Leather','Plaster','Rubber','Water']
 // Colors that go well together, by role. A recipe changes only what it needs.
@@ -57,7 +57,7 @@ function small(b,land,mats,rng,share){
   b.rng.next=keep;b.g=old
 }
 // coarse: fewer faces in the free shapes, for parts instead of meshes.
-function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,phone,spots}={}){
+function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,phone,spots,fine}={}){
   const lines=[],scene={name:file.replace(/^.*[\\/]/,'').replace(/\.\w+$/,''),groups:['']},mats={},seen={},floors=[]
   const color=(name,text,o={})=>{
     const m=/^(#[0-9a-f]{6})(?:\s+(\w+))?$/i.exec(String(text).trim())
@@ -77,7 +77,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
     seen[name]=1
     return name
   })
-  b.vary=m=>mats[m]?.vary??0;b.look=m=>{const n=b.mat(m);return mats[n]};b.spots=[];b.solid=!!coarse;b.phone=!!phone
+  b.vary=m=>mats[m]?.vary??0;b.look=m=>{const n=b.mat(m);return mats[n]};b.spots=[];b.solid=!!coarse;b.phone=!!phone;b.fine=fine??1
   const units=[];let inside=0,spot=0
   let photo=null,look={...TIME.day},land=null,named=''
   const check=()=>{if(b.parts.length>MAX)throw Error('more than '+MAX+' parts. Use fewer copies or larger pieces')}
@@ -103,7 +103,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
       look={...look,...(base.time&&TIME[base.time]),...base};for(const c of [...look.sky,look.light,look.shade,look.fog[1]])if(!HEX.test(c))throw Error('look: expected colors "#rrggbb", got '+c)
     },
     mat:(name,text,o)=>{mats[name]=color(name,text,o);return name},
-    photo:(name,o={})=>{if(plain(name)){o=name;name=undefined}photo=lens({aspect:aspect??16/9,...o,...camera});if(name)scene.ref=name;return photo},
+    photo:(name,o={})=>{if(plain(name)){o=name;name=undefined}photo=lens({aspect:aspect??16/9,...o,...camera});if(name)scene.ref=name;b.lens=1;return photo},
     knob:(name,value,lo,hi)=>{if(![value,lo,hi].every(num)||lo>=hi)throw Error('knob("name", value, lowest, highest)');scene.knobs??={};const x=knobs[name]??value;scene.knobs[name]={value:x,lo,hi};return x},
     group,ground,
     mirror:(axis,fn)=>{ // the pieces again on the other side. Pieces are not flipped, only their place: turn and tilt follow
@@ -145,7 +145,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
       const level=([cx,cy,cz],[hw,hd],turn,soft)=>{const c=Math.cos(turn),s=Math.sin(turn),far=Math.hypot(hw,hd)+soft;for(let j=Math.max(0,Math.ceil((cz-far-z0)/sz));j<=Math.min(nz,(cz+far-z0)/sz);j++)for(let i=Math.max(0,Math.ceil((cx-far-x0)/sx));i<=Math.min(nx,(cx+far-x0)/sx);i++){const dx=x0+i*sx-cx,dz=z0+j*sz-cz,d=Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-hw-Math.max(sx,sz)*.75),Math.max(0,Math.abs(dx*s+dz*c)-hd-Math.max(sx,sz)*.75));if(d>=soft)continue;const t=1-d/soft,k=j*(nx+1)+i,w=t*t*(3-2*t)*(1-held[k]);land.H[k]+=(cy-.06-land.H[k])*w;held[k]=Math.max(held[k],t*t*(3-2*t))}}
       // The whole ground near a frame, point by point: fn(distance, angle, height, x, z) gives the new height and material, or nothing.
       const shape=(f,far,fn)=>{const X=f.p[0],Z=f.p[2],R=far*f.s,c=f.r[0]/Math.hypot(f.r[0],f.r[6]),s=-f.r[6]/Math.hypot(f.r[0],f.r[6]);for(let j=Math.max(0,Math.ceil((Z-R-z0)/sz));j<=Math.min(nz,(Z+R-z0)/sz);j++)for(let i=Math.max(0,Math.ceil((X-R-x0)/sx));i<=Math.min(nx,(X+R-x0)/sx);i++){const dx=x0+i*sx-X,dz=z0+j*sz-Z,d=Math.hypot(dx,dz);if(d>R)continue;const u=(dx*c-dz*s)/f.s,w=(dx*s+dz*c)/f.s,k=j*(nx+1)+i,r=fn(d/f.s,Math.atan2(u,w),land.H[k],u,w);if(!r)continue;if(!num(r[0]))throw Error('the ground needs a number');land.H[k]=r[0];if(r[1]){b.mat(r[1]);let q=kinds.indexOf(r[1]);if(q<0)q=kinds.push(r[1])-1;K[k]=q}}}
-      land=b.land={nx,nz,sx,sz,x0,z0,H:[...H],kinds,K,level,shape,bare:!paint,at:(x,z)=>{if(x<x0-12||z<z0-12||x>x0+nx*sx+12||z>z0+nz*sz+12)return 0;const u=Math.max(0,Math.min(nx-1e-6,(x-x0)/sx)),w=Math.max(0,Math.min(nz-1e-6,(z-z0)/sz)),i=Math.floor(u),j=Math.floor(w),a=u-i,c=w-j,q=(i,j)=>land.H[j*(nx+1)+i];return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-c)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*c}}
+      land=b.land={nx,nz,sx,sz,x0,z0,H:[...H],kinds,K,level,shape,bare:!paint,at:(x,z)=>{if(x<x0-12||z<z0-12||x>x0+nx*sx+12||z>z0+nz*sz+12)return 0;return soil(land,x,z)}}
     },
     trace:(name,tall=1)=>{if(!trace)throw Error('trace reads the file that `rtkx make photo` wrote');scene.ref=name;scene.tall=tall;return trace(name,tall)},
     print:(...a)=>{if(lines.length<40)lines.push(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(0,300))},
@@ -186,7 +186,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
     const own=new Map();for(const p of b.parts){const k=land?top(p.g):'';(own.get(k)??own.set(k,[]).get(k)).push(p)}
     let closed=rims?1:0;for(const [k,l] of own){const hand=l.filter(p=>!p.kit);if(!hand.length||land&&!k||hand.every(p=>p.soft)||l.length>2500)continue
       const r=joints.join(S,l,{others:land?b.parts:null});closed+=r.closed.length;for(const t of r.loose.slice(0,3))lines.push((k?k+': ':'')+t)}
-    joints.flicker(b.parts.filter(p=>!p.kit),mats)
+    joints.flicker(b.parts,mats,b.uses)
     const gone=joints.hidden(S,b.parts,clear);if(gone.size)b.parts=b.parts.filter(p=>!gone.has(p))
     if(lines.length)scene.check=lines.slice(0,6);if(closed||gone.size)scene.fixed={closed,hidden:gone.size}
   }
@@ -216,5 +216,14 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
   for(const p of scene.parts){const bad=(p.size??p.s??p.v).concat(p.p,p.r).some(x=>!Number.isFinite(x));if(bad)throw Error('Recipe: a piece in "'+(scene.groups[p.g]||'no group')+'" has a size or place that is not a number')}
   return scene
 }
+// Triangles of a scene, and those of leaves and stones, that can be drawn with more or fewer.
+const TRIS={box:12,wedge:8,cyl:96,ball:220}
+function weight(scene){let all=0,soft=0;for(const p of scene.parts){const n=p.form?scene.forms[p.form].f.length/3:p.f?p.f.length/3:TRIS[p.k]??12;all+=n;if(/\.\d+$/.test(p.form??'')&&!/\.(220|260)$/.test(p.form))soft+=n}return {all,soft}}
+// The recipe, within what the graphics card can take: when it is too heavy, leaves and stones get fewer triangles. Nothing moves.
+function build(code,o={}){
+  let s=run(code,o);if(o.coarse||o.fine)return s;const limit=o.limit??(o.phone?15e4:5e5);let fine=1
+  for(let k=0;k<3;k++){const w=weight(s);if(w.all<=limit||w.soft<w.all*.12||fine<=.08)break;fine=Math.max(.06,fine*Math.min(.8,Math.max(.15,(limit-(w.all-w.soft))/w.soft)));s=run(code,{...o,fine,spots:s.spots})}
+  return s
+}
 function distance(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
-module.exports={run,lens,BASE,TIME,ROBLOX,bounds}
+module.exports={run,build,weight,lens,BASE,TIME,ROBLOX,bounds}

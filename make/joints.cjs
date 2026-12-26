@@ -1,7 +1,7 @@
 'use strict'
 // Are the pieces really joined? Looks at the finished shapes: what does not touch anything, what floats, what stands inside
 // another thing. Small faults are closed here, at no cost for the model. Only what needs a decision becomes a line of text.
-const {bounds,app,add}=require('./geom.cjs')
+const {bounds,app,add,soil}=require('./geom.cjs')
 const back=(r,[x,y,z])=>[r[0]*x+r[3]*y+r[6]*z,r[1]*x+r[4]*y+r[7]*z,r[2]*x+r[5]*y+r[8]*z],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(a[0],a[1],a[2])
 // Closest point of a triangle.
 function onTri(p,a,b,c){
@@ -67,14 +67,14 @@ function families(bodies,tol,pre){
 const mass=l=>{const b=bounds(l.map(x=>x.p));return len(sub(b.hi,b.lo))+l.length*1e-6}
 function shift(scene,parts,d){const uses=new Set();for(const p of parts){p.p=p.p.map((x,i)=>x+d[i]);if(p.u&&!uses.has(p.u)){uses.add(p.u);const u=scene.uses[p.u-1];u.p=u.p.map((x,i)=>x+d[i])}}}
 // The height of the finished ground.
-function soil(scene){const l=scene.land;if(!l)return null;const q=(i,j)=>l.H[j*(l.nx+1)+i];return (x,z)=>{const u=Math.max(0,Math.min(l.nx-1e-6,(x-l.x0)/l.sx)),w=Math.max(0,Math.min(l.nz-1e-6,(z-l.z0)/l.sz)),i=Math.floor(u),j=Math.floor(w),a=u-i,c=w-j;return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-c)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*c}}
+const ground=scene=>scene.land&&((x,z)=>soil(scene.land,x,z))
 // Loose pieces of things that the recipe builds by hand. Gives what it closed and what it could not.
 function join(scene,parts,{fix=true,others,label=p=>p.kit&&scene.groups[p.g]?scene.groups[p.g].split('/').at(-1):(p.m[0]==='#'?'':p.m+' ')+({cyl:'cylinder',mesh:'shape'}[p.k]??p.k)}={}){
   const list=parts.filter(p=>!p.ray);if(list.length<2||list.length>4000)return {closed:[],loose:[]}
   const all=bounds(list),size=len(sub(all.hi,all.lo)),tol=Math.max(.004,size*.0012),bodies=list.map(p=>new Body(p,scene)),closed=[],loose=[];let F=families(bodies,tol,p=>p.kit)
   if(F.length<2)return {closed,loose}
   // What stands on the same floor is held by the floor.
-  const low=Math.max(tol,Math.min(.12,(all.hi[1]-all.lo[1])*.02)),land=soil(scene),stands=l=>l.some(b=>b.b.lo[1]<=(land?Math.max(all.lo[1],land((b.b.lo[0]+b.b.hi[0])/2,(b.b.lo[2]+b.b.hi[2])/2)):0)+low),grounded=F=>{const a=F.filter(stands);return a.length>1?[a.flat(),...F.filter(l=>!stands(l))]:F}
+  const low=Math.max(tol,Math.min(.12,(all.hi[1]-all.lo[1])*.02)),land=ground(scene),stands=l=>l.some(b=>b.b.lo[1]<=(land?Math.max(all.lo[1],land((b.b.lo[0]+b.b.hi[0])/2,(b.b.lo[2]+b.b.hi[2])/2)):0)+low),grounded=F=>{const a=F.filter(stands);return a.length>1?[a.flat(),...F.filter(l=>!stands(l))]:F}
   F.sort((a,b)=>mass(b)-mass(a))
   // Many equal blocks with even gaps, as in a ring made of boxes: each one gets a little longer, towards its neighbours.
   const single=F.filter(l=>l.length===1&&['box','cyl'].includes(l[0].p.k));if(fix&&single.length>=4){let n=0;for(const [b] of single){for(const [c] of single){if(c===b||boxGap(b.b,c.b)>Math.max(...b.p.size)*.35)continue;const g=gap(b,c,Math.max(...b.p.size)*.35);if(!g[1]||g[0]<=tol)continue;const d=back(b.p.r,sub(g[2],g[1])),a=[0,1,2].reduce((m,i)=>Math.abs(d[i])>Math.abs(d[m])?i:m,0);if(Math.abs(d[a])<g[0]*.75||g[0]>b.p.size[a]*.35)continue;b.want=b.want??[0,0,0];b.want[a]=Math.max(b.want[a],g[0]*1.06+tol)}}
@@ -112,16 +112,23 @@ function settle(scene,units,{ground,wet=()=>false,moves}={}){
     const near=scene.parts.filter((p,i)=>(i<u.i||i>=u.n)&&!p.ray&&boxGap(bounds([p]),b)<.3);if(near.length)continue;if(h<1.2)shift(scene,l,[0,-h-.05,0]);else say('air'+u.name,u.label+' floats '+r2(h)+' studs above the ground')}
   return {lines:notes.map(q=>q.t+(q.n>1?' ('+q.n+' times)':'')),moves:out}
 }
-// Two faces of different things on the same plane flicker. The smaller one comes out by a hair.
-function flicker(parts,mats){
-  const flat=parts.filter(p=>p.k==='box'&&!p.u&&!p.ray),cell=16,grid=new Map();let n=0
-  flat.forEach(p=>{const b=bounds([p]);p.b_=b;for(let i=Math.floor(b.lo[0]/cell);i<=Math.floor(b.hi[0]/cell);i++)for(let j=Math.floor(b.lo[2]/cell);j<=Math.floor(b.hi[2]/cell);j++){const k=i+','+j;(grid.get(k)??grid.set(k,[]).get(k)).push(p)}})
-  for(const l of grid.values())if(l.length<600)for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
-    const a=l[i],b=l[j];if(a.m===b.m&&!mats?.[a.m]?.vary||boxGap(a.b_,b.b_)>.002)continue;
-    const d=back(a.r,sub(b.p,a.p));let same=true;for(let c=0;c<3&&same;c++){const q=a.r[c]*b.r[c]+a.r[3+c]*b.r[3+c]+a.r[6+c]*b.r[6+c];if(q<.99999)same=false}if(!same)continue
-    for(let c=0;c<3;c++){const e=d[c]+b.size[c]/2-a.size[c]/2,g=-d[c]+b.size[c]/2-a.size[c]/2;for(const x of [e,g])if(Math.abs(x)<.003){const o=[0,1,2].filter(q=>q!==c).map(q=>(a.size[q]+b.size[q])/2-Math.abs(d[q]));if(o.every(q=>q>.04)){const s=a.size[0]*a.size[1]*a.size[2]<b.size[0]*b.size[1]*b.size[2]?a:b;s.size=s.size.map((v,q)=>q===c?v+.024:v);n++;break}}}
+// Two faces of different things on the same plane flicker. The smaller one comes out by a hair, and so do its twins in the
+// copies of the same thing, so that copies stay equal.
+function flicker(parts,mats,uses){
+  const flat=parts.filter(p=>p.k==='box'&&!p.ray),cell=16,twins=new Map(),name=new Map(),count=new Map();let total=0
+  for(const p of parts)if(p.u&&uses){const i=count.get(p.u)??0;count.set(p.u,i+1);const k=uses[p.u-1].key+'|'+uses[p.u-1].s+'|'+i;name.set(p,k);(twins.get(k)??twins.set(k,[]).get(k)).push(p)}
+  for(const grow of [.024,.014,.034]){
+    const grid=new Map(),B=new Map();flat.forEach(p=>{const b=bounds([p]);B.set(p,b);for(let i=Math.floor(b.lo[0]/cell);i<=Math.floor(b.hi[0]/cell);i++)for(let j=Math.floor(b.lo[2]/cell);j<=Math.floor(b.hi[2]/cell);j++){const k=i+','+j;(grid.get(k)??grid.set(k,[]).get(k)).push(p)}})
+    const todo=new Map()
+    for(const l of grid.values()){l.sort((p,q)=>B.get(p).lo[1]-B.get(q).lo[1]);for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
+      const a=l[i],b=l[j],A=B.get(a),C=B.get(b);if(C.lo[1]>A.hi[1]+.002)break;if(a.m===b.m&&!mats?.[a.m]?.vary||boxGap(A,C)>.002)continue
+      if(![0,1,2].every(c=>a.r[c]*b.r[c]+a.r[3+c]*b.r[3+c]+a.r[6+c]*b.r[6+c]>.99999))continue
+      const d=back(a.r,sub(b.p,a.p));for(let c=0;c<3;c++)for(const x of [d[c]+(b.size[c]-a.size[c])/2,-d[c]+(b.size[c]-a.size[c])/2])if(Math.abs(x)<.003&&[0,1,2].every(q=>q===c||(a.size[q]+b.size[q])/2-Math.abs(d[q])>.04)){const s=a.size[0]*a.size[1]*a.size[2]<b.size[0]*b.size[1]*b.size[2]?a:b,k=(name.get(s)??'')+c;if(!name.has(s))todo.set(s,(todo.get(s)??new Set()).add(c));else todo.set(k,[name.get(s),c]);break}
+    }}
+    if(!todo.size)break
+    for(const [k,v] of todo){if(typeof k==='string'){for(const p of twins.get(v[0]))p.size=p.size.map((x,q)=>q===v[1]?x+grow:x)}else for(const c of v)k.size=k.size.map((x,q)=>q===c?x+grow:x);total++}
   }
-  for(const p of flat)delete p.b_;return n
+  return total
 }
 // A piece wholly inside a solid one is never seen. It only costs.
 function hidden(scene,parts,opaque){
@@ -129,4 +136,4 @@ function hidden(scene,parts,opaque){
   for(const p of parts){if(!p.size||p.light||p.u)continue;const b=bounds([p]);for(const s of solid){if(s.b.lo[0]>b.lo[0])break;if(s.p===p||gone.has(s.p)||[0,1,2].some(i=>s.b.lo[i]>b.lo[i]||s.b.hi[i]<b.hi[i]))continue;const B=s.body??=new Body(s.p,scene);if(new Body(p,scene).points().every(q=>B.near(q)[0]<-.004)){gone.add(p);break}}}
   return gone
 }
-module.exports={settle,flicker,hidden,Body,gap,families,join,shift,boxGap,soil}
+module.exports={settle,flicker,hidden,Body,gap,families,join,shift,boxGap}

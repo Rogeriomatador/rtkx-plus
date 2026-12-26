@@ -11,7 +11,7 @@ function job(j){
   const traces=new Map(),read=n=>{const f=path.resolve(dir,n);if(!traces.has(f)){let t;try{t=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){throw Error('trace "'+n+'": '+(e.code==='ENOENT'||e.code==='ERR_ACCESS_DENIED'?'file not found beside the recipe. Make it with: rtkx make photo IMAGE':'not a file of rtkx make photo'))}if(t.kind!=='object'||!t.all)throw Error('trace "'+n+'" is not a file of rtkx make photo');traces.set(f,t)}return traces.get(f)}
   let shape;const named=/\bphoto\(\s*['"]([^'"]+)['"]/.exec(j.code)?.[1]??null,ref=j.ref??(named?path.resolve(dir,named):null)
   if(ref&&!/\.json$/i.test(ref)&&fs.existsSync(ref)){const p=picture(ref);shape=p.w/p.h}
-  const build=(code,o={})=>program.run(code,{file:path.basename(j.file),aspect:shape,phone:j.phone,trace:(n,k)=>photo.tracing(read(n),k),...o}),scene=build(j.code)
+  const build=(code,o={})=>program.build(code,{file:path.basename(j.file),aspect:shape,phone:j.phone,trace:(n,k)=>photo.tracing(read(n),k),...o}),scene=build(j.code)
   const traced=(j.ref&&/\.json$/i.test(j.ref)?read(path.relative(dir,j.ref)):null)??(scene.ref&&/\.json$/i.test(scene.ref)?read(scene.ref):null),tall=scene.tall??(()=>{const b=program.bounds(scene.parts);return b.hi[1]-b.lo[1]})()
   const b=scene.parts.length?program.bounds(scene.parts):{lo:[0,0,0],hi:[0,0,0]},notes=require('./advise.cjs').advise(scene),k=n=>n>=1e4?Math.round(n/1e3)+' thousand':n
   const about=scene.name+': '+b.hi.map((x,i)=>near(x-b.lo[i])).join(' x ')+' studs, '+notes.cost.pieces+' pieces, '+k(notes.cost.triangles)+' triangles, about '+notes.cost.draws+' draws'+(scene.land?', with terrain':'')

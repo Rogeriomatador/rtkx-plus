@@ -2,7 +2,7 @@
 // Draws a scene in plain Node: no Blender, no Studio, no graphics card. Sun shadows, sky light, materials with relief,
 // metal that mirrors its surroundings, water that mirrors the scene and lets the bottom through, fog and a soft glow.
 // Every pixel also knows which piece made it, so a comparison can say the name of what is wrong.
-const {mul,add,app,taken,over}=require('./geom.cjs'),{tile,sample,roughOf,noise}=require('./surface.cjs')
+const {mid,mul,add,app,taken,over}=require('./geom.cjs'),{tile,sample,roughOf,noise}=require('./surface.cjs')
 const rad=Math.PI/180
 const lin=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4,LIN=Float32Array.from({length:256},(_,i)=>lin(i/255))
 const srgb=x=>x<=0?0:x>=1?255:Math.round((x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055)*255)
@@ -15,6 +15,14 @@ const round=(sides)=>{const t=[],n=[];const P=(i,y)=>{const a=i/sides*2*Math.PI;
 const sphere=(a,b)=>{const t=[],n=[],P=(i,j)=>{const u=i/a*2*Math.PI,v=j/b*Math.PI;return [Math.sin(u)*Math.sin(v)/2,-Math.cos(v)/2,Math.cos(u)*Math.sin(v)/2]};for(let j=0;j<b;j++)for(let i=0;i<a;i++){const q=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)];if(j)t.push([q[0],q[1],q[2]]),n.push([q[0],q[1],q[2]]);if(j<b-1)t.push([q[0],q[2],q[3]]),n.push([q[0],q[2],q[3]])}return {t,n}}
 const SHAPES={box:{t:CUBE,n:[]},wedge:{t:WEDGE,n:[]},cyl8:round(10),cyl:round(24),ball8:sphere(10,6),ball:sphere(20,12)}
 const hexOf=x=>typeof x==='string'?hex(x):x
+// The ground with a point between every two, on a soft curve: shores and hills are round, as real terrain is.
+function gentle(l){
+  const {nx,nz}=l,X=nx*2,Z=nz*2,q=(i,j)=>l.H[Math.max(0,Math.min(nz,j))*(nx+1)+Math.max(0,Math.min(nx,i))],H=new Float64Array((X+1)*(Z+1)),K=new Array((X+1)*(Z+1))
+  for(let j=0;j<=nz;j++)for(let i=0;i<=X;i++)H[j*2*(X+1)+i]=i%2?mid(q((i>>1)-1,j),q(i>>1,j),q((i>>1)+1,j),q((i>>1)+2,j)):q(i>>1,j)
+  const h=(i,j)=>H[Math.max(0,Math.min(Z,j))*(X+1)+i];for(let j=1;j<Z;j+=2)for(let i=0;i<=X;i++)H[j*(X+1)+i]=mid(h(i,j-3),h(i,j-1),h(i,j+1),h(i,j+3))
+  for(let j=0;j<=Z;j++)for(let i=0;i<=X;i++)K[j*(X+1)+i]=l.K[(j>>1)*(nx+1)+(i>>1)]
+  return {...l,nx:X,nz:Z,sx:l.sx/2,sz:l.sz/2,H,K}
+}
 // A list of triangles that grows without copying one by one.
 class Pile{
   constructor(n=4096){this.n=0;this.room=n;this.V=new Float64Array(n*9);this.N=new Float32Array(n*9);this.C=new Float32Array(n*3);this.id=new Int32Array(n);this.kind=new Uint8Array(n)}
@@ -60,7 +68,7 @@ function triangles(scene,{fast=false}={}){
     })
   })
   if(scene.land){
-    const {nx,nz,sx,sz,x0,z0,H,kinds,K}=scene.land,at=(i,j)=>[x0+i*sx,H[j*(nx+1)+i],z0+j*sz],nm=(i,j)=>{const a=Math.max(0,i-1),b=Math.min(nx,i+1),c=Math.max(0,j-1),d=Math.min(nz,j+1),x=(H[j*(nx+1)+a]-H[j*(nx+1)+b])/((b-a)*sx),z=(H[c*(nx+1)+i]-H[d*(nx+1)+i])/((d-c)*sz),l=Math.hypot(x,1,z);return [x/l,1/l,z/l]}
+    const {nx,nz,sx,sz,x0,z0,H,kinds,K}=fast||scene.land.nx*scene.land.nz>3e4?scene.land:gentle(scene.land),at=(i,j)=>[x0+i*sx,H[j*(nx+1)+i],z0+j*sz],nm=(i,j)=>{const a=Math.max(0,i-1),b=Math.min(nx,i+1),c=Math.max(0,j-1),d=Math.min(nz,j+1),x=(H[j*(nx+1)+a]-H[j*(nx+1)+b])/((b-a)*sx),z=(H[c*(nx+1)+i]-H[d*(nx+1)+i])/((d-c)*sz),l=Math.hypot(x,1,z);return [x/l,1/l,z/l]}
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=K[j*(nx+1)+i],c=paint(kinds[k],((i*7919+j*104729)%97/97-.5)*.03),a=at(i,j),b=at(i+1,j),d=at(i,j+1),e=at(i+1,j+1);T.push(a,d,e,nm(i,j),nm(i,j+1),nm(i+1,j+1),c,-1,k);T.push(a,e,b,nm(i,j),nm(i+1,j+1),nm(i+1,j),c,-1,k)}
   }
   return T.end()
@@ -224,7 +232,7 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
       const f=f0+(1-f0)*fr*gloss;col[a]=b*(nl*lc[a]+amb)*(1-f*.6)+(env?env[a]*f*gloss*occ*1.3:0)+spec*lc[a]*f0*6*gloss
       if(through)col[a]+=b*through*lc[a]*[.9,1.1,.45][a]
     }
-    for(const l of lamps){const dx=l.p[0]-q[0],dy=l.p[1]-q[1],dz=l.p[2]-q[2],d=Math.hypot(dx,dy,dz);if(d<l.range){const f=(1-d/l.range)**2*l.power*(.35+.65*Math.max(0,(n[0]*dx+n[1]*dy+n[2]*dz)/(d||1)))*(L.power<.6?3:2.4);for(let a=0;a<3;a++)col[a]+=base[a]*l.c[a]*f}}
+    let near=0;for(const l of lamps){const dx=l.p[0]-q[0],dy=l.p[1]-q[1],dz=l.p[2]-q[2],d=Math.hypot(dx,dy,dz);if(d<l.range){const f=(1-d/l.range)**2*l.power*(.35+.65*Math.max(0,(n[0]*dx+n[1]*dy+n[2]*dz)/(d||1)))*(L.power<.6?3:2.4)*Math.max(0,1-near*.6);near+=f;for(let a=0;a<3;a++)col[a]+=base[a]*l.c[a]*Math.min(f,1.3)}}
   }
   // Two materials of the ground meet along a loose line, not along the squares of the grid.
   const G=scene.land,kindAt=G&&(()=>{const pal=G.kinds.map(k=>hex(scene.mats[k].hex)),W1=G.nx+1,w=new Float32Array(G.kinds.length);return (x,z)=>{
@@ -254,9 +262,9 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
     out[p]=col[0];out[p+1]=col[1];out[p+2]=col[2]
   }
   if(wet)return {out,W,H,I:buf.I}
-  // See-through pieces: the nearest one over what is behind it.
+  // See-through pieces, the nearest one of each kind over what is behind it: water, then glass, then light in the air.
   if(see.some(Boolean)){
-    const g=raster(T,cam,W,H,{skip:i=>i<0||!see[i]}),count=new Map(),isWater=t=>mats[T.id[t]].mat==='Water';let mir=null,level=0
+    const isWater=t=>mats[T.id[t]].mat==='Water',type=i=>mats[i].mat==='Water'?0:scene.parts[i].ray?2:1,some=[0,1,2].map(k=>see.some((s,i)=>s&&type(i)===k)),of=k=>some[k]?raster(T,cam,W,H,{skip:i=>i<0||!see[i]||type(i)!==k}):null,sea=of(0),g=sea??{I:[],Z:[]},count=new Map();let mir=null,level=0
     // The mirror of the largest water: the scene drawn once more from under it.
     for(let i=0;i<g.I.length;i+=7){const t=g.I[i];if(t>=0&&g.Z[i]<buf.Z[i]&&isWater(t)&&N[t*9+1]>.95){const y=Math.round(V[t*9+1]*10)/10;count.set(y,(count.get(y)??0)+1)}}
     const top=[...count].sort((a,b)=>b[1]-a[1])[0]
@@ -266,8 +274,8 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
       mir=draw(P0,{pos:[cam.pos[0],2*level-cam.pos[1],cam.pos[2]],fov:cam.fov,axes:{F:flip(F),R:flip(R),U:flip(U)}},mw,mh,{ss:1,ao:false,mirror:level+.02,seenBy:want})
     }
     const wave=tile('Water'),deep=[0,0,0]
-    for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
-      const t=g.I[i];if(t<0||g.Z[i]>=buf.Z[i])continue
+    for(const g of [sea,of(1),of(2)])if(g)for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
+      const t=g.I[i];if(t<0||g.Z[i]>=buf.Z[i])continue;const under=sea&&g!==sea&&sea.I[i]>=0&&g.Z[i]>sea.Z[i]
       const l=scan(x,y),part=T.id[t],m=mats[part],p=i*3,dist=cam.ortho?1:g.Z[i]*l;spot(t,i,g)
       if(m.mat==='Water'){
         const flat=n[1]>.9,sh=lit(q[0],q[1],q[2],0,1,0);let sx=0,sz=0
@@ -282,9 +290,11 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
         for(let a=0;a<3;a++){const e=Math.exp(-thick*[.3,.115,.09][a]);deep[a]=base[a]*(lc[a]*.3*(.62+.38*sh)*Math.max(.15,S[1])+K.shade[a]*.42);let c=Math.max(0,out[p+a])*e*(1-.22*(1-e))+deep[a]*(1-e);c=c*(1-f)+r[a]*f+glint*lc[a];c+=((lc[a]*.55*(.3+.7*sh)+K.shade[a]*.5)-c)*fo;col[a]=c}
         fogIt(dist);out[p]=col[0];out[p+1]=col[1];out[p+2]=col[2];buf.I[i]=t;continue
       }
-      const own=scene.parts[part];if(own.ray){const c=Math.max(0,-(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]))/Math.max(.2,Math.hypot(ray[0],ray[2])),u=clip1((q[1]-own.p[1])/own.size[1]+.5),f=(.2*c**2+.55*c**7+.5*c**40)*(1-u)**1.4*(1+.25*Math.sin(q[1]*.6+Math.atan2(n[0],n[2])*3))*own.ray;for(let j=0;j<3;j++)out[p+j]+=(base[j]*1.5+.25*c**30)*f;continue}
+      const own=scene.parts[part];if(own.ray){if(Math.abs(n[1])>.5)continue;const c=Math.max(0,-(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]))/Math.max(.2,Math.hypot(ray[0],ray[2])),u=clip1((q[1]-own.p[1])/own.size[1]+.5),f=(.2*c**2+.55*c**7+.5*c**40)*(1-u)**1.4*Math.min(1,u/.07)**1.5*(1+.25*Math.sin(q[1]*.6+Math.atan2(n[0],n[2])*3))*own.ray;for(let j=0;j<3;j++)out[p+j]+=(base[j]*1.5+.25*c**30)*f;continue}
       const s=skin[part],nl=n[0]*S[0]+n[1]*S[1]+n[2]*S[2];shade(ray,m,s,nl>0?lit(q[0],q[1],q[2],n[0],n[1],n[2]):0,1,s.t?dress(s,scene.parts[part],dist/k):s.rough);fogIt(dist)
-      const f=scene.parts[part].a??.4;for(let j=0;j<3;j++)out[p+j]=out[p+j]<0?col[j]:out[p+j]*f+col[j]*(1-f);if(f<.6)buf.I[i]=t
+      // Each side of a cut stone takes the light in its own way, and its edges shine.
+      if(!s.leaf&&/Glass|Ice/.test(m.mat)){const v=Math.abs(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]),e=(1-v)**3,hx=S[0]-ray[0],hy=S[1]-ray[1],hz=S[2]-ray[2],z=Math.max(0,(n[0]*hx+n[1]*hy+n[2]*hz)/(Math.hypot(hx,hy,hz)||1))**50,up=n[1]*.5+.5;for(let j=0;j<3;j++)col[j]=col[j]*(.4+.5*v+.35*up*up)+(K.shade[j]*.4+lc[j]*.15)*e+lc[j]*z*.9}
+      let f=scene.parts[part].a??.4;if(under)f=1-(1-f)*.35;for(let j=0;j<3;j++)out[p+j]=out[p+j]<0?col[j]:out[p+j]*f+col[j]*(1-f);if(f<.6)buf.I[i]=t
     }
   }
   // Tone: soft shoulder, then back to normal colors at the asked size. Bright things spill a little light around them.

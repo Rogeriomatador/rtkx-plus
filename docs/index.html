@@ -8,11 +8,12 @@
 <meta property="og:description" content="Código, logs e cenas em menos tokens, com a linha exata. Funciona com Claude Code, Codex e Cursor.">
 <meta property="og:image" content="https://rogeriomatador.github.io/rtkx-plus/habilidades.jpg">
 <title>RTKX Plus · A IA lê só o trecho certo</title>
-<link rel="stylesheet" href="style.css?v=0712">
+<link rel="stylesheet" href="style.css?v=0800">
 <script defer src="app.js?v=0712"></script>
 <script defer src="cofre.js?v=0707"></script>
+<script defer src="criar-vila.js?v=0800"></script>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<header><a class="brand" href="./"><span class="symbol">X</span> RTKX <em>Plus</em></a><nav aria-label="Seções"><a href="#instalar">Instalar</a><a href="#sessao">Sessão</a><a href="#economia">Economia</a><a href="#habilidades">Habilidades</a><a href="#cofre">Cofre</a><a href="https://github.com/Rogeriomatador/rtkx-plus">GitHub ↗</a></nav></header>
+<header><a class="brand" href="./"><span class="symbol">X</span> RTKX <em>Plus</em></a><nav aria-label="Seções"><a href="#instalar">Instalar</a><a href="#criar">Criar</a><a href="#sessao">Sessão</a><a href="#economia">Economia</a><a href="#habilidades">Habilidades</a><a href="#cofre">Cofre</a><a href="https://github.com/Rogeriomatador/rtkx-plus">GitHub ↗</a></nav></header>
 <main id="conteudo">
 <div class="hero"><div><div class="tag">CLAUDE CODE · CODEX · CURSOR</div>
 <h1>A IA lê só<br>o <em>trecho certo</em></h1>
@@ -35,6 +36,21 @@ rtkx install</pre><button id="copy" type="button">Copiar</button></div>
 <div class="scroll"><table><caption class="label">O que o Claude Code envia ao modelo</caption><thead><tr><th scope="col">Momento</th><th scope="col">beta.10</th><th scope="col">0.7.0</th></tr></thead><tbody id="moments"></tbody></table></div>
 <p>No Claude Code, um aviso aparece quando a IA lê inteiro, por fora, um arquivo de 6 KiB ou mais. Ele mostra o custo e a chamada equivalente, e não bloqueia nada. <code>rtkx hook off</code> desliga.</p>
 <footer>Medido com o Claude Code 2.1.358 e uma API de teste local, sem modelo. Mostra o que chega à IA, e não quantas vezes ela decide usar, o que ainda não foi medido. A ferramenta carregada custa cerca de 400 tokens por sessão. <a href="https://github.com/Rogeriomatador/rtkx-plus/tree/v0.7.0/research/session">Como reproduzir ↗</a></footer></section>
+<section id="criar"><div class="tag">0.8.0 BETA　 /　 ROBLOX STUDIO · GLTF</div>
+<h2>Uma foto ou uma frase viram um modelo</h2>
+<p>A IA escreve uma receita curta. O seu computador desenha, compara com a foto e corrige as medidas sozinho, e essa correção não gasta tokens.</p>
+<div class="palco"><img id="criarFoto" src="criar-vila.jpg" width="1344" height="832" alt="Vila medieval com rio, ponte, praça com fonte, casas, muralha e torres"><canvas id="criarPalco" tabindex="0" aria-label="Vila em 3D. Arraste para girar, use a roda para aproximar" hidden></canvas></div>
+<p><button id="criarVer" type="button">Ver a vila sendo montada</button></p>
+<p>Esta vila tem 4.460 peças e saiu de um texto de 708 tokens. No seu computador, <code>rtkx make live --open</code> abre uma página parecida, só sua, que cresce enquanto a IA trabalha.</p>
+<img src="criar-espada.jpg" width="1023" height="602" loading="lazy" alt="Uma espada pedida por imagem, o primeiro desenho e o desenho depois do ajuste automático">
+<p>Na espada de teste, o contorno igual ao da imagem foi de 84% para 94% depois do ajuste automático de 15 segundos. A imagem pedida foi feita no Blender para o teste.</p>
+<img src="criar-torre.jpg" width="1454" height="509" loading="lazy" alt="Foto de uma torre chinesa à beira de um lago e o modelo criado a partir dela, lado a lado">
+<p>Com a foto de um lugar, a IA lê o horizonte e as medidas na própria imagem. As bordas ficaram, em média, a 1% da largura da foto. Árvores e janelas saem mais simples que na foto.</p>
+<pre>rtkx make photo espada.jpg --tall 7
+rtkx make draw espada.js
+rtkx make fit espada.js
+rtkx make build espada.js</pre>
+<footer>As receitas destes exemplos foram escritas por uma IA e as imagens vêm do desenho do RTKX, não do Studio. Os scripts para o Roblox foram testados em um substituto do Studio, ainda não no Studio real. Foto da torre: danielbuechele, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, com marcas de comparação.</footer></section>
 <section id="economia"><div class="tag">0.7.0　 /　 23 TAREFAS SINTÉTICAS</div>
 <div class="bar"><h2>Quanto economiza, e quando não</h2>
 <label>Mostrar <select id="outcome"><option value="all">Todas as tarefas</option><option value="win">Economiza</option><option value="tie">Empata</option><option value="loss">Custa mais</option></select></label></div>

@@ -71,7 +71,7 @@ precision highp float;in vec2 q;uniform vec3 low,high;out vec4 f;void main(){f=v
     for(const z of [0,1])if(mesh[z].length){const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh[z]),gl.STATIC_DRAW);attr(0,3,17,0,0);attr(1,3,17,3,0);attr(5,3,17,6,0);attr(6,4,17,9,0);attr(7,4,17,13,0);sets.push({vao,b,n:mesh[z].length/17,count:0,clear:!!z})}
     const c=lo.map((x,i)=>(x+hi[i])/2),r=Math.hypot(...lo.map((x,i)=>hi[i]-x))/2||1;center=c;R=r
     // A picture of a place has a far shore and a sky. The page looks at what matters: the middle of the mass.
-    if(s.photo&&s.parts.length>200){const q=s.parts.map(p=>p.p),m=[0,1,2].map(i=>q.map(p=>p[i]).sort((a,b)=>a-b)),mid=m.map(l=>l[l.length>>1]);center=[mid[0],mid[1],mid[2]];const d=q.map(p=>Math.hypot(p[0]-mid[0],p[1]-mid[1],p[2]-mid[2])).sort((a,b)=>a-b);R=d[Math.floor(d.length*.86)]*1.08}
+    if((s.photo||s.land)&&s.parts.length>200){const wild=/^(?:tree|crown|bush|rock|grass|flowers|cloud|mountain|cliff|water|path|floor)(?:\/|$)/,own=s.land?s.parts.filter(p=>!wild.test(s.groups?.[p.g]??'')):s.parts,q=(own.length>60?own:s.parts).map(p=>p.p),m=[0,1,2].map(i=>q.map(p=>p[i]).sort((a,b)=>a-b)),mid=m.map(l=>l[l.length>>1]);center=[mid[0],mid[1],mid[2]];const d=q.map(p=>Math.hypot(p[0]-mid[0],p[1]-mid[1],p[2]-mid[2])).sort((a,b)=>a-b);R=d[Math.floor(d.length*.86)]*1.08}
     dirty=true
   }
   const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];return o}

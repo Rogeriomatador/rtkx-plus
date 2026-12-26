@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.8.0-beta.1 · Uma foto vira modelo
+
+Beta para teste. A 0.7.0 continua sendo a versão estável.
+
+### Criar mapas e objetos
+- **`rtkx make`**: a IA escreve uma receita curta e o RTKX faz o resto. Não precisa de Blender nem do Studio aberto para desenhar.
+- **`make photo`** mede a foto. Um objeto é recortado, endireitado e posto em papel com régua, nas medidas da receita. Um lugar recebe régua, horizonte e câmera.
+- **`make draw`** desenha em 1 a 4 segundos e diz em palavras o que difere da foto, com uma imagem pequena lado a lado.
+- **`make fit`** ajusta números e cores da receita até chegar perto da foto. Quem tenta é o computador, centenas de vezes, sem gastar tokens.
+- **`make build`** gera o script do Roblox, só com peças nativas, e um glTF para malha lisa. **`make studio`** envia ao Studio aberto, troca apenas o modelo de mesmo nome e aceita Ctrl+Z.
+- **41 peças prontas** (casa, torre, ponte, muralha, árvore, rio e outras). Árvores desviam sozinhas do que já existe, caminhos seguem o morro e casas nivelam o chão.
+- **`make live`** abre uma página só sua que mostra o modelo sendo montado e segue cada mudança da receita. A IA não participa, então não há custo.
+- A receita roda em um processo fechado, sem gravar arquivos, abrir programas ou usar a rede.
+- Nova skill `rtkx-make`, instalada por `rtkx install`.
+
+### Scripts
+- **`op studio` sozinho** mostra todos os scripts do lugar em uma página: funções, requires e remotes enviados e ouvidos.
+- **`op studio` com `view:"check"`** aponta o que vai falhar, com a linha: nome que não existe, função usada antes de criada, laço que trava, servidor e cliente trocados, remote sem par, valor do jogador usado sem conferir e dado salvo sem `pcall`.
+- `rtkx luau PASTA` faz o mesmo com arquivos do disco. `--mapa` mostra o mapa.
+- **Leitura direta encurtada no Claude Code.** Quando a IA lê um script inteiro do Studio por fora do RTKX, recebe as assinaturas e abre só o corpo que precisa. `rtkx hook off` desliga.
+
+### Medições
+
+| O quê | Antes | Agora |
+|---|---:|---:|
+| Conhecer 166 scripts de 5 projetos públicos (tokens) | 66.786, lendo um a um na 0.7.0 | 2.819, com o mapa |
+| Dois scripts longos lidos direto do Studio (tokens) | 19.982 | 739 |
+| Contorno da espada igual ao da imagem | 84,1% no primeiro desenho | 94,2% depois do ajuste |
+| Definição fixa com Studio (tokens) | 405 | 408 |
+
+- O mapa não substitui a leitura: traz nomes e ligações, e a função que interessa ainda precisa ser aberta (626 tokens no caso medido).
+- Receitas dos exemplos: vila com 4.460 peças em 708 tokens, espada de imagem em 575, torre de foto com 4.600 peças em 1.208. Some as imagens que a IA olha, de 363 a 1.440 tokens cada.
+- A skill nova acrescenta 37 tokens de descrição a cada sessão.
+- O revisor leu 370 arquivos públicos sem travar. Fora de arquivos de teste, apontou 4 riscos e nenhum erro, e 17 trechos de sintaxe mais nova do que ele entende.
+
+### Limites
+- **Ainda não testado:** o Roblox Studio real, o 3D Importer, Windows e um modelo real decidindo quando usar tudo isso. Os scripts do Roblox rodaram em um substituto do Studio.
+- As receitas dos exemplos foram escritas por uma IA durante o desenvolvimento, em mais de uma rodada.
+- Uma foto mostra um lado só. As costas e o que está escondido são escolha da IA.
+- Lâmina cinza em fundo cinza pode precisar de `--add` com os cantos da parte perdida.
+- Contagens locais em o200k_base. Não estimam a fatura.
+
 ## 0.7.0 · Versão estável
 
 - **`op studio` com `query`** acha o código no lugar aberto: nome da função, `Script.nome`, `Script`, `Script:10-40` ou qualquer texto. Aceita até 8 de uma vez. Cópias de backup ficam por último.

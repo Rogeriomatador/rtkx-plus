@@ -227,8 +227,8 @@
       "id": "agents",
       "scope": "beta2-instructions",
       "baselineTokens": 1337,
-      "candidateTokens": 706,
-      "savedTokens": 631
+      "candidateTokens": 755,
+      "savedTokens": 582
     },
     {
       "id": "skill",

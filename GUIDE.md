@@ -1,4 +1,4 @@
-# RTKX Plus 0.7.0
+# RTKX Plus 0.8.0 beta
 
 ## Godot 4
 
@@ -18,6 +18,51 @@ O RTKX lê os arquivos de texto do projeto no disco. Ele não se conecta ao edit
 - A análise lê o texto. Nós, sinais e chamadas criados em tempo de execução ficam de fora.
 - Cenas pequenas voltam inteiras, pois compactá-las custaria mais.
 - Para medir o seu projeto: `node scripts/godot-bench.cjs PASTA`. O resultado contém só totais.
+
+## Criar mapas e objetos
+
+Peça no chat, com a foto ou só com palavras: “faz uma espada igual a esta”, “uma vila medieval com rio”. A skill `rtkx-make` faz a IA seguir estes passos:
+
+~~~text
+rtkx make plan "espada lendária"        o que a peça precisa ter, com medidas
+rtkx make photo espada.jpg --tall 7     mede a foto (altura em studs)
+rtkx make draw espada.js                desenha e compara com a foto
+rtkx make fit espada.js                 o computador ajusta números e cores
+rtkx make build espada.js               script do Roblox e glTF
+rtkx make studio espada.js              envia ao Studio aberto, só quando você pedir
+rtkx make live --open                   página que mostra o modelo sendo montado
+~~~
+
+A receita é um arquivo curto que você pode guardar e mudar. Este é um exemplo completo:
+
+~~~js
+title('Praça')
+look('golden')
+land({size:[160,120],h:(x,z)=>noise(x/20,z/20)*3})
+path({pts:[[0,50],[0,0]],w:8})
+fountain({at:[0,-8]})
+for(const x of [-28,28])house({at:[x,-20],turn:-x/2,style:'timber',floors:2,chimney:1})
+scatter({n:30,area:[150,110],gap:8},(x,z)=>tree({at:[x,z],h:rand(12,20)}))
+~~~
+
+`rtkx make` lista a linguagem, e `rtkx make kit house tree` mostra as opções de cada peça. Há exemplos em `make/examples`.
+
+- **Um objeto na mão**, como uma espada, fica melhor pelo glTF no 3D Importer: é uma malha só. O script com peças nativas usa cerca de mil peças pequenas.
+- **Terreno e luz** do lugar só mudam com `--terrain` e `--light`.
+- O recorte da foto errou? `--add x,y,x,y,x,y` marca o que é objeto e `--drop` o que é fundo, em pixels.
+- A receita roda sem acesso à rede, a programas e à gravação de arquivos, e lê apenas a própria pasta.
+
+## Scripts do jogo
+
+~~~json
+{"op":"studio"}
+{"op":"studio","view":"check"}
+{"op":"studio","view":"check","query":"Loja"}
+~~~
+
+A primeira chamada mostra todos os scripts em uma página, com funções, requires e remotes. A segunda aponta só o que vai falhar. Para arquivos do disco: `rtkx luau PASTA` e `rtkx luau PASTA --mapa`.
+
+O revisor não executa o código. Ele não encontra erro de regra do jogo, e um script sem avisos ainda precisa ser testado.
 
 ## Criar habilidades
 

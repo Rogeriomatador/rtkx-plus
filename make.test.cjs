@@ -83,3 +83,8 @@ test('plan and kit answer with a few words',async t=>{
   const dir=folder(t),{tokenCount}=require('./token-counter.cjs'),p=await cli(dir,'plan','uma espada lendaria');assert.match(p,/sword/);assert.ok(tokenCount(p)<=460,String(tokenCount(p)));assert.match(await cli(dir,'kit','house'),/roof gable/)
   await assert.rejects(cli(dir,'kit','nothing'),/Pieces:/);await assert.rejects(cli(dir,'explode','x'),/Unknown command/)
 })
+test('sending to Studio: only with one place open, only the built scripts, errors are told',async()=>{
+  const {send}=require('./make/studio.cjs'),log=[],fake=(studios,bad)=>({listTools:async()=>({tools:[{name:'execute_luau',inputSchema:{properties:{code:{},studio_id:{},datamodel_type:{}},required:['code','studio_id']}}]}),callTool:async({name,arguments:a})=>{log.push([name,a]);return name==='list_roblox_studios'?{content:[{type:'text',text:JSON.stringify({studios})}]}:{isError:bad,content:[{type:'text',text:bad?'boom':'Torre: 3 parts'}]}}})
+  assert.equal(await send(['a','b'],{client:fake([{id:'s1'}])}),'Torre: 3 parts');assert.deepEqual(log.slice(1).map(x=>[x[0],x[1].code,x[1].studio_id,x[1].datamodel_type]),[['execute_luau','a','s1','Edit'],['execute_luau','b','s1','Edit']])
+  await assert.rejects(send(['a'],{client:fake([])}),/No Roblox Studio/);await assert.rejects(send(['a'],{client:fake([{id:1},{id:2}])}),/2 Studios/);await assert.rejects(send(['a'],{client:fake([{id:1}],true)}),/boom/)
+})

@@ -1,6 +1,6 @@
 ---
 name: rtkx-roblox
-description: Read, fix or write scripts of a Roblox Studio place, or inspect its objects, with far fewer tokens than the official read tools. Also local Luau files and Blender scenes.
+description: Read, fix or write scripts of a Roblox Studio place, or inspect its objects, with far fewer tokens than the official read tools. Also local Luau files or a Blender scene.
 ---
 
 # RTKX Plus · Roblox Studio, Luau and Blender

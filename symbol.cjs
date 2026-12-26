@@ -174,6 +174,15 @@ function finish(parts,missing,single){
   if(Buffer.byteLength(text)>MAX_REPLY)throw Error('Definitions exceed 64 KiB. Ask for fewer names')
   return text+(single&&parts[0].endsWith('\n')?'\n':'')
 }
+// Rows that hold the text, the exact case first. Empty when there are none.
+function mentions(d,q,limit=8){
+  const low=q.toLowerCase(),rows=[]
+  for(const test of [s=>s.includes(q),s=>s.toLowerCase().includes(low)]){
+    d.rows.forEach((s,i)=>{if(test(s))rows.push([i+1,s])})
+    if(rows.length)break
+  }
+  return rows.length?rows.length+' rows contain it:\n'+rows.slice(0,limit).map(([n,s])=>n+' '+cut(s)).join('\n')+(rows.length>limit?'\n… '+(rows.length-limit)+' more':''):''
+}
 async function inFile(d,query){
   const list=names(query),parts=[],missing=[]
   for(const q of list){
@@ -181,7 +190,11 @@ async function inFile(d,query){
     const {use,also}=choose(hits,h=>Buffer.byteLength(d.rows.slice(h.row-1,h.end).join('')))
     if(use.length)for(const h of use)parts.push(await body(d,h,parts.length?h.name:d.id,h===use.at(-1)?also:[]))
     else if(hits.length)missing.push(q+': '+hits.length+' definitions. '+hits.slice(0,10).map(h=>span(h)+' '+h.name).join(', ')+'. Use the full name or recall '+d.id)
-    else{const close=near(all,q);missing.push(q+': no definition found.'+(close.length?' Similar: '+close.join(', '):' Try project_find or outline.'))}
+    else{
+      const close=near(all,q),similar=close.length?' Similar: '+close.join(', '):'',text=mentions(d,q)
+      if(text)parts.push((parts.length?'':d.id+' ')+q+': no definition found.'+similar+' '+text)
+      else missing.push(q+': no definition found.'+(similar||' Try project_find or outline.'))
+    }
   }
   return finish(parts,missing,list.length===1)
 }
@@ -230,21 +243,27 @@ async function scan(ws,list){
   }
   return {found,note:state.partial?' Scan incomplete: '+state.partial+'.':''}
 }
-// put(raw,rel) stores a snapshot, so later recalls work with the returned id.
 async function inProject(ws,query,put){
-  const list=names(query),{found,note}=await scan(ws,list),parts=[],missing=[],docs=new Map()
-  for(const [q,hits] of found){
-    const {use}=choose(hits,h=>Buffer.byteLength(h.raw.split('\n').slice(h.row-1,h.end).join('\n')))
+  const {found,note}=await scan(ws,names(query))
+  return present(found,note,put)
+}
+// put(raw,rel) stores a snapshot, so later recalls work with the returned id.
+// lesser(rel) marks copies that give way to the original and are still listed.
+async function present(found,note,put,{lesser,next='Capture one file with this query.'}={}){
+  const parts=[],missing=[],docs=new Map()
+  for(const [q,every] of found){
+    const main=lesser?every.filter(h=>!lesser(h.rel)):every,hits=[...main,...every.filter(h=>!main.includes(h))]
+    const {use}=choose(main.length?main:every,h=>Buffer.byteLength(h.raw.split('\n').slice(h.row-1,h.end).join('\n')))
     if(use.length)for(const h of use){
       const rest=hits.filter(x=>!use.includes(x))
       if(!docs.has(h.rel))docs.set(h.rel,put(h.raw,h.rel))
       parts.push(await body(docs.get(h.rel),h,docs.get(h.rel).id+' '+h.rel)+(rest.length&&h===use.at(-1)?'Also: '+rest.slice(0,5).map(x=>x.rel+':'+span(x)).join(', ')+'\n':'')+(note?note.trim()+'\n':''))
-    }else if(hits.length)missing.push(q+': '+hits.length+' definitions. Capture one file with this query.'+note+'\n'+
+    }else if(hits.length)missing.push(q+': '+hits.length+' definitions. '+next+note+'\n'+
       hits.slice(0,10).map(h=>h.rel+':'+span(h)+' '+cut(h.text)).join('\n')+(hits.length>10?'\n…':''))
     else missing.push(q+': no definition found.'+note+' Try project_find.')
   }
   // Several candidates are a useful answer, not a failure.
   if(!parts.length&&[...found.values()].some(x=>x.length))return missing.join('\n')
-  return finish(parts,missing,list.length===1)
+  return finish(parts,missing,found.size===1)
 }
-module.exports={inFile,inProject,definitions,nameOf,scan,choose,near,names,body,MAX_BODY}
+module.exports={inFile,inProject,present,definitions,nameOf,scan,choose,near,names,body,MAX_BODY,MAX_REPLY}

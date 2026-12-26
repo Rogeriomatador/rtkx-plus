@@ -99,7 +99,7 @@ async function serve(args) {
   ]
   if(root) tools.push(tool('project_find','Literal project search (string or 2..8 alternatives). countOnly returns matching line/file totals without paging or budget. include/exclude globs. stamp=new then reuse with nextOffset. budgetTokens caps reply. view auto also tries spans: dir + file, [line, text or texts index, last?].',{query:filter.query,view:{enum:['auto']},limit:num,budgetTokens:num,offset:num,include:str,exclude:str,stamp:str,countOnly:{type:'boolean'}},['query']))
   if(files.size||root) tools.push(tool('capture',(root?'file: path in root or f-ID. No file: list (query=glob/substring).':'file: f-ID. No file: list IDs.')+' Keeps 12 snapshots.',{file:str,...activeFilter}))
-  if(studio) tools.push(tool('studio','Official Studio MCP. First list_roblox_studios. params: studio_id + search_game_tree {datamodel_type Edit|Client|Server, path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path} | script_grep {datamodel_type, query} | get_console_output (view digest).',{source:{type:'string',enum:sources},params:{type:'object'},...activeFilter},['source']))
+  if(studio) tools.push(tool('studio','Open Roblox place. Without source, query (1..8): definition name, Script.name, Script or Script:10-40. Or source with params: search_game_tree {path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path} | script_grep {query} | get_console_output. studio_id only if several are open; datamodel_type Edit by default.',{source:{type:'string',enum:sources},params:{type:'object'},...activeFilter}))
   if(store) tools.push(tool('vault','User notes, people and conversations. query: relevant excerpts; array adds synonyms. title: read note (start/end). note {title,type nota|pessoa|conversa|decisao,text,files?,append?}: save, only on user request.',{query:filter.query,title:str,start:num,end:num,budgetTokens:num,note:{type:'object'}}))
   function listing() {
     const withUi=ui()
@@ -107,7 +107,7 @@ async function serve(args) {
     if(!compact)return tools.map(t=>t.name==='connect'&&withUi?linked:t)
     const ops=tools.map(t=>t.name).filter(n=>!(withUi&&n==='connect'))
     if(lean)return [{...require('./lean.cjs').definition,_meta:session.upfront},...(withUi?[linked]:[])]
-    const combined=tool('rtkx',session.about+' Search/recall: id. Auto: definition by name (file optional), scene, records.'+(root?' project_find: literals, globs, countOnly, auto.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
+    const combined=tool('rtkx',session.about+' Search/recall: id. Auto: definition by name (file optional), scene, records.'+(studio?' studio query: name, Script or Script:10-40 from the open place; or source+params.':'')+(root?' project_find: literals, globs, countOnly, auto.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
       {op:{type:'string',enum:ops},...Object.assign({},...tools.filter(t=>ops.includes(t.name)).map(t=>t.inputSchema.properties)),query:filter.query},['op'])
     // Shorter, and the server already names a wrong option.
     delete combined.inputSchema.additionalProperties
@@ -115,24 +115,47 @@ async function serve(args) {
     return withUi?[combined,linked]:[combined]
   }
   server.setRequestHandler(ListToolsRequestSchema,()=>({tools:listing()}))
-  let connecting
+  let connecting,official
   const places=new Map()
   function rememberStudios(result) {
     const list=JSON.parse(result.content[0].text).studios
     if(!Array.isArray(list))throw Error('Invalid Studio response')
     places.clear()
     for(const item of list)if(item.id && Number(item.placeId)>0)places.set(item.id,String(item.placeId))
-    return list.length
+    return list
   }
   async function connect() {
     const c=new Client(info)
     const command=studio==='auto'?require('./studio-path.cjs')():studio
     await c.connect(new StdioClientTransport({command}))
-    c.onclose=()=>{connecting=undefined}
+    c.onclose=()=>{connecting=official=undefined}
     client=c
     return c
   }
   const upstream=()=>connecting??=connect().catch(e=>{connecting=undefined;throw e})
+  // Input schemas of the running Studio version. Without them nothing is filled in.
+  const schemas=()=>official??=upstream().then(c=>c.listTools()).then(r=>new Map(r.tools.map(t=>[t.name,t.inputSchema])),()=>{official=undefined;return new Map()})
+  async function onlyStudio(){
+    const result=await (await upstream()).callTool({name:'list_roblox_studios',arguments:{}})
+    if(result.isError)throw Error('Studio unavailable')
+    const list=rememberStudios(result)
+    if(list.length===1)return list[0].id
+    throw Error(list.length?list.length+' Studios are open. Pass params.studio_id:\n'+list.map(s=>s.id+' '+(s.name??'')).join('\n'):'No Roblox Studio is open')
+  }
+  // The only open Studio and the place itself (Edit) are the defaults of every read except the console.
+  async function fill(source,given={}){
+    if(!given||typeof given!=='object'||Array.isArray(given))throw Error('params must be an object')
+    const params={...given},required=(await schemas()).get(source)?.required??[]
+    if(source==='script_read'&&params.target_file===undefined&&typeof params.path==='string'){params.target_file=params.path;delete params.path}
+    if(params.datamodel_type===undefined&&source!=='get_console_output'&&required.includes('datamodel_type'))params.datamodel_type='Edit'
+    if(params.studio_id===undefined&&required.includes('studio_id'))params.studio_id=await onlyStudio()
+    return params
+  }
+  function scopes(source,params){
+    const sorted=Object.entries(params).sort(([a],[b])=>a.localeCompare(b))
+    const stable=sorted.map(([key,v])=>key==='studio_id'&&places.has(v)?['place',places.get(v)]:[key,v])
+    return [createHash('sha256').update(JSON.stringify([source,sorted])).digest('hex'),JSON.stringify([source,stable])]
+  }
   function usage() {
     const out={...stats}
     if(searchCache)out.searchCache=searchCache.stats()
@@ -346,18 +369,24 @@ async function serve(args) {
         if(a.audit) return reply(audit(ctx.get(id),a.limit))
         return reply(ctx.search(id,a.query,a.limit,a.offset,a.take,a.prior))
       }
-      async function capture(raw,label,scope,preferenceScope=scope) {
-        const old=a.since?ctx.get(a.since):null
-        if(old && old.scope!==scope) throw Error('Different sources')
-        const d=ctx.put(raw,label,scope)
+      // sent: what the source tool returned, when the snapshot keeps a cleaner text. Savings count that.
+      function keep(raw,label,scope,preferenceScope=scope,sent=raw){
+        const d=ctx.put(raw,label,scope),bytes=sent===raw?d.bytes:Buffer.byteLength(sent)
         d.preferenceScope=preferenceScope
         stats.captures++
-        ledger.sourceBytes=d.bytes
-        stats.sourceBytes+=d.bytes
+        ledger.sourceBytes+=bytes
+        stats.sourceBytes+=bytes
         if(meter){
-          ledger.sourceTokens=d.tokens??=count(raw)
-          stats.sourceTokens+=ledger.sourceTokens
+          const n=sent===raw?d.tokens??=count(raw):count(sent)
+          ledger.sourceTokens=(ledger.sourceTokens??0)+n
+          stats.sourceTokens+=n
         }
+        return d
+      }
+      async function capture(raw,label,scope,preferenceScope=scope,sent=raw) {
+        const old=a.since?ctx.get(a.since):null
+        if(old && old.scope!==scope) throw Error('Different sources')
+        const d=keep(raw,label,scope,preferenceScope,sent)
         if(!a.view)return old?reply(delta(old,d)):preview(d.id)
         const result=await preview(d.id)
         if(a.prior!==undefined)return result
@@ -389,7 +418,7 @@ async function serve(args) {
             try{
               const result=await (await upstream()).callTool({name:'list_roblox_studios',arguments:{}})
               if(result.isError)throw Error('Studio unavailable')
-              status.studio={sessions:rememberStudios(result)}
+              status.studio={sessions:rememberStudios(result).length}
             }catch(e){status.studio={error:e.message}}
           }
           const newer=await update
@@ -465,21 +494,56 @@ async function serve(args) {
           return await capture(raw,label,scope)
         }
         case 'studio': {
+          const code=require('./studio-code.cjs')
+          if(a.source===undefined){
+            if(a.query===undefined)throw Error('Use studio with query (definition name, Script.name, Script or Script:10-40) or with source and params')
+            const c=await upstream()
+            return reply(await code.lookup({
+              async call(name,args){
+                const r=await c.callTool({name,arguments:args}),text=r.content?.find(x=>x.type==='text')?.text??''
+                if(r.isError||!text)throw Error((text.replace(/^\S*sabuiltin_\S+:\d+: /,'')||'Studio returned no text').slice(0,500))
+                return text
+              },
+              put:(raw,target,params,sent)=>keep(raw,target.replace(/^game\./,'')+' script_read',...scopes('script_read',params),sent)
+            },{...a,params:await fill('script_read',a.params)}))
+          }
           if(!sources.includes(a.source)) throw Error('Unsupported Studio operation')
+          // The text to find belongs to the official tool, not to a search inside its reply.
+          if(a.source==='script_grep'&&typeof a.query==='string'&&a.params?.query===undefined)a={...a,params:{...a.params,query:a.query},query:undefined}
+          const params=await fill(a.source,a.params),bare=!['view','query','take','since','audit','prior'].some(k=>a[k]!==undefined)
+          // A range is cut here from the whole script, so rows are always the real script lines.
+          const from=a.source==='script_read'?params.start_line_one_indexed:undefined,to=params.end_line_one_indexed_inclusive??params.end_line_one_indexed
+          if(from!==undefined)for(const k of ['should_read_entire_file','start_line_one_indexed','end_line_one_indexed_inclusive','end_line_one_indexed'])delete params[k]
           const c=await upstream()
-          const result=await c.callTool({name:a.source,arguments:a.params??{}})
+          const result=await c.callTool({name:a.source,arguments:params})
           if(a.source==='list_roblox_studios'&&!result.isError){
             try{rememberStudios(result)}catch{places.clear()}
           }
           if(result.isError||a.source==='list_roblox_studios'||result.content?.length!==1||
              result.content[0].type!=='text'||result.structuredContent) return result
-          const text=result.content[0].text
-          if(/^\s*(error\b|exception\b|failed\b|traceback\b)/i.test(text)||
-             (Buffer.byteLength(text)<1024&&!a.take&&!a.since&&!a.audit&&!a.view&&!Array.isArray(a.query))) return result
-          const params=Object.entries(a.params??{}).sort(([a],[b])=>a.localeCompare(b))
-          const scope=createHash('sha256').update(JSON.stringify([a.source,params])).digest('hex')
-          const stable=params.map(([key,v])=>key==='studio_id'&&places.has(v)?['place',places.get(v)]:[key,v])
-          try { return await capture(text,a.source,scope,JSON.stringify([a.source,stable])) }
+          const text=result.content[0].text,[scope,stable]=scopes(a.source,params)
+          const source=a.source==='script_read'?code.script(text):null
+          if(source?.first===1){
+            const label=String(params.target_file).replace(/^game\./,''),rows=source.text.match(/[^\n]*\n|[^\n]+$/g)??['']
+            const [start,end]=from===undefined?[1,rows.length]:[Number(from),Math.min(Number(to??rows.length),rows.length)]
+            if(from!==undefined&&(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start))throw Error(label+' has '+rows.length+' rows. Use start_line_one_indexed and end_line_one_indexed_inclusive')
+            const sent=from===undefined?text:code.numbered(rows.slice(start-1,end),start)
+            if(!bare)return await capture(source.text,label+' script_read',scope,stable,sent)
+            const d=keep(source.text,label+' script_read',scope,stable,sent)
+            if(from!==undefined)return reply(d.id+' '+label+' rows '+start+'-'+end+' of '+rows.length+'\n'+rows.slice(start-1,end).join(''))
+            if(d.bytes<=code.WHOLE)return reply(d.id+' '+label+' '+rows.length+' rows\n'+d.raw)
+            return reply(await require('./outline.cjs').outline(d))
+          }
+          if(/^\s*(error\b|exception\b|failed\b|traceback\b)/i.test(text))return result
+          if(bare&&a.source==='script_grep'){
+            const found=code.matches(text),short=found&&code.summary(found)+'\n'+code.grouped(found,params.query)
+            if(short&&Buffer.byteLength(short)<Buffer.byteLength(text))return reply(keep(text,a.source,scope,stable).id+' '+short)
+          }
+          if(Buffer.byteLength(text)<1024&&!a.take&&!a.since&&!a.audit&&!a.view&&!Array.isArray(a.query)) return result
+          // The first rows of a tree or a log rarely answer anything. Show all of it, condensed.
+          if(bare&&a.source==='search_game_tree')a={...a,view:'outline'}
+          if(bare&&a.source==='get_console_output')a={...a,view:'digest'}
+          try { return await capture(text,a.source,scope,stable) }
           catch(e) {
             if(/^(Expected UTF-8|Limit 100000|Index too large)/.test(e.message))return result
             throw e

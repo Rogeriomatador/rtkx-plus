@@ -36,7 +36,7 @@ test('outline finds symbols and exact block ends across languages',async()=>{
   }
   const md=await outline(doc('# A\ntext\n## B\nmore\n# C\n','r.md'))
   assert.match(md,/\n1-4 # A\n 3-4 ## B\n5 # C$/)
-  await assert.rejects(outline(doc('[{"fullPath":"a","className":"B"}]','t')),/records/)
+  assert.match(await outline(doc('[{"fullPath":"a","className":"B"},{"fullPath":"a.c","className":"D"}]','t')),/tree 2 instances\na B\n c D$/)
   // Keywords must be whole words: these are data, not declarations.
   const {symbolic}=require('./outline.cjs')
   for(const s of ['implosao=PI.."a.dds",','modulo = 3','fnord(x)','structure.x = 1','if (x) {','return foo(a)','else if (y) {','reason: String(reason)','label: f(x) {'])

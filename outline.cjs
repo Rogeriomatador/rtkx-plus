@@ -60,8 +60,27 @@ function blockEnd(lines,i,heading) {
   if(next===undefined||width(next)<=width(lines[i]))return i+1
   return null
 }
+// Instances indented under their nearest shown ancestor. `path/` is a parent that is not in the result.
+function tree(d,{limit=200,offset=0}) {
+  if(!Number.isInteger(limit)||limit<1||limit>400||!Number.isInteger(offset)||offset<0)throw Error('Invalid outline page')
+  const known=new Set(['name','className','fullPath','parentName','childSummary','unexploredChildCount']),other=new Set(),stack=[],out=[]
+  const text=s=>/[\r\n]|^\s|\s$|^$/.test(s)?JSON.stringify(s):s
+  const under=full=>{while(stack.length&&!full.startsWith(stack.at(-1)+'.'))stack.pop();return ' '.repeat(Math.min(stack.length,12))}
+  const rest=full=>stack.length?full.slice(stack.at(-1).length+1):full
+  for(const row of d.rows.slice(offset,offset+limit)){
+    const x=JSON.parse(row),name=String(x.name??x.fullPath.split('.').at(-1)),parent=x.fullPath.endsWith('.'+name)?x.fullPath.slice(0,-name.length-1):''
+    for(const k of Object.keys(x))if(!known.has(k))other.add(k)
+    let pad=under(x.fullPath)
+    if(parent&&stack.at(-1)!==parent){out.push(pad+text(rest(parent))+'/');stack.push(parent);pad=under(x.fullPath)}
+    out.push(pad+text(rest(x.fullPath))+' '+x.className+(x.childSummary?' +'+x.childSummary:x.unexploredChildCount?' +'+x.unexploredChildCount+' children':''))
+    stack.push(x.fullPath)
+  }
+  const end=Math.min(d.rows.length,offset+limit)
+  return [d.id+' tree '+d.rows.length+' instances'+(d.note?' '+d.note:'')+(end<d.rows.length?' next='+end:'')+(other.size?' other fields: '+[...other].slice(0,8).join(',')+' (view auto)':''),...out].join('\n')
+}
 async function outline(d,a={}) {
-  if(d.type!=='lines')throw Error('Outline reads text snapshots. Use select or group on records.')
+  if(d.type==='tree')return tree(d,a)
+  if(d.type!=='lines')throw Error('Outline reads text snapshots. Use view auto, or select and group with fields, on records.')
   const {limit=80,offset=0}=a
   if(!Number.isInteger(limit)||limit<1||limit>400||!Number.isInteger(offset)||offset<0)throw Error('Invalid outline page')
   const {items,ends}=await symbols(d)

@@ -52,8 +52,10 @@ function cutout(p,forced){
   if(p.a){let c=0;for(let i=0;i<n;i++)if(p.a[i]>=128){out[i]=1;c++}return {mask:out,plain:c<n*.97?1:0,back:null,touch:0}}
   const L=labs(p),rim=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x<3||y<3||x>=w-3||y>=h-3)rim.push(y*w+x)
   const back=surface(L,w,h,rim),G=new Float32Array(n),R=new Float32Array(n),shade=new Uint8Array(n)
+  // In a picture without colors a gray piece looks like a shadow, so only a light shade counts as one.
+  let tinted=0;for(let i=0;i<n;i+=7)if(Math.hypot(L[i*3+1],L[i*3+2])>5)tinted++;const dark=tinted>n/7*.004?.52:.2
   for(let i=0;i<n;i++){
-    const x=i%w,y=i/w|0,b=back(i),dl=L[i*3]-b[0],dc=Math.hypot(L[i*3+1]-b[1],L[i*3+2]-b[2]);R[i]=Math.hypot(dl,dc*1.4);shade[i]=dl<0&&dl>-.52*b[0]&&dc<4.5+Math.abs(dl)*.2?1:0
+    const x=i%w,y=i/w|0,b=back(i),dl=L[i*3]-b[0],dc=Math.hypot(L[i*3+1]-b[1],L[i*3+2]-b[2]);R[i]=Math.hypot(dl,dc*1.4);shade[i]=dl<0&&dl>-dark*b[0]&&dc<4.5+Math.abs(dl)*.2?1:0
     if(x&&y&&x<w-1&&y<h-1){let g=0;for(let a=0;a<3;a++){const at=j=>L[j*3+a];g+=((at(i+1)-at(i-1))/2)**2+((at(i+w)-at(i-w))/2)**2}G[i]=Math.sqrt(g)}
   }
   const rg=rim.map(i=>G[i]).sort((a,b)=>a-b),rr=rim.map(i=>R[i]).sort((a,b)=>a-b),noise=rg[Math.floor(rg.length*.95)],wall=Math.max(3.4,Math.min(9,noise*2.5)),T=Math.max(6,Math.min(20,rr[Math.floor(rr.length*.9)]*1.8+3))
@@ -80,7 +82,7 @@ function cutout(p,forced){
   {
     const band=Math.max(4,Math.round(Math.max(w,h)/75)),core=Uint8Array.from(out),wide=Uint8Array.from(out);grow(core,band,0);grow(wide,3,1)
     const again=[],far=new Uint8Array(n);for(let i=0;i<n;i++){if(forced?.[i]===2||!wide[i]&&!forced?.[i])far[i]=1;else if(!core[i]&&!forced?.[i]&&i>=w&&i<n-w&&i%w&&i%w<w-1)again.push(i)}
-    const tint=i=>{const b=back(i),dl=L[i*3]-b[0];return dl<2&&dl>-.6*b[0]&&Math.hypot(L[i*3+1]-b[1],L[i*3+2]-b[2])<16}
+    const tint=i=>{const b=back(i),dl=L[i*3]-b[0];return dl<2&&dl>-Math.min(.6,dark*1.15)*b[0]&&Math.hypot(L[i*3+1]-b[1],L[i*3+2]-b[2])<16}
     if(again.length<n*.3){
       const was=Uint8Array.from(out);for(const i of again)out[i]=1;for(const i of split(L,w,h,far,again,i=>R[i]>T*1.4&&!tint(i)?.35:0))out[i]=0
       // A dark line inside the object is not a way through it.

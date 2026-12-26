@@ -7,11 +7,11 @@ function png({w,h,rgb}){
   const chunk=(t,d)=>{const b=Buffer.alloc(d.length+12);b.writeUInt32BE(d.length);b.write(t,4,'latin1');d.copy(b,8);b.writeUInt32BE(crc(b.subarray(4,d.length+8)),d.length+8);return b},head=Buffer.alloc(13);head.writeUInt32BE(w);head.writeUInt32BE(h,4);head[8]=8;head[9]=2
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',head),chunk('IDAT',zlib.deflateSync(raw,{level:8})),chunk('IEND',Buffer.alloc(0))])
 }
-const LIMIT=40e6
+const LIMIT=120e6
 function readPng(b){
   let o=8,w,h,depth,type,lace,plte,trns;const data=[]
   while(o<b.length){const n=b.readUInt32BE(o),t=b.toString('latin1',o+4,o+8),d=b.subarray(o+8,o+8+n);if(t==='IHDR'){w=d.readUInt32BE();h=d.readUInt32BE(4);depth=d[8];type=d[9];lace=d[12]}else if(t==='PLTE')plte=d;else if(t==='tRNS')trns=d;else if(t==='IDAT')data.push(d);else if(t==='IEND')break;o+=n+12}
-  if(!w||!h||w*h>LIMIT)throw Error('Picture is too large or damaged')
+  if(!w||!h)throw Error('The picture is damaged. Send it again');if(w*h>LIMIT)throw Error('The picture is '+w+' x '+h+'. Send a smaller copy, up to '+LIMIT/1e6+' million points')
   if(lace)throw Error('Interlaced PNG is not supported. Save it again as a normal PNG or JPEG')
   const ch={0:1,2:3,3:1,4:2,6:4}[type],bpp=Math.max(1,ch*depth>>3),line=Math.ceil(w*ch*depth/8),raw=zlib.inflateSync(Buffer.concat(data),{maxOutputLength:(line+1)*h+1024}),px=Buffer.alloc(line*h)
   for(let y=0;y<h;y++){const f=raw[y*(line+1)];for(let x=0;x<line;x++){const v=raw[y*(line+1)+1+x],a=x>=bpp?px[y*line+x-bpp]:0,u=y?px[(y-1)*line+x]:0,c=x>=bpp&&y?px[(y-1)*line+x-bpp]:0;let p=0;if(f===1)p=a;else if(f===2)p=u;else if(f===3)p=a+u>>1;else if(f===4){const q=a+u-c,A=Math.abs(q-a),B=Math.abs(q-u),C=Math.abs(q-c);p=A<=B&&A<=C?a:B<=C?u:c}px[y*line+x]=v+p&255}}
@@ -22,10 +22,14 @@ function readPng(b){
 }
 function read(file){
   const size=fs.statSync(file,{throwIfNoEntry:false});if(!size?.isFile())throw Error('Picture not found: '+file);if(size.size>60e6)throw Error('Picture is over 60 MB')
-  const b=fs.readFileSync(file)
-  if(b[0]===137&&b[1]===80)return readPng(b)
-  if(b[0]===255&&b[1]===216){const j=require('jpeg-js').decode(b,{useTArray:true,formatAsRGBA:false,maxResolutionInMP:40,maxMemoryUsageInMB:900}),r={w:j.width,h:j.height,rgb:j.data};return turned(r,exif(b))}
-  throw Error('Use a PNG or JPEG picture. This file starts as '+b.toString('latin1',0,12).replace(/[^\x20-\x7e]/g,'.'))
+  return decode(fs.readFileSync(file))
+}
+function decode(b){
+  const broken=()=>Error('The picture is damaged or incomplete. Send it again')
+  if(b[0]===137&&b[1]===80)try{return readPng(b)}catch(e){throw /^The picture|^Interlaced/.test(e.message)?e:broken()}
+  if(b[0]===255&&b[1]===216){let j;try{j=require('jpeg-js').decode(b,{useTArray:true,formatAsRGBA:false,maxResolutionInMP:LIMIT/1e6,maxMemoryUsageInMB:2600})}catch(e){throw /limit exceeded/.test(e.message)?Error('The picture is too large to open here. Send a smaller copy, up to '+LIMIT/1e6+' million points'):broken()}const r={w:j.width,h:j.height,rgb:j.data};return turned(r,exif(b))}
+  const head=b.toString('latin1',0,16),kind=/WEBP/.test(head)?'WebP':/^GIF/.test(head)?'GIF':/^BM/.test(head)?'BMP':/ftyp(heic|heix|mif1|avif)/.test(head)?'HEIC or AVIF':null
+  throw Error(kind?'This is a '+kind+' picture. Save it as PNG or JPEG first':'Use a PNG or JPEG picture'+(b.length?'':'. This file is empty'))
 }
 // Phones save the side that is up in the Exif data.
 function exif(b){let o=2;while(o+4<b.length&&b[o]===255){const n=b.readUInt16BE(o+2);if(b[o+1]===225&&b.toString('latin1',o+4,o+8)==='Exif'){const t=o+10,le=b[t]===73,r16=q=>le?b.readUInt16LE(q):b.readUInt16BE(q),r32=q=>le?b.readUInt32LE(q):b.readUInt32BE(q),d=t+r32(t+4);if(d+2>b.length)return 1;for(let i=0,c=r16(d);i<c&&d+14+i*12<b.length;i++)if(r16(d+2+i*12)===274)return r16(d+10+i*12);return 1}if(b[o+1]===218)break;o+=n+2}return 1}

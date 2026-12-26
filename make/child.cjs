@@ -10,7 +10,8 @@ function job(j){
   if(j.action==='photo')return measure(j,stem,picture(j.file))
   const traces=new Map(),read=n=>{const f=path.resolve(dir,n);if(!traces.has(f)){let t;try{t=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){throw Error('trace "'+n+'": '+(e.code==='ENOENT'||e.code==='ERR_ACCESS_DENIED'?'file not found beside the recipe. Make it with: rtkx make photo IMAGE':'not a file of rtkx make photo'))}if(t.kind!=='object'||!t.all)throw Error('trace "'+n+'" is not a file of rtkx make photo');traces.set(f,t)}return traces.get(f)}
   let shape;const named=/\bphoto\(\s*['"]([^'"]+)['"]/.exec(j.code)?.[1]??null,ref=j.ref??(named?path.resolve(dir,named):null)
-  if(ref&&!/\.json$/i.test(ref)&&fs.existsSync(ref)){const p=picture(ref);shape=p.w/p.h}
+  const there=f=>{try{return fs.existsSync(f)}catch{return false}};if(ref&&!there(ref))throw Error('photo "'+path.basename(ref)+'": file not found beside the recipe')
+  if(ref&&!/\.json$/i.test(ref)){const p=picture(ref);shape=p.w/p.h}
   const build=(code,o={})=>program.build(code,{file:path.basename(j.file),aspect:shape,phone:j.phone,trace:(n,k)=>photo.tracing(read(n),k),...o}),scene=build(j.code)
   const traced=(j.ref&&/\.json$/i.test(j.ref)?read(path.relative(dir,j.ref)):null)??(scene.ref&&/\.json$/i.test(scene.ref)?read(scene.ref):null),tall=scene.tall??(()=>{const b=program.bounds(scene.parts);return b.hi[1]-b.lo[1]})()
   const b=scene.parts.length?program.bounds(scene.parts):{lo:[0,0,0],hi:[0,0,0]},notes=require('./advise.cjs').advise(scene),k=n=>n>=1e4?Math.round(n/1e3)+' thousand':n
@@ -58,6 +59,7 @@ function job(j){
   throw Error('unknown job')
 }
 function measure(j,stem,p){
+  if(Math.min(p.w,p.h)<24)throw Error('The picture is only '+p.w+' x '+p.h+'. Send a larger one')
   const whole=p;if(j.box)p=im.crop(p,j.box)
   let o=null;if(!j.place)try{o=photo.object(p,{flip:j.flip,add:j.add??[],drop:j.drop??[],max:j.big?1300:900})}catch(e){if(j.object)throw e}
   const looks=o&&(j.object||o.plain>.8&&o.touch<.04)
@@ -70,8 +72,8 @@ function measure(j,stem,p){
       stem+'.paper.png ('+tokens(sheet)+' tokens): the object on ruled paper, in the units of the recipe. Look at it and read the coordinates of each part from it. If the cut is wrong: --add x,y,x,y,x,y (is object) or --drop x,y,... (is background), in pixels of the photo',
       'In the recipe: const t = trace("'+stem+'.trace.json", '+tall+'). t.all, t.cut(y0, y1), t.even(...) are outlines for inflate and extrude, t.width(y) a number'].join('\n')}
   }
-  const s=photo.place(p),r=photo.ruled(p,j.big?1100:760)
-  return {files:[file(stem+'.ruled.png',r)],text:['place, '+whole.w+' x '+whole.h+(j.box?' (box)':''),s.sky?'sky '+s.sky.share+'% of the picture, '+s.sky.colors.join(' to ')+'. Skyline from the top, left to right: '+s.sky.line.join(' '):'no clear sky','colors (share, middle across and down): '+s.palette.map(c=>c.color+' '+photo.word(c.color)+' '+c.share+'% at '+c.at.join(',')).join('; '),
+  const s=photo.place(p),r=photo.ruled(p,j.big?1100:760),flat=s.palette[0]?.share+(s.sky?.share??0)>=98&&s.palette.length<2
+  return {files:[file(stem+'.ruled.png',r)],text:[...(flat?['! this picture is one flat color: nothing in it to copy. Ask for the right file']:[]),'place, '+whole.w+' x '+whole.h+(j.box?' (box)':''),s.sky?'sky '+s.sky.share+'% of the picture, '+s.sky.colors.join(' to ')+'. Skyline from the top, left to right: '+s.sky.line.join(' '):'no clear sky','colors (share, middle across and down): '+s.palette.map(c=>c.color+' '+photo.word(c.color)+' '+c.share+'% at '+c.at.join(',')).join('; '),
     stem+'.ruled.png ('+tokens(r)+' tokens): the photo with rulers from 0 to 1. Decide horizon (height of the far horizon on that ruler), fov (vertical: 35 telephoto, 50 normal, 65 wide) and eye (studs above the ground, 6 for a person)',
     'In the recipe: const p = photo("'+path.basename(j.file)+'", {horizon, fov, eye}). p.spot([left, top, right, bottom]) gives {at, w, h} of what stands on the ground there, p.at(x, y) a ground point, p.far(x, distance) and p.tall(x, y, point) the rest'].join('\n')}
 }

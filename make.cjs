@@ -53,7 +53,7 @@ function child(job,reads,{timeout=170000}={}){
   const allow=[...new Set([__dirname,...reads.map(f=>path.resolve(f))])],node=process.execPath
   const r=spawnSync(node,['--permission',...allow.map(f=>'--allow-fs-read='+f+(fs.statSync(f,{throwIfNoEntry:false})?.isDirectory()?path.sep+'*':'')),'--no-warnings','--disallow-code-generation-from-strings','--max-old-space-size=3000',path.join(HERE,'child.cjs')],{input:JSON.stringify(job),encoding:'utf8',timeout,maxBuffer:400*1024*1024,windowsHide:true,env:{PATH:process.env.PATH??'',SystemRoot:process.env.SystemRoot??''}})
   if(r.error)throw Error(r.error.code==='ETIMEDOUT'?'The recipe took too long. Use fewer pieces or --seconds':r.error.message)
-  let out;try{out=JSON.parse(r.stdout)}catch{throw Error('The drawing process stopped: '+(r.stderr||'').trim().split('\n').slice(-2).join(' ').slice(0,400))}
+  let out;try{out=JSON.parse(r.stdout)}catch{if(/heap|memory/i.test(r.stderr??'')||r.status===134)throw Error('The recipe needs too much memory. Use fewer copies, or larger pieces');throw Error('The drawing process stopped: '+(r.stderr||'').trim().split('\n').slice(-2).join(' ').slice(0,400))}
   if(out.error)throw Error(out.error);return out
 }
 const need=f=>{const s=fs.statSync(f,{throwIfNoEntry:false});if(!s?.isFile())throw Error('File not found: '+f);if(s.size>60e6)throw Error('File over 60 MB: '+f);return path.resolve(f)}

@@ -42,7 +42,7 @@ test('photo of an object: cut out, measured, drawn, fitted and built',async t=>{
   const said=await cli(dir,'photo',path.join(dir,'escudo.png'),'--tall','4');assert.match(said,/object on a plain background, 4 tall/);assert.ok(fs.existsSync(path.join(dir,'escudo.trace.json')));assert.ok(fs.existsSync(path.join(dir,'escudo.paper.png')))
   const half=[[0,0],[.9,.75],[1.05,1.9],[1.05,4]],shape=JSON.stringify([...half,...half.slice(1).reverse().map(([x,y])=>[-x,y])])
   fs.writeFileSync(f,"look('studio')\nconst t=trace('escudo.trace.json',4)\nmat('red','#5a6a9a')\nmat('bar','#d6aa46')\nextrude("+shape+",{depth:.3,mat:'red'})\nbox([.36,3.8,.5],[0,.1,0],'bar')\n")
-  const before=await cli(dir,'draw',f),a=Number(/outline (\d+)%/.exec(before)[1]),after=await cli(dir,'fit',f,'--seconds','6'),b=Number(/-> ([\d.]+)%/.exec(after)[1])
+  const before=await cli(dir,'draw',f),a=Number(/outline (\d+)%/.exec(before)[1]),after=await cli(dir,'fit',f,'--seconds','12'),b=Number(/-> ([\d.]+)%/.exec(after)[1])
   assert.ok(a>60,before);assert.ok(b>a&&b>94,a+' then '+b);const code=fs.readFileSync(f,'utf8');assert.doesNotMatch(code,/#5a6a9a/);const [r,,bl]=/'red','#(..)(..)(..)/.exec(code).slice(1).map(x=>parseInt(x,16));assert.ok(r>bl+40,'the blue became red')
   const built=await cli(dir,'build',f,'--out',path.join(dir,'out'));assert.match(built,/Roblox parts in 1 script/);const luau=fs.readFileSync(path.join(dir,'out','escudo.luau'),'utf8');assert.match(luau,/ChangeHistoryService/);assert.doesNotMatch(luau,/HttpService|loadstring|require\(/)
   const g=JSON.parse(fs.readFileSync(path.join(dir,'out','escudo.models.gltf'),'utf8'));assert.equal(g.asset.version,'2.0');assert.ok(g.nodes.some(n=>n.name==='rtkx_x'))
@@ -116,6 +116,18 @@ test('with the smooth models in the place nothing is built twice and nothing is 
 test('light in the ground goes around the rocks, so no piece of it comes out loose on the other side',()=>{
   const s=run("land({size:[120,120],h:()=>0});for(let i=0;i<9;i++)rock({at:[Math.sin(i*.7)*16,Math.cos(i*.7)*16],r:3.5});cracks({at:[0,0],r:34,w:.5,mat:'fire'})"),k=s.parts.find(p=>s.groups[p.g]==='cracks'),rocks=s.parts.filter(p=>s.groups[p.g]==='rock');assert.ok(k.v.length>600&&rocks.length>=9)
   for(let i=0;i<k.v.length;i+=9)for(const q of rocks)assert.ok(Math.hypot(k.v[i+3]+k.p[0]-q.p[0],k.v[i+5]+k.p[2]-q.p[2])>q.s[0]*.75,'under a rock')
+})
+test('a broken recipe gets one plain line back, never a trace, a hang or a way out',async t=>{
+  const dir=folder(t),f=path.join(dir,'x.js'),say=async code=>{fs.writeFileSync(f,code);try{return 'OK '+await cli(dir,'build',f,'--out',dir)}catch(e){return e.message}}
+  for(const [code,want] of [['',/nothing was built/],['uma espada bonita',/line 1: Unexpected/],['throw null',/^Recipe: null/],["throw {toString(){return 'x'.repeat(9e5)}}",/^Recipe: x{100}/],['box([1e9,1,1],[0,0,0])',/over 20000 studs/],['box([1,1,1],[1e12,0,0])',/studs away/],['box([0,0,0],[0,0,0])',/too small to see/],['tube([[0,0,0],[0,0,0]],{r:1})',/too small|points/],["land({size:[20000,9]})",/1 to 2048 studs/],["photo('no.png');box([1,1,1],[0,0,0])",/no\.png": file not found/],["tree('x')",/options go inside/],["require('fs')",/require is not defined/],["box.constructor.constructor('return process')()",/disallowed/]]){const o=await say(code);assert.match(o,want,code);assert.ok(o.length<460&&!/\n\s+at |node:/.test(o),o)}
+  assert.match(await say('box([-3,1,1],[0,0,0]);house(null)'),/^OK/);const p=await say("for(let i=0;i<9e4;i++)print('x'.repeat(90));box([1,1,1],[0,0,0])");assert.match(p,/and \d+ more lines/);assert.ok(p.length<2600)
+})
+test('a picture that cannot be used says why in words for a person',async t=>{
+  const dir=folder(t),say=async(name,b)=>{const f=path.join(dir,name);fs.writeFileSync(f,b);try{return 'OK '+await cli(dir,'photo',f,'--tall','4')}catch(e){return e.message}},good=picture(),big=Buffer.from(good);big.writeUInt32BE(100000,16);big.writeUInt32BE(100000,20)
+  for(const [n,b,want] of [['a.png','',/file is empty/],['b.png',good.subarray(0,good.length>>1),/damaged or incomplete/],['c.jpg',Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(900,7)]),/damaged or incomplete/],['d.png',big,/100000 x 100000\. Send a smaller copy/],['e.jpg','RIFF....WEBPVP8 ',/a WebP picture/],['f.png',im.png(im.blank(9,9)),/only 9 x 9/],['g.png',im.png(im.blank(300,200,[255,255,255])),/one flat color/]]){const o=await say(n,b);assert.match(o,want,n)}
+})
+test('things put together with small mistakes come out in one piece, or a line says which part is loose',()=>{
+  const {islands,thing,kinds}=require('./scripts/random-things.cjs');for(const k of kinds)for(let i=0;i<4;i++){const code=thing(k,i),s=run(code);assert.ok(!islands(s).air||s.check?.length,k+' '+i+' '+code)}
 })
 test('glTF: shared meshes, faces that exist, and textures that repeat without a seam',()=>{
   const s=run("tree({at:[0,0]});tree({at:[20,0]});tree({at:[40,0]});house({at:[0,20]})"),g=JSON.parse(R.gltf(s).text),data=Buffer.from(g.buffers[0].uri.split(',')[1],'base64');assert.equal(data.length,g.buffers[0].byteLength);assert.ok(g.nodes.length>g.meshes.length);assert.ok(g.images.length>=4)

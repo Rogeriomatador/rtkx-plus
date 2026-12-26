@@ -139,6 +139,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
     cone:(r,h,at,m,o={})=>{b.mesh(shapes.lathe([[r,0],[o.top??0,h]],{sides:o.sides??20}),m,{...o,at:place(at)});check()},
     // The ground of a map: size [w,d], h(x,z) in studs. In Roblox it becomes real terrain.
     land:({size=[200,200],h=()=>0,mat='ground',step,at=[0,0],paint}={})=>{
+      if(!Array.isArray(size)||!size.every(x=>num(x)&&x>0&&x<=2048))throw Error('land: size [w, d] from 1 to 2048 studs. A person is 5 tall')
       step??=Math.max(1.5,Math.min(4,Math.max(...size)/110))
       const nx=Math.min(256,Math.ceil(size[0]/step)),nz=Math.min(256,Math.ceil(size[1]/step)),sx=size[0]/nx,sz=size[1]/nz,x0=at[0]-size[0]/2,z0=at[1]-size[1]/2,H=new Float64Array((nx+1)*(nz+1)),kinds=[],K=[]
       b.mat(mat)
@@ -151,7 +152,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
       land=b.land={nx,nz,sx,sz,x0,z0,H:[...H],kinds,K,level,shape,bare:!paint,at:(x,z)=>{if(x<x0-12||z<z0-12||x>x0+nx*sx+12||z>z0+nz*sz+12)return 0;return soil(land,x,z)}}
     },
     trace:(name,tall=1)=>{if(!trace)throw Error('trace reads the file that `rtkx make photo` wrote');scene.ref=name;scene.tall=tall;return trace(name,tall)},
-    print:(...a)=>{if(lines.length<40)lines.push(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(0,300))},
+    print:(...a)=>{const t=a.map(x=>typeof x==='string'?x:JSON.stringify(x)??String(x)).join(' ').slice(0,300);if(lines.length<40&&lines.reduce((n,l)=>n+l.length,t.length)<1500)lines.push(t);else lines.more=(lines.more??0)+1},
     curve:shapes.curve,rad,noise:(x,z,s=1)=>{ // smooth noise, 0 to 1
       const f=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,69069)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296},i=Math.floor(x),j=Math.floor(z),a=x-i,c=z-j,u=a*a*(3-2*a),w=c*c*(3-2*c)
       return (f(i,j)*(1-u)+f(i+1,j)*u)*(1-w)+(f(i,j+1)*(1-u)+f(i+1,j+1)*u)*w
@@ -166,7 +167,8 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
   }
   for(const [name,piece] of Object.entries(kit)){
     if(api[name])continue
-    api[name]=(e={})=>{
+    api[name]=e=>{
+      e??={};if(typeof e!=='object')throw Error(name+'({'+piece.fields.split(',')[0]+', ...}): options go inside { }')
       const known=options(piece.fields)
       for(const k of Object.keys(e))if(!known.includes(k)&&!['at','turn','scale','tilt','mat','name','trim','glass','low','over','keep','glow','base'].includes(k))throw Error(name+': unknown option "'+k+'". It takes '+piece.fields)
       const label=e.name??name
@@ -196,9 +198,16 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
   const context=vm.createContext(Object.assign(Object.create(null),api,{console:{log:api.print},Math,JSON}),{codeGeneration:{strings:false,wasm:false}})
   try{new vm.Script(code,{filename:file}).runInContext(context,{timeout:20000})}
   catch(e){
-    const at=new RegExp(file.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':(\\d+)').exec(e.stack??'')?.[1],text=/^(\w+) is not defined$/.exec(e.message)
+    let why='';try{why=String(e?.message??e).slice(0,400)}catch{why='it threw something that is not an error'}
+    const at=new RegExp(file.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':(\\d+)').exec(String(e?.stack??''))?.[1],text=/^(\w+) is not defined$/.exec(why)
     const near=text&&names.map(n=>[n,distance(n,text[1])]).sort((a,b)=>a[1]-b[1])[0]
-    throw Error('Recipe'+(at?' line '+at:'')+': '+e.message+(near&&near[1]<=2?'. Did you mean '+near[0]+'?':''))
+    throw Error('Recipe'+(at?' line '+at:'')+': '+why+(near&&near[1]<=Math.min(2,text[1].length/3)?'. Did you mean '+near[0]+'?':''))
+  }
+  // Sizes and places that Roblox can hold, before anything is measured.
+  for(const p of b.parts){
+    const who='Recipe: a piece in "'+(scene.groups[p.g]||'no group')+'" ',own=p.size??p.s??p.v;if(own.concat(p.p,p.r).some(x=>!Number.isFinite(x)))throw Error(who+'has a size or place that is not a number')
+    const far=Math.max(...p.p.map(Math.abs));if(far>2e4)throw Error(who+'is '+Math.round(far)+' studs away. Keep everything within 20000')
+    if(p.size)p.size=p.size.map(x=>Math.max(.01,Math.abs(x)));if(Math.max(...(p.size??p.s??[0]))>2e4)throw Error(who+'is over 20000 studs long')
   }
   tidy()
   if(land&&!coarse&&look.small!==0&&!look.plain)small(b,land,mats,random(rng.next()*1e9),phone?.35:num(look.small)?look.small:1)
@@ -215,8 +224,8 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
   // A wide block of water is a lake too.
   for(const p of b.parts)if(!p.pool&&p.size&&mats[p.m].mat==='Water'&&(p.k==='box'||p.k==='cyl')&&Math.abs(p.r[4])>.99&&p.size[0]*p.size[2]>300){p.pool=1;b.pools.push({k:p.k==='box'?'box':'disc',x:p.p[0],y:round(p.p[1]+p.size[1]/2),z:p.p[2],depth:Math.max(4,p.size[1]),turn:Math.atan2(p.r[2],p.r[8]),...(p.k==='box'?{size:[p.size[0],p.size[2]]}:{r:p.size[0]/2})})}
   if(b.pools.length)scene.pools=b.pools
-  scene.lines=lines;scene.forms=b.forms;scene.uses=b.uses;scene.spots=b.spots
-  for(const p of scene.parts){const bad=(p.size??p.s??p.v).concat(p.p,p.r).some(x=>!Number.isFinite(x));if(bad)throw Error('Recipe: a piece in "'+(scene.groups[p.g]||'no group')+'" has a size or place that is not a number')}
+  if(lines.more)lines.push('and '+lines.more+' more lines');scene.lines=lines;scene.forms=b.forms;scene.uses=b.uses;scene.spots=b.spots
+  if(!land){const {lo,hi}=bounds(scene.parts);if(Math.max(...hi.map((x,i)=>x-lo[i]))<.03)throw Error('Recipe: what was built is too small to see')}
   return scene
 }
 // Triangles of a scene, and those of leaves and stones, that can be drawn with more or fewer.

@@ -23,6 +23,7 @@ function advise(scene){
   // What the joints of the recipe could not settle by themselves.
   for(const t of scene.check??[])if(!out.some(x=>x.includes(t.split(/:| /)[0]+' (starts')))out.push(t)
   const mats=new Set(parts.map(p=>p.m)).size;if(parts.length>6&&mats<3)out.push('only '+mats+' material'+(mats>1?'s':'')+'. Three or more tones make it read better')
+  const wide=parts.filter(p=>p.size&&Math.max(...p.size)>2048);if(wide.length)out.push(name(wide[0].g)+': a piece is '+Math.round(Math.max(...wide[0].size))+' studs long, and Roblox stops at 2048. Make it of several')
   const {cost}=require('./library.cjs'),c=cost(scene);if(c.triangles>6e5||c.pieces>6000||c.draws>220)out.push('heavy for a weak phone: '+c.pieces+' pieces, '+Math.round(c.triangles/1e3)+' thousand triangles, about '+c.draws+' draws. Try --phone, fewer copies or detail .5')
   out.cost=c
   return out

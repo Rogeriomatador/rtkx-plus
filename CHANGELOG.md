@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.8.0-beta.4 · Testes e correções
+
+Primeira beta pública da 0.8. A 0.7.0 continua sendo a versão estável. Junta tudo das betas 1 a 3, descritas abaixo, com uma rodada longa de testes.
+
+### Corrigido na criação
+- **Nada em dobro no Roblox.** Com os modelos lisos importados, pedras lapidadas, veios de luz e partes de telhados eram montados duas vezes, e alguns detalhes faltavam. Agora o mapa no Studio tem exatamente as peças do desenho.
+- **Veios contornam as pedras** em vez de sair soltos do outro lado.
+- **Fotos em preto e branco** não perdem mais as partes cinza. Fotos de até 120 milhões de pontos abrem, e uma foto danificada, vazia ou em WebP recebe uma explicação clara.
+- **Receitas com erro** recebem uma linha simples. Tamanhos e distâncias que o Roblox não aceita são avisados antes de montar.
+- **Pedidos comuns que o plano não conhecia:** casa, igreja, prisão, obby, bolo, celular, trono, helicóptero, estátua e outros.
+
+### Corrigido nos scripts
+- `Data` espera todos os salvamentos quando o servidor fecha. Antes, quem saía naquele instante podia perder o progresso. Num lugar não publicado, o jogo funciona sem salvar e avisa.
+- `Combat`: paredes param o golpe, e o script do jogador não fica parado à espera do primeiro acerto.
+- `Net`: limites menores que uma mensagem por segundo funcionam, e texto quebrado não passa.
+- `Zone` e `Wind` atendem avatares de alturas diferentes e árvores que chegam depois.
+
+### Corrigido na instalação
+- **Voltar para a 0.7.0** com `rtkx update --to 0.7.0` tira o que só a 0.8 conhece.
+
+### Testes desta versão
+
+| O quê | Quantos | Resultado |
+|---|---:|---|
+| Objetos montados ao acaso, com folgas de propósito | 2.310 | 1.354 com folgas fechadas, 333 com aviso, nenhum solto sem aviso |
+| Pedidos de uma linha, em português e inglês | 160 | todos com um plano |
+| Receitas quebradas, contraditórias ou hostis | 70 | nenhuma saiu do processo fechado |
+| Fotos ruins, enormes ou em outro formato | 33 | todas lidas ou explicadas |
+| Atualizar da 0.6.0 e da 0.7.0, voltar e desinstalar | Windows, Linux e Mac | configurações de outros programas intactas |
+| Tokens das leituras do dia a dia contra a 0.7.0 | 11 pedidos | iguais, com 3 a mais ao conectar |
+
+- Os nomes de classes, propriedades e eventos dos scripts foram conferidos na lista pública da API do Roblox 0.751.
+- `node scripts/studio-test.cjs` testa tudo no Studio real, num lugar vazio, e recusa um lugar que já tem algo de alguém.
+
+### Limites
+- **Ainda não testado:** o Roblox Studio real, o 3D Importer, partidas com vários jogadores de verdade, celular e um modelo de IA usando tudo sozinho.
+- `--mesh` cria modelos temporários, que somem quando o lugar fecha. Para guardar o mapa, importe o arquivo `.gltf`.
+- A skill de criação acrescenta 37 tokens a cada conversa.
+
 ## 0.8.0-beta.3 · Superfícies, encaixes, efeitos e scripts
 
 Beta para teste. A 0.7.0 continua sendo a versão estável.

@@ -58,6 +58,7 @@ scatter({n:30,area:[150,110],gap:8},(x,z)=>tree({at:[x,z],h:rand(12,20)}))
 - **No Roblox muda um pouco:** cada material usa a imagem do próprio Roblox, parecida com a do desenho. O reflexo e a espuma da água são os do jogo, e o tom de cada folha pode não aparecer.
 - **Blender e outros programas:** `--gltf` gera a cena inteira com as texturas.
 - **Terreno e luz** do lugar só mudam com `--terrain` e `--light`.
+- **Fotos:** PNG ou JPEG de até 120 milhões de pontos. WebP, GIF e HEIC precisam ser salvos em um desses formatos antes.
 - O recorte da foto errou? `--add x,y,x,y,x,y` marca o que é objeto e `--drop` o que é fundo, em pixels.
 - A receita roda sem acesso à rede, a programas e à gravação de arquivos, e lê apenas a própria pasta.
 
@@ -86,7 +87,7 @@ Os blocos são módulos em Luau, em `ReplicatedStorage.Blocks`. A IA escreve só
 
 | Bloco | O que faz |
 |---|---|
-| `Combat` | Arma com golpe, rastro na hora, acerto conferido no servidor, tempo de descanso e times |
+| `Combat` | Arma com golpe, rastro na hora, acerto conferido no servidor, tempo de descanso, times e paredes que param o golpe |
 | `Data` | Salva o progresso com novas tentativas e trava, sem gravar por cima quando o Roblox falha |
 | `Round` | Lobby, contagem, partida, vencedor e recomeço |
 | `Zone` | Checkpoints em ordem, lava, áreas que curam ou dão algo |
@@ -100,7 +101,8 @@ Os blocos são módulos em Luau, em `ReplicatedStorage.Blocks`. A IA escreve só
 - Um bloco que você mudou não é trocado por outro.
 - A superfície de `Water` que se move usa EditableMesh e precisa de **Allow Mesh / Image APIs** nas configurações do jogo. Sem isso, ficam a espuma, os anéis, os respingos e as bolhas.
 - Sem ids em `animations`, o golpe usa o movimento comum de espada do Roblox. Com os seus, usa os seus.
-- **Testado** em um substituto do Studio, com cheats, falhas do DataStore e saída no meio da partida. **Não testado** no Studio real, com vários jogadores ou no celular.
+- `Data` num lugar não publicado funciona sem salvar e avisa no console.
+- **Testado** em um substituto do Studio, com cheats, falhas do DataStore, servidor que fecha e saída no meio da partida. **Não testado** no Studio real, com vários jogadores de verdade ou no celular. Para testar no seu Studio, abra um Baseplate novo e rode `node scripts/studio-test.cjs` no checkout do projeto.
 
 ## Criar habilidades
 

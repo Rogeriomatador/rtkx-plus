@@ -52,12 +52,12 @@ scatter({n:30,area:[150,110],gap:8},(x,z)=>tree({at:[x,z],h:rand(12,20)}))
 - **Peças que se encaixam:** um anel feito de blocos fecha sozinho, folgas pequenas somem, duas faces no mesmo plano são separadas para não piscar, e uma árvore ou banco dentro de uma casa sai para o lado. O que só a receita resolve aparece em uma linha com `!`, como `Poste: wood box is 4.1 away from the rest`. Sem problema, nenhuma linha.
 - **Estilo:** `look({style:'real'})` é o normal, com a superfície própria de cada material. `'lowpoly'` tem faces grandes, e `'blocks'` usa só peças simples do Roblox.
 - **Peso com limite:** acima de 380 mil triângulos (500 mil quando há foto, 150 mil com `--phone`), folhas e pedras ficam mais simples até caber. Nada sai do lugar. Se paredes e telhados já pesam mais que isso, o mapa passa do limite.
-- **Grama e grãos:** tufos, pedrinhas e folhas soltas aparecem sozinhos no chão. `look({small:0})` tira. A grama fina do desenho é a do Terrain no Roblox, que o script liga.
+- **Grama e grãos:** tufos, pedrinhas e folhas soltas aparecem sozinhos no chão. `look({small:0})` tira. No Roblox, os tufos de grama são peças próprias do modelo.
 - **Celular fraco:** `--phone` usa bem menos folhas. O comando diz quantas peças, triângulos e desenhos o modelo pesa.
-- **Relevo com uma palavra:** `hill`, `crater`, `lake` e `river` cortam o chão feito com `land`. No Roblox viram Terrain, com a água própria do jogo.
+- **Relevo com uma palavra:** `hill`, `crater`, `lake` e `river` cortam o chão feito com `land`. No Roblox, o chão, a margem, a espuma e a água são peças do próprio modelo, sem o Terrain do jogo: poucas no plano, mais nas curvas e sob os objetos. A borda do mapa desce em rampa. As ondas se movem com **Allow Mesh / Image APIs** ligado no jogo, e o personagem nada onde há mais de 3 studs de fundo. O script `Living water` cuida disso; apague-o para tirar.
 - **No Roblox muda um pouco:** cada material usa a imagem do próprio Roblox, parecida com a do desenho. O reflexo e a espuma da água são os do jogo, e o tom de cada folha pode não aparecer.
 - **Blender e outros programas:** `--gltf` gera a cena inteira com as texturas.
-- **Terreno e luz** do lugar só mudam com `--terrain` e `--light`.
+- **Terreno e luz** do lugar só mudam com `--terrain` e `--light`. Com `--terrain`, chão e água passam a ser o Terrain e a água do Roblox e escrevem por cima do que houver.
 - **Fotos:** PNG ou JPEG de até 120 milhões de pontos. WebP, GIF e HEIC precisam ser salvos em um desses formatos antes.
 - O recorte da foto errou? `--add x,y,x,y,x,y` marca o que é objeto e `--drop` o que é fundo, em pixels.
 - A receita roda sem acesso à rede, a programas e à gravação de arquivos, e lê apenas a própria pasta.

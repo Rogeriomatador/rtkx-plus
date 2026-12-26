@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.0-beta.5 · Acertos feitos no Roblox Studio real
+
+Primeira rodada de testes dentro do Roblox Studio de verdade.
+
+### Novo
+- **Chão e água próprios.** O mapa não usa mais o Terrain nem a água do Roblox: chão, margens, espuma, água e tufos de grama são peças do modelo. A malha usa poucas peças no plano e mais nas curvas e sob os objetos, as margens são lisas e a borda desce em rampa. `--terrain` volta ao Terrain do Roblox.
+- **Lagos e rios vivos.** A superfície ondula, clareia no raso e responde a quem entra. O personagem nada, mergulha, sai pela margem ou com um pulo, e a tela muda de cor debaixo d'água. As ondas pedem **Allow Mesh / Image APIs** ligado no jogo. Sem isso, a água fica parada, mas dá para nadar.
+- **Celular:** `--phone` usa menos peças de chão e tira os tufos.
+
+### Corrigido na criação
+- **A água do rio** ficava 0,4 stud alta demais quando montada com peças, e sobrava para fora do mapa.
+- **O chão com `--terrain` fica na altura certa.** O Studio desenha o terreno sólido 2 studs acima do que o script calculava, e caminhos, bases de casas e cercas ficavam enterrados. A conta agora segue a altura medida no Studio.
+- **Lagos e piscinas redondos sem terreno** subiam até 3 studs, porque o Roblox arredonda a altura dos cilindros de água. Agora ficam na altura da receita.
+- **A Baseplate não cobre mais os lagos.** Num lugar novo, o mapa com terreno sobe o necessário e a resposta diz quanto. Com `--at`, a posição pedida é respeitada.
+
+### Corrigido no teste do Studio
+- `node scripts/studio-test.cjs` acusava erros que eram dele mesmo no som, no rastro e nas fotos durante a partida.
+
 ## 0.8.0-beta.4 · Testes e correções
 
 Primeira beta pública da 0.8. A 0.7.0 continua sendo a versão estável. Junta tudo das betas 1 a 3, descritas abaixo, com uma rodada longa de testes.

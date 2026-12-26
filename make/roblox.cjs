@@ -53,9 +53,15 @@ function encode(parts,mats){
 // Two grounds of different color cannot share one terrain material, because its color is one for the whole place.
 const NEAR={Grass:['LeafyGrass','Ground'],Rock:['Slate','Basalt','Limestone'],Ground:['Mud','Sandstone','Pavement'],Sand:['Sandstone','Salt'],Snow:['Glacier','Salt'],Slate:['Rock','Basalt'],Basalt:['Slate','Rock'],Mud:['Ground','Asphalt']}
 function grounds(scene){const taken=new Map();return scene.land.kinds.map(k=>{const {mat,hex}=scene.mats[k],first=GROUND.has(mat)?mat:'Ground';for(const m of [first,...(NEAR[first]??[])]){if(!taken.has(m)){taken.set(m,hex);return m}if(taken.get(m)===hex)return m}return first})}
-// Real terrain from land(...), and real water from lakes, rivers and pools. It never writes over terrain that is already
-// there unless that was asked for.
-function terrain(scene,force){
+// Round water in rows of blocks: FillCylinder rounds the height up to a whole cell of 4 studs, FillBlock keeps it.
+const round=(p,h,n)=>`	for row = math.floor((${n(p.z-p.r)} + ORIGIN.Z) / 4) * 4 + 2, ${n(p.z+p.r)} + ORIGIN.Z, 4 do
+		local half = math.sqrt(math.max(0, ${n(p.r*p.r)} - (row - ORIGIN.Z - ${n(p.z)}) ^ 2))
+		if half > 0 then
+			terrain:FillBlock(CFrame.new(${n(p.x)} + ORIGIN.X, ${n(p.y-h/2)} + ORIGIN.Y, row), Vector3.new(half * 2, ${n(h)}, 4), Enum.Material.Water)
+		end
+	end`
+// Terrain of Roblox from land(...), only with --terrain. It writes over what is there.
+function terrain(scene){
   const l=scene.land,pools=scene.pools??[];if(!l&&!pools.length)return ''
   const n=x=>Math.round(x*100)/100,water=pools.length?`
 	terrain.WaterColor = ${color(scene.mats[scene.parts.find(p=>p.pool)?.m]?.hex??'#2c8296')}
@@ -64,7 +70,7 @@ function terrain(scene,force){
   if(!l)return `
 if WET then
 	local terrain = workspace.Terrain${water}
-${pools.map(p=>{const h=Math.max(4,p.depth),at=`CFrame.new(${n(p.x)} + ORIGIN.X, ${n(p.y-h/2)} + ORIGIN.Y, ${n(p.z)} + ORIGIN.Z)`;return p.k==='box'?`	terrain:FillBlock(${at} * CFrame.Angles(0, ${n(p.turn)}, 0), Vector3.new(${n(Math.min(4000,p.size[0]))}, ${n(h)}, ${n(Math.min(4000,p.size[1]))}), Enum.Material.Water)`:`	terrain:FillCylinder(${at}, ${n(h)}, ${n(p.r)}, Enum.Material.Water)`}).join('\n')}
+${pools.map(p=>{const h=Math.max(4,p.depth),at=`CFrame.new(${n(p.x)} + ORIGIN.X, ${n(p.y-h/2)} + ORIGIN.Y, ${n(p.z)} + ORIGIN.Z)`;return p.k==='box'?`	terrain:FillBlock(${at} * CFrame.Angles(0, ${n(p.turn)}, 0), Vector3.new(${n(Math.min(4000,p.size[0]))}, ${n(h)}, ${n(Math.min(4000,p.size[1]))}), Enum.Material.Water)`:round(p,h,n)}).join('\n')}
 end
 `
   const lo=Math.min(...l.H),hi=Math.max(...l.H),kinds=grounds(scene),H=Buffer.alloc(l.H.length*3);l.H.forEach((y,i)=>{H.writeUInt16LE(Math.round((y-lo)/(hi-lo||1)*65535),i*3);H[i*3+2]=l.K[i]})
@@ -129,7 +135,8 @@ if WET then
 					local wet = level(x + (${l.x0}), z + (${l.z0}))
 					for y = 1, tall do
 						local low = floor + (y - 1) * 4 - ORIGIN.Y
-						local fill = math.clamp((h - low) / 4, 0, 1)
+						-- Measured in Studio: solid ground is drawn 2 studs above the top of its last full cell. Water is not.
+						local fill = math.clamp((h - 2 - low) / 4, 0, 1)
 						if fill > 0 then
 							material[i][y][k], occupancy[i][y][k] = m, fill
 						end
@@ -200,16 +207,47 @@ end
 `}
 const COPY=40
 // solid is the same recipe run with plain parts only. Without it every free shape is cut into wedges here.
-function luau(scene,{version='0',origin=[0,0,0],withLight=false,withTerrain=false,solid=scene}={}){
+const FOAM='shore foam'
+// The script that moves the water of the model and lets people swim, inside a small mark at the origin of the map.
+function lakes(sheets,hex){
+  if(!sheets?.length)return ''
+  const n=x=>Math.round(x*1e3)/1e3,base=b=>Buffer.concat([b,Buffer.alloc((3-b.length%3)%3)]).toString('base64'),src=fs.readFileSync(path.join(__dirname,'Lake.luau'),'utf8').replace(/\r/g,'').replace('__SHEETS__',()=>sheets.map(s=>'{ '+[s.x,s.z,s.cell,s.nx,s.nz,s.y].map(n).join(', ')+', '+color(hex)+', "'+base(s.deep)+'" }').join(', '))
+  let e='=';while(src.includes(']'+e+']'))e+='='
+  return `
+do
+	local mark = Instance.new("Part")
+	mark.Name, mark.Size, mark.CFrame, mark.Transparency = "Water mark", Vector3.new(0.05, 0.05, 0.05), CFrame.new(ORIGIN), 1
+	mark.Anchored, mark.CanCollide, mark.CanTouch, mark.CanQuery, mark.CastShadow = true, false, false, false, false
+	local living = Instance.new("Script")
+	living.Name = "Living water"
+	local loose: any = living
+	local done = pcall(function()
+		loose.RunContext = Enum.RunContext.Client
+		loose.Source = [${e}[
+${src}]${e}]
+	end)
+	if done then
+		living.Parent = mark
+		mark.Parent = root
+	else
+		warn("RTKX: this Studio did not let a script be written, so the water stays still")
+	end
+end
+`}
+function luau(scene,{version='0',origin=[0,0,0],withLight=false,withTerrain=false,fixed=false,phone=false,solid=scene}={}){
   const B=bury(native(solid),solid.mats),L=library(scene),plain=B.parts,extra=[]
   // Two builds in one script. With the smooth models in the place it shows what the scene has beside them (rest), and
   // without them the plain version. A part of both is written once; the others say to which one they belong.
   const id=(p,S)=>[p.k,p.m,S.groups[p.g],p.a??0,p.soft?1:0,p.light?p.light.join():'',p.ray?1:0,...p.size.map(x=>Math.round(x*50)),...p.p.map(x=>Math.round(x*50)),...p.r.map(x=>Math.round(x*50))].join(),have=new Map(),both=new Set()
   if(L.items.length){plain.forEach((p,i)=>{const k=id(p,solid);(have.get(k)??have.set(k,[]).get(k)).push(i)});for(const p of bury(native({parts:L.rest}),scene.mats).parts){const i=have.get(id(p,scene))?.shift();if(i===undefined)extra.push(p);else both.add(i)}}
-  const parts=[...plain,...extra],mats=[...new Set([...parts.map(p=>p.m),...L.places.map(p=>p.m)])];if(mats.length>255)throw Error('Roblox: over 255 materials')
+  // Water outside of the map would hang in the air.
+  const l=scene.land;if(l&&!withTerrain)for(const list of [plain,extra])for(let i=list.length-1;i>=0;i--){const p=list[i];if(!p.pool||!p.size)continue;const e=[0,2].map(a=>(Math.abs(p.r[a*3])*p.size[0]+Math.abs(p.r[a*3+1])*p.size[1]+Math.abs(p.r[a*3+2])*p.size[2])/2),d=Math.min(p.p[0]-l.x0,p.p[2]-l.z0,l.x0+l.nx*l.sx-p.p[0],l.z0+l.nz*l.sz-p.p[2]),out=Math.max(l.x0-p.p[0]+e[0],l.z0-p.p[2]+e[1],p.p[0]+e[0]-l.x0-l.nx*l.sx,p.p[2]+e[1]-l.z0-l.nz*l.sz);if(d<-.2||out>1&&d<3.5)list.splice(i,1)}
+  const own=scene.land&&!withTerrain?require('./ground.cjs').ground(scene.land,{triangle,pools:scene.pools,parts:plain,mats:scene.mats,...(phone&&{limit:1100}),blades:phone||scene.look.small===0||scene.look.plain?0:520}):null
+  const G=own?[...own.parts,...own.grass,...own.foam.map(p=>({...p,m:FOAM}))]:[],parts=[...plain,...extra,...G],mats=[...new Set([...parts.map(p=>p.m),...L.places.map(p=>p.m)])];if(mats.length>255)throw Error('Roblox: over 255 materials')
+  const shade=m=>m===FOAM?{hex:'#eef8fb',mat:'SmoothPlastic'}:solid.mats[m]??scene.mats[m]
   const names=new Map(),group=(s,g)=>{const n=s.groups[g]??'';if(!names.has(n))names.set(n,names.size);return names.get(n)}
   const text=fs.readFileSync(path.join(__dirname,'Build.luau'),'utf8').replace(/\r/g,''),max=Math.floor(LIMIT*3/4/SIZE/3)*3,out=[]
-  const mark=parts.map((p,i)=>({...p,g:group(i<plain.length?solid:scene,p.g),alt:L.items.length>0&&i<plain.length&&!both.has(i),only:i>=plain.length}))
+  const mark=parts.map((p,i)=>({...p,g:i>=plain.length+extra.length?group({groups:['ground']},0):group(i<plain.length?solid:scene,p.g),alt:L.items.length>0&&i<plain.length&&!both.has(i),only:i>=plain.length&&i<plain.length+extra.length}))
   const copies=Buffer.alloc(L.places.length*COPY),index=new Map(L.items.map((x,i)=>[x.name,i]))
   L.places.forEach((p,i)=>{const o=i*COPY,q=quaternion(p.r);copies[o]=(p.soft?8:0)|(p.solid?16:0);copies[o+1]=mats.indexOf(p.m);copies.writeInt8(Math.max(-90,Math.min(90,Math.round((p.tone??0)*170))),o+2);copies[o+3]=Math.round((p.a??0)*100);copies.writeUInt16LE(group(scene,p.g),o+4);copies.writeUInt16LE(index.get(p.item),o+6);p.s.forEach((x,j)=>copies.writeFloatLE(x,o+8+j*4));p.p.forEach((x,j)=>copies.writeFloatLE(x,o+20+j*4));for(let j=0;j<3;j++)copies.writeInt16LE(Math.round(q[j]*32767),o+32+j*2)})
   const base=b=>Buffer.concat([b,Buffer.alloc((3-b.length%3)%3)]).toString('base64'),n=x=>Math.round(x*1e3)/1e3
@@ -217,10 +255,10 @@ function luau(scene,{version='0',origin=[0,0,0],withLight=false,withTerrain=fals
   for(let k=0;k<L.places.length;k+=chunk){const c=copies.subarray(k*COPY,(k+chunk)*COPY);if(jobs.at(-1)[1].length===0&&jobs.at(-1)[0].length*SIZE+c.length<LIMIT*3/4)jobs.at(-1)[1]=c;else jobs.push([[],c])}
   const REFLECT={Metal:.18,Foil:.4,Glass:.2,Ice:.1,Water:.3,Marble:.05,CeramicTiles:.08},shown=m=>m==='Water'?'Glass':m,of=jobs.length
   jobs.forEach(([list,c],k)=>{
-    const fill={TITLE:scene.name,NAME:scene.name,VERSION:version,ORIGIN:origin.join(', '),GROUPS:[...names.keys()].map(quote).join(', '),MATERIALS:mats.map(m=>{const x=(solid.mats[m]??scene.mats[m]);return '{ '+color(x.hex)+', Enum.Material.'+shown(x.mat)+', '+(REFLECT[x.mat]??0)+', '+(x.mat==='Water'?.35:0)+' }'}).join(', '),DATA:base(encode(list,mats)),PART:k+1,OF:of,SIZE,COPY,COPIES:base(c),MODELS:L.items.map(x=>'{ "'+x.name+'", '+[...x.lo.map((a,i)=>n((a+x.hi[i])/2)),...x.lo.map((a,i)=>n(x.hi[i]-a))].join(', ')+' }').join(', '),FORCE:withTerrain?'true':'false',LAND:scene.land||scene.pools?.length?'true':'false',EXTRA:k===of-1?(terrain(scene,withTerrain)+(withLight?light(scene):'')).trim():''}
-    out.push(text.replace(/"__NAME__"/,()=>quote(fill.NAME)).replace(/__(TITLE|VERSION|ORIGIN|GROUPS|MATERIALS|DATA|PART|OF|SIZE|COPY|COPIES|MODELS|FORCE|LAND|EXTRA)__/g,(_,n)=>String(fill[n])))
+    const fill={TITLE:scene.name,NAME:scene.name,VERSION:version,ORIGIN:origin.join(', '),GROUPS:[...names.keys()].map(quote).join(', '),MATERIALS:mats.map(m=>{const x=shade(m);return '{ '+color(x.hex)+', Enum.Material.'+shown(x.mat)+', '+(REFLECT[x.mat]??0)+', '+(x.mat==='Water'?.35:0)+' }'}).join(', '),DATA:base(encode(list,mats)),PART:k+1,OF:of,SIZE,COPY,COPIES:base(c),MODELS:L.items.map(x=>'{ "'+x.name+'", '+[...x.lo.map((a,i)=>n((a+x.hi[i])/2)),...x.lo.map((a,i)=>n(x.hi[i]-a))].join(', ')+' }').join(', '),FORCE:withTerrain?'true':'false',LOWEST:own?own.lowest:scene.land?Math.min(...scene.land.H):0,LIFT:scene.land&&!fixed?'true':'false',LAND:withTerrain&&(scene.land||scene.pools?.length)?'true':'false',EXTRA:k===of-1?((withTerrain?terrain(scene):lakes(own?.sheets,shade(scene.parts.find(p=>p.pool)?.m)?.hex??'#2c8296'))+(withLight?light(scene):'')).trim():''}
+    out.push(text.replace(/"__NAME__"/,()=>quote(fill.NAME)).replace(/__(TITLE|VERSION|ORIGIN|GROUPS|MATERIALS|DATA|PART|OF|SIZE|COPY|COPIES|MODELS|FORCE|LAND|LOWEST|LIFT|EXTRA)__/g,(_,n)=>String(fill[n])))
   })
-  return {files:out,parts:plain.length,hidden:B.hidden,meshes:scene.parts.filter(p=>p.k==='mesh').length,library:L,cost:cost(scene,L),solid:cost({...solid,parts:solid.parts})}
+  return {files:out,parts:plain.length,ground:G.length,hidden:B.hidden,meshes:scene.parts.filter(p=>p.k==='mesh').length,library:L,cost:cost(scene,L),solid:cost({...solid,parts:solid.parts})}
 }
 // Scripts that make the models inside Studio, with no import: each mesh goes to ServerStorage, and the build copies it.
 function models(L,scene,{version='0'}={}){

@@ -310,19 +310,31 @@ local function typeof(x)
 	return mt and type(mt) == "table" and mt.__type or type(x)
 end
 -- Time -------------------------------------------------------------------------------------------------------------
-local task, running = {}, nil
+local task = {}
+-- Who runs: the server or the computer of one player. Each has its own copy of the modules, and what a thread starts belongs
+-- to the same one.
+local ctx = { side = "server", loaded = {} }
+local owner = setmetatable({}, { __mode = "k" })
 local cancelled = setmetatable({}, { __mode = "k" })
 local function step(th, ...)
 	if cancelled[th] or coroutine.status(th) ~= "suspended" then
 		return
 	end
+	local before = ctx
+	ctx = owner[th] or ctx
 	local ok, e = coroutine.resume(th, ...)
+	ctx = before
 	if not ok then
 		table.insert(errors, tostring(e) .. "\n" .. debug.traceback(th))
 	end
 end
 local function thread(f)
-	return type(f) == "function" and coroutine.create(f) or f
+	if type(f) ~= "function" then
+		return f
+	end
+	local th = coroutine.create(f)
+	owner[th] = ctx
+	return th
 end
 task.spawn = function(f, ...)
 	local th = thread(f)
@@ -376,7 +388,7 @@ end
 function Signal:Connect(f)
 	assert(type(f) == "function", "Connect needs a function")
 	connections += 1
-	local c = { Connected = true }
+	local c = { Connected = true, ctx = ctx }
 	c.f = f
 	c.Disconnect = function(me)
 		if me.Connected then
@@ -409,7 +421,21 @@ end
 function Signal:Fire(...)
 	for _, c in table.clone(self.list) do
 		if c.Connected then
+			local before = ctx
+			ctx = c.ctx
 			task.spawn(c.f, ...)
+			ctx = before
+		end
+	end
+end
+-- Only for one side: what a remote brings.
+function Signal:FireIn(test, ...)
+	for _, c in table.clone(self.list) do
+		if c.Connected and test(c.ctx) then
+			local before = ctx
+			ctx = c.ctx
+			task.spawn(c.f, ...)
+			ctx = before
 		end
 	end
 end
@@ -501,9 +527,33 @@ local function setParent(o, p)
 		end
 	end
 	fire(o, "AncestryChanged", o, p)
+	-- The tags of a copy count once it is in the game.
+	local function arrive(x)
+		local e = data(x)
+		if e.wants then
+			local top = x
+			while data(top).parent do
+				top = data(top).parent
+			end
+			if data(top).service then
+				local tags = e.wants
+				e.wants = nil
+				for t in tags do
+					x:AddTag(t)
+				end
+			end
+		end
+	end
+	if p then
+		arrive(o)
+		each(o, arrive)
+	end
 end
 Inst.__index = function(o, k)
 	local d = data(o)
+	if k == "LocalPlayer" and d.class == "Players" then
+		return ctx.player
+	end
 	if k == "Parent" then
 		return d.parent
 	elseif k == "Name" then
@@ -523,8 +573,8 @@ Inst.__index = function(o, k)
 		return worldOf(o).Position
 	elseif k == "WorldCFrame" then
 		return worldOf(o)
-	elseif k == "Velocity" then
-		return d.props.AssemblyLinearVelocity
+	elseif k == "AssemblyMass" then
+		return o:GetMass()
 	elseif EVENTS[k] then
 		d.events[k] = d.events[k] or signal()
 		return d.events[k]
@@ -648,6 +698,7 @@ function methods:Clone()
 	local o = I.new(d.class)
 	local e = data(o)
 	e.name, e.props, e.attributes, e.source = d.name, table.clone(d.props), table.clone(d.attributes), d.source
+	e.wants = next(d.tags) and table.clone(d.tags) or nil
 	local map = { [self] = o }
 	for _, c in d.children do
 		local k = c:Clone()
@@ -829,7 +880,7 @@ function methods:Kick(why)
 	data(self).kicked = true
 end
 -- Remotes: what is sent crosses a fake network, copied, after a short time.
-local LAG, side, me = 0.03, "server", nil
+local LAG = 0.05
 local function copy(v)
 	if type(v) == "table" and getmetatable(v) == nil then
 		local o = {}
@@ -842,34 +893,42 @@ local function copy(v)
 	end
 	return v
 end
-local function send(remote, event, ...)
+local function send(remote, event, test, ...)
 	local a = { n = select("#", ...), ... }
 	for i = 1, a.n do
 		a[i] = copy(a[i])
 	end
 	task.delay(LAG, function()
-		if all[remote] then
-			fire(remote, event, table.unpack(a, 1, a.n))
+		local e = all[remote] and data(remote).events[event]
+		if e then
+			e:FireIn(test, table.unpack(a, 1, a.n))
 		end
 	end)
 end
 local sent = {}
 function methods:FireServer(...)
 	sent.server = (sent.server or 0) + 1
-	send(self, "OnServerEvent", me, ...)
+	assert(ctx.player, "FireServer can only be called from the client")
+	send(self, "OnServerEvent", function(c)
+		return c.side == "server"
+	end, ctx.player, ...)
 end
 function methods:FireClient(p, ...)
 	sent.client = (sent.client or 0) + 1
 	assert(typeof(p) == "Instance" and data(p).class == "Player", "FireClient needs a Player")
-	send(self, "OnClientEvent", ...)
+	send(self, "OnClientEvent", function(c)
+		return c.player == p
+	end, ...)
 end
 function methods:FireAllClients(...)
 	sent.client = (sent.client or 0) + 1
-	send(self, "OnClientEvent", ...)
+	send(self, "OnClientEvent", function(c)
+		return c.side == "client"
+	end, ...)
 end
 function methods:InvokeServer(...)
 	task.wait(LAG)
-	return data(self).props.OnServerInvoke(me, ...)
+	return data(self).props.OnServerInvoke(ctx.player, ...)
 end
 function methods:Fire(...)
 	fire(self, "Event", ...)
@@ -877,6 +936,7 @@ end
 -- The world --------------------------------------------------------------------------------------------------------
 local workspace, terrain = I.new("Workspace"), I.new("Terrain")
 workspace.Name = "Workspace"
+data(workspace).service = true
 terrain.Parent = workspace
 data(workspace).own.Terrain = terrain
 local camera = I.new("Camera")
@@ -951,6 +1011,11 @@ end
 function methods:GetServerTimeNow()
 	return 1.7e9 + now
 end
+local OverlapParams = {
+	new = function()
+		return { FilterDescendantsInstances = nil, FilterType = nil, MaxParts = 0 }
+	end,
+}
 local RaycastParams = {
 	new = function()
 		return { FilterDescendantsInstances = nil, FilterType = nil, IgnoreWater = false }
@@ -961,6 +1026,7 @@ local services = {}
 local function service(name, members)
 	CLASS[name] = {}
 	local s = I.new(name)
+	data(s).service = true
 	for k, v in members or {} do
 		data(s).own[k] = v
 	end
@@ -992,15 +1058,14 @@ service("Players", {
 		end
 		return nil
 	end,
-	LocalPlayer = false,
 	RespawnTime = 5,
 })
 service("RunService", {
 	IsClient = function()
-		return side == "client"
+		return ctx.side == "client"
 	end,
 	IsServer = function()
-		return side == "server"
+		return ctx.side == "server"
 	end,
 	IsStudio = function()
 		return true
@@ -1094,7 +1159,7 @@ service("HttpService", {
 	end,
 })
 -- Saved data, with a budget and with failures on demand.
-local store, FAIL = {}, 0
+store, FAIL = {}, 0
 service("DataStoreService", {
 	GetDataStore = function(_, name)
 		store[name] = store[name] or {}
@@ -1214,6 +1279,9 @@ end
 local time = function()
 	return now
 end
+local os = { clock = time, time = function()
+	return math.floor(1.7e9 + now)
+end, date = os.date }
 local tick, elapsedTime = time, time
 local warn = function(...)
 	local t = {}
@@ -1230,9 +1298,9 @@ local print = function(...)
 	table.insert(logs, table.concat(t, " "))
 end
 -- Modules and scripts, given as functions of their own `script`.
-local loaded = {}
 local function require(m)
 	assert(typeof(m) == "Instance" and data(m).class == "ModuleScript", "require needs a ModuleScript")
+	local loaded = ctx.loaded
 	if not loaded[m] then
 		loaded[m] = { data(m).source(m) }
 	end
@@ -1323,4 +1391,19 @@ local function run(seconds, dt)
 	for _ = 1, n do
 		tickWorld(dt)
 	end
+end
+
+-- fn runs as a script of that player (nil: the server), with all that it starts.
+local clients = {}
+local function as(player, fn, ...)
+	local before = ctx
+	if player then
+		clients[player] = clients[player] or { side = "client", player = player, loaded = {} }
+		ctx = clients[player]
+	else
+		ctx = clients.server or ctx
+		clients.server = ctx
+	end
+	task.spawn(fn, ...)
+	ctx = before
 end

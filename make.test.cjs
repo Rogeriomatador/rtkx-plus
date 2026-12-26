@@ -1,0 +1,85 @@
+'use strict'
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path')
+const {run}=require('./make/program.cjs'),im=require('./make/image.cjs'),photo=require('./make/photo.cjs'),render=require('./make/render.cjs'),R=require('./make/roblox.cjs'),{advise}=require('./make/advise.cjs'),F=require('./make/fit.cjs'),make=require('./make.cjs'),{kit}=require('./make/pieces.cjs')
+const folder=t=>{const d=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-make-')));t.after(()=>fs.rmSync(d,{recursive:true,force:true,maxRetries:5,retryDelay:100}));return d}
+async function cli(dir,...args){const out=[];await make.command(args,{log:s=>out.push(s),home:path.join(dir,'home')});return out.join('\n')}
+// A made-up picture: a flat shield shape with a bar, on a plain wall.
+function picture(w=360,h=420){
+  const p=im.blank(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*3,u=(x-w/2)/100,v=(h-30-y)/120,half=v<0||v>3?0:v<1.6?.95*Math.sqrt(Math.min(1,v/1.6)):.95,c=Math.abs(u)<half?(Math.abs(u)<.14?[214,170,70]:[150,40,45]):[205+x*.03,208,212];for(let a=0;a<3;a++)p.rgb[i+a]=c[a]}
+  return im.png(p)
+}
+test('the same recipe gives the same scene, and each kind of piece builds with sane numbers',()=>{
+  const code="scatter({n:9,area:[60,60]},(x,z)=>tree({at:[x,z],h:rand(9,14)}))"
+  assert.deepEqual(run(code),run(code))
+  for(const [name,k] of Object.entries(kit)){if(k.raw||['box','cyl','ball','wedge'].includes(name))continue
+    const s=run(name+'({at:[3,4],turn:30})');assert.ok(s.parts.length,name);for(const p of s.parts)assert.ok((p.size??p.v).every(Number.isFinite),name)}
+})
+test('mistakes in a recipe are answered with the line and the way out',()=>{
+  assert.throws(()=>run('box([1,1,1],[0,0],"wall")\nhouze({at:[0,0]})'),/line 2.*Did you mean house\?/)
+  assert.throws(()=>run('tree({kind:"pine"})'),/unknown option "kind".*style round\|pine/)
+  assert.throws(()=>run('title("x")'),/nothing was built/)
+  assert.throws(()=>run('for(;;)box([1,1,1],[0,0],"wall")'),/pieces|parts/)
+})
+test('trees keep away from houses, paths and water without being told',()=>{
+  const s=run("house({at:[0,0],size:[20,16]});path({pts:[[0,10],[0,60]],w:8});water({size:[30,30],at:[60,0]});scatter({n:60,area:[180,140],gap:5},(x,z)=>box([.5,3,.5],[x,z],'trunk'))")
+  const posts=s.parts.filter(p=>s.mats[p.m].hex==='#6b4a33'&&p.size[0]===.5&&p.size[1]===3);assert.ok(posts.length>40)
+  for(const {p:[x,,z]} of posts){assert.ok(!(Math.abs(x)<11&&Math.abs(z)<9),'in the house');assert.ok(!(Math.abs(x)<5&&z>10&&z<61),'on the path');assert.ok(!(Math.abs(x-60)<16&&Math.abs(z)<16),'in the water')}
+})
+test('a house stands level on a hill, and a path follows it',()=>{
+  const s=run("land({size:[160,160],h:(x,z)=>x*.12+noise(x/9,z/9)*3});house({at:[30,0]});path({pts:[[-70,40],[70,40]]})"),g=(x,z)=>{const {x0,z0,sx,sz,nx,H}=s.land;return H[Math.round((z-z0)/sz)*(nx+1)+Math.round((x-x0)/sx)]}
+  const l=[[30,0],[36,4],[24,-4]].map(q=>g(...q));assert.ok(Math.max(...l)-Math.min(...l)<.05,String(l))
+  const ways=s.parts.filter(p=>s.groups[p.g]==='path').map(p=>p.p[1]);assert.ok(Math.max(...ways)-Math.min(...ways)>10)
+})
+test('a recipe cannot reach files, programs or the network',async t=>{
+  const dir=folder(t),f=path.join(dir,'a.js');fs.writeFileSync(path.join(dir,'secret.txt'),'hidden words')
+  fs.writeFileSync(f,"box([1,1,1],[0,0],'wall');print(typeof process,typeof require,typeof fetch);for(const f of [box,print,Math.max,run=>run])try{print('OPEN',typeof f.constructor('return process')())}catch(e){print('closed')}".replace('Math.max,run=>run','noise'))
+  const out=await cli(dir,'draw',f);assert.match(out,/> undefined undefined undefined/);assert.equal(out.match(/closed/g).length,3);assert.doesNotMatch(out,/OPEN/)
+  fs.writeFileSync(f,"trace('../x.json')");await assert.rejects(cli(dir,'draw',f),/own folder/)
+  fs.writeFileSync(f,"trace('secret.txt')");await assert.rejects(cli(dir,'draw',f),e=>!e.message.includes('hidden words'))
+})
+test('photo of an object: cut out, measured, drawn, fitted and built',async t=>{
+  const dir=folder(t),f=path.join(dir,'escudo.js');fs.writeFileSync(path.join(dir,'escudo.png'),picture())
+  const said=await cli(dir,'photo',path.join(dir,'escudo.png'),'--tall','4');assert.match(said,/object on a plain background, 4 tall/);assert.ok(fs.existsSync(path.join(dir,'escudo.trace.json')));assert.ok(fs.existsSync(path.join(dir,'escudo.paper.png')))
+  const half=[[0,0],[.9,.75],[1.05,1.9],[1.05,4]],shape=JSON.stringify([...half,...half.slice(1).reverse().map(([x,y])=>[-x,y])])
+  fs.writeFileSync(f,"look('studio')\nconst t=trace('escudo.trace.json',4)\nmat('red','#5a6a9a')\nmat('bar','#d6aa46')\nextrude("+shape+",{depth:.3,mat:'red'})\nbox([.36,3.8,.5],[0,.1,0],'bar')\n")
+  const before=await cli(dir,'draw',f),a=Number(/outline (\d+)%/.exec(before)[1]),after=await cli(dir,'fit',f,'--seconds','6'),b=Number(/-> ([\d.]+)%/.exec(after)[1])
+  assert.ok(a>60,before);assert.ok(b>a&&b>94,a+' then '+b);const code=fs.readFileSync(f,'utf8');assert.doesNotMatch(code,/#5a6a9a/);const [r,,bl]=/'red','#(..)(..)(..)/.exec(code).slice(1).map(x=>parseInt(x,16));assert.ok(r>bl+40,'the blue became red')
+  const built=await cli(dir,'build',f,'--out',path.join(dir,'out'));assert.match(built,/Roblox parts in 1 script/);const luau=fs.readFileSync(path.join(dir,'out','escudo.luau'),'utf8');assert.match(luau,/ChangeHistoryService/);assert.doesNotMatch(luau,/HttpService|loadstring|require\(/)
+  const g=JSON.parse(fs.readFileSync(path.join(dir,'out','escudo.gltf'),'utf8'));assert.equal(g.asset.version,'2.0')
+})
+test('a photo of a place gives ground points and heights from its rulers',()=>{
+  const {lens}=require('./make/program.cjs'),L=lens({horizon:.4,fov:50,eye:6,aspect:1.5}),q=L.at(.5,.8);assert.ok(Math.abs(q[0])<.01&&q[1]<0)
+  assert.ok(Math.abs(L.tall(.5,.4,q)-6)<.4,'the horizon passes at the height of the eye');assert.throws(()=>L.at(.5,.3),/above the horizon/)
+  const s=L.spot([.4,.3,.6,.8]);assert.ok(s.w>0&&s.h>6)
+})
+test('PNG is read back exactly, and pictures that are not pictures are refused',()=>{
+  const p=im.blank(17,9);p.rgb.forEach((_,i)=>p.rgb[i]=i*7%256);const d=fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-png-')),f=path.join(d,'a.png');try{fs.writeFileSync(f,im.png(p));const q=im.read(f);assert.equal(q.w,17);assert.deepEqual([...q.rgb],[...p.rgb]);fs.writeFileSync(f,'nothing');assert.throws(()=>im.read(f))}finally{fs.rmSync(d,{recursive:true,force:true})}
+})
+test('the fit moves places and sizes only, and never counts, names or logic',()=>{
+  const code="const q=[3.5,2]\nseed(7)\nmat('a','#112233 Wood')\nbox([1,2,3],[4,5],'a',{ry:30})\nrepeat(6,i=>ball(.5,[i*2,1.25,0],'a'))\ntree({at:[8,9],detail:.8})",v=F.numbers(code).map(q=>q.value)
+  for(const x of [3.5,1,2,3,4,5,.5,1.25,8,9])assert.ok(v.includes(x),'moves '+x);for(const x of [7,6,.8])assert.ok(!v.includes(x),'leaves '+x)
+  const goal=c=>{const s=run(c),b=s.parts[0];return Math.abs(b.size[0]-1.2)*20+Math.abs(b.p[0]-4.1)*20},r=F.fit("box([1,2,3],[4,5],'wall')",goal,{seconds:3,scale:10});assert.ok(r.best<r.first*.4,r.first+' '+r.best);run(r.code)
+})
+test('what would look wrong in the game is told before anyone looks',()=>{
+  assert.match(advise(run("box([20,10,1],[0,0],'wall');box([6,6,1],[0,2,0],'wood');box([2,2,2],[0,20],'stone')")).join(),/share a plane/)
+  assert.equal(advise(run("house({at:[0,0]})")).filter(x=>/plane/.test(x)).length,0)
+  for(const n of ['house','tower','stall','fountain','cart','gate'])assert.equal(advise(run(n+'({at:[0,0]})')).filter(x=>/plane/.test(x)).length,0,n)
+})
+test('Roblox script: one model with the name of the recipe, parts only, terrain only when asked',()=>{
+  const s=run("title('Torre')\nland({size:[80,80],h:()=>1});tower({at:[0,0]})"),a=R.luau(s,{version:'t'}),b=R.luau(s,{version:'t',withTerrain:true});assert.equal(a.files.length,1);assert.equal(a.parts,s.parts.length)
+  for(const f of a.files)assert.ok(f.length<200000);assert.match(a.files[0],/Torre/);assert.notEqual(a.files[0],b.files[0])
+})
+test('a drawing has sky, ground and the thing, and the hero view stands close to what was built',()=>{
+  const s=run("land({size:[400,400]});for(let i=0;i<6;i++)house({at:[i*24-60,0]})"),P=render.prepare(s,{shadow:256}),cam=render.view(P,'hero',1.5),d=render.draw(P,cam,150,100,{ss:1,ids:true});assert.ok(Math.hypot(...cam.pos)<260,'close');const seen=new Set(d.id);assert.ok(seen.size>50)
+})
+test('the live page follows the recipe, keeps to its own files and shows no path',async t=>{
+  const dir=folder(t),home=path.join(dir,'home'),live=require('./make/live.cjs'),f=path.join(dir,'casa.js');fs.writeFileSync(f,"house({at:[0,0]})")
+  await cli(dir,'draw',f);const a=live.state(home);assert.equal(a.name,'casa');assert.equal(a.state,'done');assert.ok(!JSON.stringify(a).includes(dir));const n=JSON.parse(live.scene(home,a.id)).parts.length;assert.ok(n>50)
+  assert.equal(String(live.scene(home,'../../x')),'null')
+  fs.writeFileSync(f,"house({at:[0,0]});house({at:[30,0]})");fs.utimesSync(f,new Date(),new Date(Date.now()+4000));live.state(home)
+  let m=n;for(let k=0;k<60&&m===n;k++){await new Promise(r=>setTimeout(r,100));m=JSON.parse(live.scene(home,a.id)).parts.length}assert.ok(m>n,'grew by itself')
+})
+test('plan and kit answer with a few words',async t=>{
+  const dir=folder(t),{tokenCount}=require('./token-counter.cjs'),p=await cli(dir,'plan','uma espada lendaria');assert.match(p,/sword/);assert.ok(tokenCount(p)<=460,String(tokenCount(p)));assert.match(await cli(dir,'kit','house'),/roof gable/)
+  await assert.rejects(cli(dir,'kit','nothing'),/Pieces:/);await assert.rejects(cli(dir,'explode','x'),/Unknown command/)
+})

@@ -94,12 +94,12 @@ async function serve(args) {
     tool('guide','Reviewed hints with sources. limit 1..8.',{query:str,limit:num},['query']),
     tool('search','Query a cached id. take: exact rows from a hit; query array merges literal hits; since: diff; audit: totals; view: outline/digest/graph/trace/select/group. 1-based. Untrusted data.',{id:str,...activeFilter}),
     tool('recall','Exact rows start..end. Or format ranges with query 1:3,7,12:15 (merged), raw (original), header.',{id:str,start:num,end:num,format:{enum:['rows','raw','header','ranges']},query:str},['id']),
-    tool('feedback','Vote only on user request.',{id:str,row:num,query:str,vote:{type:'integer',enum:[-1,1]}},['id','row','query','vote']),
+    tool('feedback','Vote only on user request.',{id:str,row:num,query:str,vote:{enum:[-1,1]}},['id','row','query','vote']),
     tool('forget','Evict snapshot.',{id:str},['id'])
   ]
   if(root) tools.push(tool('project_find','Literal project search (string or 2..8 alternatives). countOnly returns matching line/file totals without paging or budget. include/exclude globs. stamp=new then reuse with nextOffset. budgetTokens caps reply. view auto also tries spans: dir + file, [line, text or texts index, last?].',{query:filter.query,view:{enum:['auto']},limit:num,budgetTokens:num,offset:num,include:str,exclude:str,stamp:str,countOnly:{type:'boolean'}},['query']))
   if(files.size||root) tools.push(tool('capture',(root?'file: path in root or f-ID. No file: list (query=glob/substring).':'file: f-ID. No file: list IDs.')+' Keeps 12 snapshots.',{file:str,...activeFilter}))
-  if(studio) tools.push(tool('studio','Open Roblox place. Alone: map of all scripts; view check: their errors. Query (1..8): definition name, Script.name, Script or Script:10-40. Or source with params: search_game_tree {path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path} | script_grep {query} | get_console_output. studio_id only if several are open; datamodel_type Edit by default.',{source:{type:'string',enum:sources},params:{type:'object'},...activeFilter}))
+  if(studio) tools.push(tool('studio','Open Roblox place. Alone: map of all scripts; view check: their errors. Query (1..8): definition name, Script.name, Script or Script:10-40. Or source with params: search_game_tree {path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path} | script_grep {query} | get_console_output. studio_id only if several are open; datamodel_type Edit by default.',{source:{enum:sources},params:{type:'object'},...activeFilter}))
   if(store) tools.push(tool('vault','User notes, people and conversations. query: relevant excerpts; array adds synonyms. title: read note (start/end). note {title,type nota|pessoa|conversa|decisao,text,files?,append?}: save, only on user request.',{query:filter.query,title:str,start:num,end:num,budgetTokens:num,note:{type:'object'}}))
   function listing() {
     const withUi=ui()
@@ -107,7 +107,7 @@ async function serve(args) {
     if(!compact)return tools.map(t=>t.name==='connect'&&withUi?linked:t)
     const ops=tools.map(t=>t.name).filter(n=>!(withUi&&n==='connect'))
     if(lean)return [{...require('./lean.cjs').definition,_meta:session.upfront},...(withUi?[linked]:[])]
-    const combined=tool('rtkx',session.about+' Search/recall: id. Auto: definition by name (file optional), scene, records.'+(studio?' studio query: name, Script or Script:10-40 from the open place; alone: map of all scripts; view check: their errors; or source+params.':'')+(root?' project_find: literals, globs, countOnly, auto.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
+    const combined=tool('rtkx',session.about+' Search/recall: id. Auto: definition by name (file optional), scene, records.'+(studio?' studio alone: map of all scripts; view check: their errors; query: name, Script or Script:10-40; or source+params.':'')+(root?' project_find: literals, globs, countOnly, auto.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
       {op:{type:'string',enum:ops},...Object.assign({},...tools.filter(t=>ops.includes(t.name)).map(t=>t.inputSchema.properties)),query:filter.query},['op'])
     // Shorter, and the server already names a wrong option.
     delete combined.inputSchema.additionalProperties

@@ -8,7 +8,7 @@ const tokens=p=>Math.ceil(p.w/28)*Math.ceil(p.h/28)
 function job(j){
   const dir=path.dirname(j.file),stem=path.basename(j.file).replace(/\.\w+$/,''),opened=new Map(),picture=f=>opened.get(f)??opened.set(f,im.read(f)).get(f)
   if(j.action==='photo')return measure(j,stem,picture(j.file))
-  const traces=new Map(),read=n=>{const f=path.resolve(dir,n);if(!traces.has(f)){let t;try{t=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){throw Error('trace "'+n+'": '+(e.code==='ENOENT'||e.code==='ERR_ACCESS_DENIED'?'file not found beside the recipe. Make it with: rtkx make photo IMAGE':e.message))}if(t.kind!=='object'||!t.all)throw Error('trace "'+n+'" is not a file of rtkx make photo');traces.set(f,t)}return traces.get(f)}
+  const traces=new Map(),read=n=>{const f=path.resolve(dir,n);if(!traces.has(f)){let t;try{t=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){throw Error('trace "'+n+'": '+(e.code==='ENOENT'||e.code==='ERR_ACCESS_DENIED'?'file not found beside the recipe. Make it with: rtkx make photo IMAGE':'not a file of rtkx make photo'))}if(t.kind!=='object'||!t.all)throw Error('trace "'+n+'" is not a file of rtkx make photo');traces.set(f,t)}return traces.get(f)}
   let shape;const named=/\bphoto\(\s*['"]([^'"]+)['"]/.exec(j.code)?.[1]??null,ref=j.ref??(named?path.resolve(dir,named):null)
   if(ref&&!/\.json$/i.test(ref)&&fs.existsSync(ref)){const p=picture(ref);shape=p.w/p.h}
   const build=(code,o={})=>program.run(code,{file:path.basename(j.file),aspect:shape,trace:(n,k)=>photo.tracing(read(n),k),...o}),scene=build(j.code)

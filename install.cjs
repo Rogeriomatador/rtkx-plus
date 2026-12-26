@@ -150,7 +150,7 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
       const text=c.toml?setToml(before,entry):setJson(before,entry,c.extra)
       const changed=dry?text!==before:save(c.file,text,home)
       if(!dry&&!remove&&c.skills){
-        save(path.join(c.skills,'rtkx','SKILL.md'),fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),'utf8'),home) // A changed copy goes to the backups first.
+        for(const k of SKILLS)save(path.join(c.skills,k,'SKILL.md'),ours(k),home) // A changed copy goes to the backups first.
       }
       done.push(key)
       log((dry?'[simulação] ':'')+c.name+': '+(remove?'cadastro removido':changed?'cadastrado':'já estava em dia')+' · '+c.file)
@@ -159,6 +159,8 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
   }
   return {done,failed,flags:used,dry}
 }
+// Reading in fewer tokens, and making things. The other skills are installed only by name.
+const SKILLS=['rtkx','rtkx-make'],ours=k=>fs.readFileSync(path.join(__dirname,'skills',k,'SKILL.md'),'utf8')
 // A settings file that cannot be read never stops the registration: the reminder is optional.
 function hook(c,entry,{home,dry,log}){
   try{
@@ -172,12 +174,14 @@ function hook(c,entry,{home,dry,log}){
 function clean(c,o){
   if(c.hooks)hook(c,null,o)
   if(!c.skills)return
-  const dir=path.join(c.skills,'rtkx'),file=path.join(dir,'SKILL.md')
-  try{
-    if(!fs.readFileSync(file).equals(fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'))))return
-    if(!o.dry){fs.rmSync(file);if(!fs.readdirSync(dir).length)fs.rmdirSync(dir)}
-    o.log((o.dry?'[simulação] ':'')+c.name+': skill removida · '+file)
-  }catch{}
+  for(const k of SKILLS){
+    const dir=path.join(c.skills,k),file=path.join(dir,'SKILL.md')
+    try{
+      if(fs.readFileSync(file,'utf8')!==ours(k))continue
+      if(!o.dry){fs.rmSync(file);if(!fs.readdirSync(dir).length)fs.rmdirSync(dir)}
+      o.log((o.dry?'[simulação] ':'')+c.name+': skill removida · '+file)
+    }catch{}
+  }
 }
 // After rtkx update: only where the skill is already installed.
 function refreshSkills({home=os.homedir()}={}){
@@ -192,7 +196,7 @@ function refreshSkills({home=os.homedir()}={}){
         if(next!==text)save(c.hooks,next,home)
       }
     }catch{}
-    if(fs.existsSync(target)){if(save(target,fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),'utf8'),home))done.push(c.name)}
+    if(fs.existsSync(target)&&SKILLS.map(k=>save(path.join(c.skills,k,'SKILL.md'),ours(k),home)).some(Boolean))done.push(c.name)
   }
   return done
 }

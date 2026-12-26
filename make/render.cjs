@@ -122,7 +122,7 @@ function draw(P,cam,w,h,{ss=2,ids=false,bare=false,ao=true}={}){
     for(let a=0;a<3;a++){
       const amb=(shadeC[a]*(.2+up*.4)+bounce[a]*(1-up)*.07+.03)*occ
       let c=base[a]*g*(nl*lc[a]*(metal?.8:1)+amb)
-      if(mir){let e=ry>0?bounce[a]+(hex0[a]-bounce[a])*Math.sqrt(ry):bounce[a]*(.18+.45*(1+ry));if(metal)e=e*.8+.75*Math.exp(-(((ry-.35)/.22)**2))+.5*Math.exp(-(((Math.abs(rx)-.55)/.16)**2));c=c*(1-mir*.35)+e*mir*(metal?base[a]*1.25:.35)*occ}
+      if(mir){const up=Math.min(1,Math.max(0,ry/.5+.5)),mix=up*up*(3-2*up);let e=(bounce[a]+(hex0[a]-bounce[a])*Math.sqrt(Math.max(0,ry)))*mix+bounce[a]*(.18+.45*(1+Math.min(0,ry)))*(1-mix);if(metal)e=e*.8+.75*Math.exp(-(((ry-.35)/.22)**2))+.5*Math.exp(-(((Math.abs(rx)-.55)/.16)**2));c=c*(1-mir*.35)+e*mir*(metal?base[a]*1.25:.35)*occ}
       col[a]=c+spec*(metal?base[a]*.6+.4:1)*lc[a]*.8
     }
     for(const l of lamps){const dx=l.p[0]-q[0],dy=l.p[1]-q[1],dz=l.p[2]-q[2],d=Math.hypot(dx,dy,dz);if(d<l.range){const f=(1-d/l.range)**2*l.power*(.35+.65*Math.max(0,(n[0]*dx+n[1]*dy+n[2]*dz)/(d||1)))*1.5;for(let a=0;a<3;a++)col[a]+=base[a]*l.c[a]*f}}

@@ -13,7 +13,7 @@ function parseTap(tap){
 }
 function preflight(){
   const issues=[];if(Number(process.versions.node.split('.')[0])<24)issues.push('Node >=24 required')
-  for(const id of ['@modelcontextprotocol/sdk/client/index.js','@modelcontextprotocol/sdk/server/stdio.js','@modelcontextprotocol/sdk/server/index.js','diff','js-tiktoken','js-tiktoken/ranks/o200k_base','web-tree-sitter'])try{require.resolve(id)}catch{issues.push('Missing '+id)}
+  for(const id of ['@modelcontextprotocol/sdk/client/index.js','@modelcontextprotocol/sdk/server/stdio.js','@modelcontextprotocol/sdk/server/index.js','diff','js-tiktoken','js-tiktoken/ranks/o200k_base','web-tree-sitter','jpeg-js'])try{require.resolve(id)}catch{issues.push('Missing '+id)}
   const parser=process.env.RTKX_CONTEXT_PARSER;try{if(!parser)throw Error();const ts=require(parser);if(typeof ts.createSourceFile!=='function')throw Error()}catch{issues.push('RTKX_CONTEXT_PARSER must point to TypeScript')}
   if(!issues.length)try{const count=require('../token-counter.cjs').tokenCount,ref=require('js-tiktoken').getEncoding('o200k_base');for(const s of ['','RTKX ação 🚀','<|endoftext|>\r\n','日本語 e\u0301'])if(count(s)!==ref.encode(s,[],[]).length)throw Error('Mismatch')}catch(e){issues.push('Tokenizer smoke test failed: '+e.message)}
   return {ok:!issues.length,node:process.version,issues}

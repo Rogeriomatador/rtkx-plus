@@ -22,7 +22,7 @@ void main(){
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(map,vec3(q.xy+vec2(i,j)/2048.,q.z-e));s=q.z>1.?1.:s/9.;
   vec3 b=C.rgb;float nl=max(0.,dot(n,sunDir))*s;vec3 amb=shade*(.22+.42*(n.y*.5+.5))+low*.08*(.5-n.y*.5)+.03;
   vec3 c=b*(1.+h(W*1.4+n*.01)*.07)*(nl*light*1.25+amb);vec3 r=reflect(v,n);
-  if(K.x>.5){float t=clamp(r.y,-1.,1.);vec3 env=t>0.?mix(low,high,sqrt(t)):low*(.2+.45*(1.+t));env=env*.8+.75*exp(-pow((t-.35)/.22,2.));c=c*.62+env*b*.95;c+=pow(max(0.,dot(r,sunDir)),40.)*s*light*.8;}
+  if(K.x>.5){float t=clamp(r.y,-1.,1.);vec3 env=mix(low*(.2+.45*(1.+min(t,0.))),mix(low,high,sqrt(max(t,0.))),smoothstep(-.25,.25,t));env=env*.8+.75*exp(-pow((t-.35)/.22,2.));c=c*.62+env*b*.95;c+=pow(max(0.,dot(r,sunDir)),40.)*s*light*.8;}
   if(K.y>.5)c=b*1.35+.08;
   float d=length(W-eye);c=mix(c,fogc,1.-exp(-d*fog));c=mix(c,1.-exp(-(c-.6)/.4)*.4,step(.6,c));f=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),C.a);
 }`

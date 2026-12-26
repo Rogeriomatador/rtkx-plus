@@ -16,9 +16,9 @@ const known=s=>s.replace(/^([ \t]*)((?:@\w+[ \t]*|@\[[^\]\n]*\][ \t]*)+)(?=(?:lo
 const textOf=n=>n?.type==='string'?n.text.replace(/^(["'`])([\s\S]*)\1$/,'$2'):null
 /* side: server | client | module | unknown. Gives {notes:[{row,level,text}], remotes, requires, exports, rows}. */
 async function check(source,{side='unknown'}={}){
-  const p=await (loading??=parser()),src=known(String(source).replace(/\r\n/g,'\n')),tree=p.parse(src),notes=[],remotes=[],requires=[],services=new Map(),values=new Map()
+  const p=await (loading??=parser()),src=known(String(source).replace(/\r\n/g,'\n')),tree=p.parse(src),notes=[],remotes=[],requires=[],services=new Map(),values=new Map(),stores=new Set()
   if(!tree)throw Error('Parser interrupted')
-  const say=(n,level,text)=>{const row=typeof n==='number'?n:n.startPosition.row+1;if(!notes.some(x=>x.text===text&&(x.row===row||level==='hint')))notes.push({row,level,text})}
+  const say=(n,level,text)=>{const row=typeof n==='number'?n:n.startPosition.row+1;if(!notes.some(x=>x.text===text&&x.row===row))notes.push({row,level,text})}
   try{
     const root=tree.rootNode,written=new Set(),pending=[],kids=n=>n.namedChildren.filter(c=>c.type!=='comment')
     let broken=0
@@ -39,7 +39,9 @@ async function check(source,{side='unknown'}={}){
     // What comes from a player can be anything.
     function trust(fn,name){
       const ps=kids(fn.childForFieldName('parameters')??fn).filter(c=>c.type==='parameter').map(c=>c.namedChild(0)?.text).filter(Boolean),given=ps.slice(1).filter(x=>x!=='...'&&x!=='_');if(!given.length)return
-      const body=fn.childForFieldName('body')?.text??fn.text.replace(/^[^\n]*\n/,''),loose=given.filter(x=>new RegExp('\\b'+x+'\\b').test(body)&&!new RegExp('\\b(?:type|typeof|tonumber|assert|tostring|math\\.\\w+|table\\.find|IsA|\\w*[Vv]alid\\w*|\\w*[Cc]heck\\w*|\\w*[Ss]anit\\w*|is\\w+|t\\.\\w+)\\s*\\([^)\\n]*\\b'+x+'\\b|\\['+x+'\\]|\\b'+x+'\\s*(?:==|~=)|(?:==|~=)\\s*'+x+'\\b').test(body))
+      const body=fn.childForFieldName('body')?.text??fn.text.replace(/^[^\n]*\n/,''),risky=x=>new RegExp('[-+*/%]=?\\s*'+x+'\\b|\\b'+x+'\\s*[-+*/%]|\\bfor\\b[^\\n]*,\\s*'+x+'\\s*(?:,|do\\b)|[^=~<>]=\\s*'+x+'\\b(?!\\s*(?:==|~=|and|or|<|>|\\())|(?:FindFirstChild|WaitForChild|SetAsync|TakeDamage)\\w*\\([^\\n]*\\b'+x+'\\b|\\b'+x+'[.:]\\w').test(body),tested=x=>new RegExp('\\b(?:type|typeof|tonumber|assert|tostring|math\\.\\w+|table\\.find|\\w*[Vv]alid\\w*|\\w*[Cc]heck\\w*|\\w*[Ss]anit\\w*|is\\w+|t\\.\\w+)\\s*\\([^)\\n]*\\b'+x+'\\b|\\b'+x+'\\s*(?:==|~=)|(?:==|~=)\\s*'+x+'\\b|\\b'+x+'\\s*[<>]').test(body)
+      // Only what goes straight into a sum, a loop, a property or a search. What is handed to another function may be checked there.
+      const loose=given.filter(x=>risky(x)&&!tested(x))
       if(loose.length)say(fn,'risk','remote '+name+' uses '+loose.join(', ')+' from the player without checking the type or the limits')
     }
     const pcalled=n=>{for(let q=n.parent;q;q=q.parent)if(q.type==='function_call'&&/^x?pcall$/.test(q.childForFieldName('name')?.text??''))return true;return false}
@@ -52,7 +54,7 @@ async function check(source,{side='unknown'}={}){
         const m=name.split(':').at(-1),obj=kids(f)[0]
         if(EVENTS[m])remotes.push({name:remote(obj)??obj.text.split(/[.:]/).at(-1),way:'send',at:EVENTS[m][1],row:n.startPosition.row+1})
         if((m==='Connect'||m==='Once'||m==='connect')&&obj){if(m==='connect')say(n,'hint','old :connect(): use :Connect()');hear(obj,args[0])}
-        if(/^(?:GetAsync|SetAsync|UpdateAsync|IncrementAsync|RemoveAsync|GetSortedAsync)$/.test(m)&&/store|data|save/i.test(obj.text)&&!pcalled(n))say(n,'risk',m+' without pcall: when Roblox fails, this script stops and the player can lose data')
+        if(/^(?:GetAsync|SetAsync|UpdateAsync|IncrementAsync|RemoveAsync|GetSortedAsync)$/.test(m)&&(/store|data|save/i.test(obj.text)||stores.has(obj.text))&&!pcalled(n))say(n,'risk',m+' without pcall: when Roblox fails, this script stops and the player can lose data')
         if(m==='GetService'){const s=textOf(args[0]);if(s){services.set(s,n.startPosition.row+1);if(side==='client'&&/^(?:ServerStorage|ServerScriptService|DataStoreService|MemoryStoreService)$/.test(s))say(n,'error',s+' does not work on the client');if(side==='server'&&/^(?:UserInputService|ContextActionService)$/.test(s))say(n,'risk',s+' does nothing on the server')}}
         if(side==='server'&&EVENTS[m]&&EVENTS[m][1]==='server')say(n,'error',m+' runs only on the client')
         if(side==='client'&&EVENTS[m]&&EVENTS[m][1]==='client')say(n,'error',m+' runs only on the server')
@@ -72,7 +74,7 @@ async function check(source,{side='unknown'}={}){
         case 'identifier':return use(n,s)
         case 'variable_declaration':{
           const a=kids(n).find(c=>c.type==='assignment_statement'),q=a??n,names=kids(kids(q).find(c=>c.type==='variable_list')??{namedChildren:[]}).filter(c=>c.type==='identifier'),held=kids(kids(q).find(c=>c.type==='expression_list')??{namedChildren:[]})
-          held.forEach(h=>walk(h,s));names.forEach((x,i)=>{put(s,x.text,x.startPosition.row+1,{fn:held[i]?.type==='function_definition'});const v=held[i]&&remote(held[i]);if(v)values.set(x.text,v)});return
+          held.forEach(h=>walk(h,s));names.forEach((x,i)=>{put(s,x.text,x.startPosition.row+1,{fn:held[i]?.type==='function_definition'});const v=held[i]&&remote(held[i]);if(v)values.set(x.text,v);if(held[i]&&/:Get(?:Ordered|Global)?DataStore\(/.test(held[i].text))stores.add(x.text)});return
         }
         case 'assignment_statement':case 'update_statement':{
           const l=kids(kids(n).find(c=>c.type==='variable_list')??{namedChildren:[]}),r=kids(kids(n).find(c=>c.type==='expression_list')??{namedChildren:[]});r.forEach(h=>walk(h,s))

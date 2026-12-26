@@ -55,7 +55,7 @@ rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx skills-find ROOT [QUERY] [LIMIT|auto] [OFFSET]  project skill headers only
 rtkx fx look|new|check|shapes|shots|build|godot ...   ability effects from a reference image: Blender, Roblox, Godot
-rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench|--roblox|--godot|--economia|--fx|--all] [DIR]  (default ~/.claude/skills/NAME)
+rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--make|--bench|--roblox|--godot|--economia|--fx|--all] [DIR]  (default ~/.claude/skills/NAME)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
 rtkx dashboard [PROFILE]             local usage graph (default local)
@@ -301,9 +301,9 @@ function run([cmd,file,arg,opt,...extra]) {
   }
   if(cmd==='savings') return require('./savings.cjs').command([file,arg,opt,...extra].filter(x=>x!==undefined))
   if(cmd==='skill') {
-    // Only rtkx is installed by default: every extra skill adds its description to each session.
+    // rtkx install brings rtkx and rtkx-make. The others come by name: every extra skill adds its description to each session.
     const path=require('node:path')
-    const extra={'--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia','--fx':'rtkx-fx'}
+    const extra={'--make':'rtkx-make','--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia','--fx':'rtkx-fx'}
     const flag=file?.startsWith('--')?file:undefined,dir=flag?arg:file
     check((flag===undefined||flag==='--all'||extra[flag])&&!dir?.startsWith('--')&&opt===undefined&&(flag||arg===undefined))
     const install=(name,target)=>{

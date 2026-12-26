@@ -31,7 +31,7 @@ test('studio finds code by name in the open place',async t=>{
   assert.match((await call({query:'LAB • X'})).text,/1 matches in 1 scripts\nServerScriptService\.Main\n3 print/)
   assert.match((await call({query:'Big'})).text,/outline 120 symbols/)
   assert.equal((await call({query:'nope'})).error,true)
-  assert.equal((await call({})).error,true)
+  assert.match((await call({})).text,/^\d scripts, /)
 })
 test('official reads get defaults, real rows and an exact original',async t=>{
   const many=Object.fromEntries(Array.from({length:12},(_,i)=>['Workspace.Item'+i,'return 1\n'])),call=await open(t,{scripts:{...scripts,...many}})

@@ -5,13 +5,14 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spa
 const HERE=path.join(__dirname,'make'),version=require('./package.json').version
 const {kit}=require('./make/pieces.cjs'),{BASE,TIME}=require('./make/program.cjs'),LAND=['hill','crater','lake','river']
 const PIECES='Pieces, each {at, turn, scale} and its options: '+Object.keys(kit).filter(k=>!kit[k].raw&&!LAND.includes(k)).join(', ')
+const FREE='free: inflate(outline, {depth, profile bevel|round|flat|ridge|blade, mat, at}), extrude(outline, {depth, bevel, holes, mat}), lathe([[r,y]..], {sides, mat}), tube([[x,y,z]..], {r: number or list, flat, closed, mat}), loft([{y,w,d,x,z,turn}..], {shape round|square|hex|diamond|soft, mat}), branch({from, dir, len, r, levels 3, spread, mat}) for roots and veins. Few points: soft lines are rounded, sharp corners stay (corners:1 keeps all)'
 // For an object the language leaves out what only a place needs.
 const language=place=>`A recipe is JavaScript. Studs, y up, front +z, degrees. A person is 5 tall.
 group(name, {at, turn, scale, tilt}, fn): at [x, z] stands on the ground, [x, y, z] is exact
-mat(name, "#rrggbb Material"): the material brings its texture and shine (Brick, Wood, Metal, Marble, ClayRoofTiles, Water...). "gold*" is the same color as light, "gold~Brick" with another surface. Ready: ${Object.keys(BASE).filter(k=>place||!/ground|path|wall|trim|roof|leaf|pine|blossom|trunk|water|foam|flower|snow|cloud|sand|skin/.test(k)).join(', ')}
+mat(name, "#rrggbb Material"): the material brings its texture and shine (${place?'Brick, Wood, Metal, Marble, ClayRoofTiles, Water':'Metal, Leather'}...). "gold*": the same color as light. "gold~Brick": another surface. Ready: ${Object.keys(BASE).filter(k=>place||!/ground|path|wall|trim|roof|leaf|pine|blossom|trunk|water|foam|flower|snow|cloud|sand|skin/.test(k)).join(', ')}
 ${place?`look("${Object.keys(TIME).join('|')}" or {time, sun:[yaw, height], clouds, fog, style real|lowpoly|blocks})`:'look("studio" or {time:"studio", style real|lowpoly|blocks})'}
 solids: box([w,h,d], at, mat, {rx,ry,rz}) (at is the middle of its bottom), cyl(r,h,at,mat), ball(r or [rx,ry,rz], center, mat), wedge, cone, bar(from,to,thick,mat), rod(from,to,r,mat)
-free: inflate(outline, {depth, profile bevel|round|flat|ridge|blade, mat, at}), extrude(outline, {depth, bevel, holes, mat}), lathe([[r,y]..], {sides, mat}), tube([[x,y,z]..], {r: number or list, flat, closed, mat}), loft([{y,w,d,x,z,turn}..], {shape round|square|hex|diamond|soft, mat}), branch({from, dir, len, r, levels 3, spread, mat}) for roots and veins. Few points: soft lines are rounded, sharp corners stay (corners:1 keeps all)
+${place?'free: inflate(outline, {depth, mat}), extrude(outline, {depth, holes, mat}), lathe([[r,y]..], {mat}), tube([[x,y,z]..], {r, mat}), loft([{y,w,d}..], {shape, mat}), branch({from, dir, len, r, mat}); all options: rtkx make kit free':FREE}
 many: repeat(n, i=>), ring(n, r, fn), mirror("x", fn), rand(a,b), pick(list), noise(x,z), clamp(x,a,b)`
 const GROUND=`ground: land({size, at, h:(x,z)=>y, mat}) first, then hill, crater, lake, river cut it. Pieces stand on it by themselves; height(x,z) tells it. A photo shows one side: land also goes under what it hides. scatter({n, area, at, gap, avoid}, (x,z)=>) finds free places`
 const usage=`rtkx make plan "WORDS": sizes, parts, what makes it beautiful, and the language of the recipe. Start here
@@ -27,9 +28,9 @@ ${GROUND}
 ${PIECES}
 `
 const plain=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
-const CHECK=`Decide and tell the person only the idea. Do not ask for more detail: choose well.
+const CHECK=`Decide well, ask nothing, tell the person only the idea.
 1 The one thing to remember, the style and the mood. 2 It must read as a black shape: one large mass, some medium parts, many small ones.
-3 Named groups, large to small. Nothing is only a box: edges, trim, thickness. Each thing has its own surface; blocks only if asked. 4 Three to five materials of one family and one accent.
+3 Named groups, large to small. Nothing is only a box: edges, trim, thickness; blocks only if asked. 4 Three to five materials of one family and one accent.
 5 Copies differ a little. With a photo, rtkx make photo first, and copy its shapes.
 Then rtkx make draw, look, fix the largest difference, rtkx make fit if there is a photo, build.
 `
@@ -40,12 +41,12 @@ function plan(words){
   const found=Object.entries(all).map(([name,e])=>({name,e,n:asked.filter(w=>name===w||e.words.split(' ').some(x=>same(x,w))).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n)
   // "A medieval sword" is a sword, not a village.
   const thing=found.find(x=>x.e.kind==='object'),hit=(thing&&thing.n>=found[0].n?found.filter(x=>x.e.kind==='object'):found).slice(0,2)
-  const place=!hit.length||hit.some(x=>x.e.kind==='place'),own=!place?[]:Object.keys(NAMES).filter(k=>asked.some(w=>same(k,w)||NAMES[k].split(' ').some(x=>same(x,w)))),use=[...new Set([...own,...hit.flatMap(x=>(x.e.pieces??'').split(' '))])].filter(k=>kit[k]).slice(0,12)
+  const place=!hit.length||hit.some(x=>x.e.kind==='place'),own=!place?[]:Object.keys(NAMES).filter(k=>asked.some(w=>same(k,w)||NAMES[k].split(' ').some(x=>same(x,w)))),use=[...new Set([...own,...hit.flatMap(x=>(x.e.pieces??'').split(' '))])].filter(k=>kit[k]).slice(0,8)
   return CHECK+(hit.length?hit.map(({name,e})=>'\n'+name+(e.tall?', '+e.tall+' studs tall':'')+'\n  build: '+e.build+'\n  beauty: '+e.beauty+'\n').join(''):'\nNo notes for these words. Known: '+Object.keys(all).join(', ')+'\n')+'\n'+language(place)+'\n'+(place?GROUND+'\n'+PIECES+'\n':'')+(use.length?'Options: '+use.map(n=>n+'({'+kit[n].fields+'})').join('; ')+'\n':'')
 }
 function kitText(names){
   if(!names.length)return 'Pieces: '+Object.keys(kit).filter(k=>!kit[k].raw).join(', ')+'\nEach takes {at, turn, scale} and its own options: rtkx make kit house tree skirt\n'
-  return names.map(n=>{if(!kit[n])throw Error('No piece "'+n+'". Pieces: '+Object.keys(kit).join(', '));return n+'({at, turn, scale, '+kit[n].fields+'})'}).join('\n')+'\n'
+  return names.map(n=>{if(n==='free')return FREE;if(!kit[n])throw Error('No piece "'+n+'". Pieces: '+Object.keys(kit).join(', '));return n+'({at, turn, scale, '+kit[n].fields+'})'}).join('\n')+'\n'
 }
 // The recipe and the picture are handled by a process that can read these folders and do nothing else.
 function child(job,reads,{timeout=170000}={}){

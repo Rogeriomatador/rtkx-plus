@@ -367,7 +367,9 @@ K('boat','len 14, mat, sail MAT',(b,e)=>{const L=num(e.len,14),m=e.mat??'wood',n
 // Nature
 // Nature. Shapes come from nature.cjs and every copy shares them. b.solid asks for plain parts instead, for a place with no meshes.
 const LEAVES={round:'round',blossom:'round',cypress:'tall',poplar:'tall',acacia:'flat'}
-const amount=(b,r,d)=>[500,1400,3000,5200].reduce((a,n,i)=>r*d*(b.fine??1)*(b.phone?.3:1)*(b.lens?Math.max(.22,Math.min(1,50/(Math.hypot(b.f.p[0],b.f.p[2])||1))):1)>=[.7,2.2,4.6,9][i]?n:a,220)
+// How many leaves: by size, by the weight that the whole scene may have and, with a photo, by how near it is to the camera,
+// so that what stands in front keeps small leaves and what is far pays for it.
+const amount=(b,r,d)=>{const far=b.lens?Math.hypot(b.f.p[0],b.f.p[2]):0,k=(b.fine??1)**(b.lens?Math.max(.2,Math.min(1.7,far/70)):1)*(b.phone?.3:1)*(b.lens?Math.max(.2,Math.min(1.3,60/(far||1))):1);return [500,1400,3000,5200].reduce((a,n,i)=>r*d*k>=[.7,2.2,4.6,9][i]?n:a,220)}
 // The leaves of a tree: r and h in studs, from the bottom of the leaves.
 function leaves(b,r,h,m,d,kind='round'){
   const v=Math.floor(b.rng.next()*3),turn=b.rng.range(0,360),shift=b.rng.range(-.03,.03)

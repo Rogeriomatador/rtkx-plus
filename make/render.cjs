@@ -229,7 +229,7 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
     for(let a=0;a<3;a++){
       const amb=(K.shade[a]*(.17+up*.47)+ground[a]*lc[a]*.17*(1-up)+.022)*occ,b=base[a]
       if(metal){col[a]=b*(env[a]*(.95-rough*.35)*(.35+.65*occ)+amb*.22+nl*lc[a]*.16)+spec*lc[a]*(b*.75+.2)*.55;continue}
-      const f=f0+(1-f0)*fr*gloss;col[a]=b*(nl*lc[a]+amb)*(1-f*.6)+(env?env[a]*f*gloss*occ*1.3:0)+spec*lc[a]*f0*6*gloss
+      const f=f0+(1-f0)*fr*gloss;col[a]=b*(nl*lc[a]+amb)*(1-f*.6)+(env?Math.min(m.mat==='Glass'?1.1:2.6,env[a])*f*gloss*occ*1.3:0)+spec*lc[a]*f0*6*gloss
       if(through)col[a]+=b*through*lc[a]*[.9,1.1,.45][a]
     }
     let near=0;for(const l of lamps){const dx=l.p[0]-q[0],dy=l.p[1]-q[1],dz=l.p[2]-q[2],d=Math.hypot(dx,dy,dz);if(d<l.range){const f=(1-d/l.range)**2*l.power*(.35+.65*Math.max(0,(n[0]*dx+n[1]*dy+n[2]*dz)/(d||1)))*(L.power<.6?3:2.4)*Math.max(0,1-near*.6);near+=f;for(let a=0;a<3;a++)col[a]+=base[a]*l.c[a]*Math.min(f,1.3)}}
@@ -294,7 +294,7 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
       const own=scene.parts[part];if(own.ray){if(Math.abs(n[1])>.5)continue;const c=Math.max(0,-(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]))/Math.max(.2,Math.hypot(ray[0],ray[2])),u=clip1((q[1]-own.p[1])/own.size[1]+.5),f=(.2*c**2+.55*c**7+.5*c**40)*(1-u)**1.4*Math.min(1,u/.07)**1.5*(1+.25*Math.sin(q[1]*.6+Math.atan2(n[0],n[2])*3))*own.ray;for(let j=0;j<3;j++)out[p+j]+=(base[j]*1.5+.25*c**30)*f;continue}
       const s=skin[part],nl=n[0]*S[0]+n[1]*S[1]+n[2]*S[2];shade(ray,m,s,nl>0?lit(q[0],q[1],q[2],n[0],n[1],n[2]):0,1,s.t?dress(s,scene.parts[part],dist/k):s.rough);fogIt(dist)
       // Each side of a cut stone takes the light in its own way, and its edges shine.
-      if(!s.leaf&&/Glass|Ice/.test(m.mat)){const v=Math.abs(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]),e=(1-v)**3,hx=S[0]-ray[0],hy=S[1]-ray[1],hz=S[2]-ray[2],z=Math.max(0,(n[0]*hx+n[1]*hy+n[2]*hz)/(Math.hypot(hx,hy,hz)||1))**50,up=n[1]*.5+.5;for(let j=0;j<3;j++)col[j]=col[j]*(.4+.5*v+.35*up*up)+(K.shade[j]*.4+lc[j]*.15)*e+lc[j]*z*.9}
+      if(!s.leaf&&/Glass|Ice/.test(m.mat)){const v=Math.abs(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]),e=(1-v)**3,hx=S[0]-ray[0],hy=S[1]-ray[1],hz=S[2]-ray[2],z=Math.max(0,(n[0]*hx+n[1]*hy+n[2]*hz)/(Math.hypot(hx,hy,hz)||1))**50,up=n[1]*.5+.5;for(let j=0;j<3;j++)col[j]=(col[j]*.75+base[j]*(.12+.5*(1-v)))*(.45+.6*v+.3*up*up)+(K.shade[j]*.3+lc[j]*.1)*e+lc[j]*z*.6}
       let f=scene.parts[part].a??.4;if(under)f=1-(1-f)*.35;for(let j=0;j<3;j++)out[p+j]=out[p+j]<0?col[j]:out[p+j]*f+col[j]*(1-f);if(f<.6)buf.I[i]=t
     }
   }
@@ -325,7 +325,7 @@ function view(P,kind='hero',aspect=16/9){
   return look(P,from,fov,aspect,mid,object||kind==='top'||kind==='back'?undefined:heart(P))
 }
 // What was built, without the ground, the trees and the hills around it: a map is seen from close enough to be judged.
-const AROUND=/^(?:tree|crown|bush|rock|grass|flowers|mushroom|cloud|mountain|cliff|water|path|floor|garland|lake|river|crater|hill|)(?:\/|$)/
+const AROUND=/^(?:tree|crown|bush|rock|grass|flowers|mushroom|cloud|mountain|cliff|water|path|floor|garland|lake|river|crater|hill|cracks|Small things|)(?:\/|$)/
 function heart(P){
   if(P.heart!==undefined)return P.heart
   const {parts,groups}=P.scene,keep=parts.map(p=>!AROUND.test(groups[p.g]??'')),out=[],V=P.T.V;let R=0

@@ -31,7 +31,7 @@ function solids(p){
   }
   return out.map(q=>({...q,p:add(p.p,app(p.r,q.p)),r:mul(p.r,q.r),m:p.m,g:p.g,tone:p.tone,a:p.a,soft:p.soft,alt:1,...(p.pool&&{pool:1})}))
 }
-const native=scene=>scene.parts.flatMap(p=>p.k==='mesh'?solids(p):[p])
+const native=scene=>scene.parts.flatMap(p=>p.form?[]:p.k==='mesh'?solids(p):[p])
 function quaternion(r){const t=r[0]+r[4]+r[8];let q;if(t>0){const s=Math.sqrt(t+1)*2;q=[(r[7]-r[5])/s,(r[2]-r[6])/s,(r[3]-r[1])/s,s/4]}else if(r[0]>r[4]&&r[0]>r[8]){const s=Math.sqrt(1+r[0]-r[4]-r[8])*2;q=[s/4,(r[1]+r[3])/s,(r[2]+r[6])/s,(r[7]-r[5])/s]}else if(r[4]>r[8]){const s=Math.sqrt(1+r[4]-r[0]-r[8])*2;q=[(r[1]+r[3])/s,s/4,(r[5]+r[7])/s,(r[2]-r[6])/s]}else{const s=Math.sqrt(1+r[8]-r[0]-r[4])*2;q=[(r[2]+r[6])/s,(r[5]+r[7])/s,s/4,(r[3]-r[1])/s]}
   const l=Math.hypot(...q);q=q.map(x=>x/l);return q[3]<0?q.map(x=>-x):q}
 const TURN=[0,-1,0,1,0,0,0,0,1] // a Roblox cylinder lies along X

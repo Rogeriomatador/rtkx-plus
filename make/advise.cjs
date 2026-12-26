@@ -20,8 +20,10 @@ function advise(scene){
     const plain=parts.map((p,i)=>({p,i,f:p.k==='box'?Math.max(p.size[0]*p.size[1],p.size[2]*p.size[1]):0})).filter(q=>q.f>900&&q.p.size[1]>8&&!parts.some((o,j)=>j!==q.i&&o.g===q.p.g&&[0,1,2].every(a=>boxes[j].lo[a]<boxes[q.i].hi[a]+.2&&boxes[j].hi[a]>boxes[q.i].lo[a]-.2)))
     if(plain.length)out.push('large plain faces: '+[...new Set(plain.map(q=>name(q.p.g)))].slice(0,4).join(', ')+'. Add windows, posts, trim or stones')
   }
+  // What the joints of the recipe could not settle by themselves.
+  for(const t of scene.check??[])if(!out.some(x=>x.includes(t.split(/:| /)[0]+' (starts')))out.push(t)
   const mats=new Set(parts.map(p=>p.m)).size;if(parts.length>6&&mats<3)out.push('only '+mats+' material'+(mats>1?'s':'')+'. Three or more tones make it read better')
-  const {cost}=require('./library.cjs'),c=cost(scene);if(c.triangles>3.5e5||c.pieces>6000||c.draws>220)out.push('heavy for a weak phone: '+c.pieces+' pieces, '+Math.round(c.triangles/1e3)+' thousand triangles, about '+c.draws+' draws. Try --phone, fewer copies or detail .5')
+  const {cost}=require('./library.cjs'),c=cost(scene);if(c.triangles>6e5||c.pieces>6000||c.draws>220)out.push('heavy for a weak phone: '+c.pieces+' pieces, '+Math.round(c.triangles/1e3)+' thousand triangles, about '+c.draws+' draws. Try --phone, fewer copies or detail .5')
   out.cost=c
   return out
 }

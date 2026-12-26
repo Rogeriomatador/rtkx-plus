@@ -61,12 +61,12 @@ test('the fit moves places and sizes only, and never counts, names or logic',()=
   const goal=c=>{const s=run(c),b=s.parts[0];return Math.abs(b.size[0]-1.2)*20+Math.abs(b.p[0]-4.1)*20},r=F.fit("box([1,2,3],[4,5],'wall')",goal,{seconds:3,scale:10});assert.ok(r.best<r.first*.4,r.first+' '+r.best);run(r.code)
 })
 test('what would look wrong in the game is told before anyone looks',()=>{
-  assert.match(advise(run("box([20,10,1],[0,0],'wall');box([6,6,1],[0,2,0],'wood');box([2,2,2],[0,20],'stone')")).join(),/share a plane/)
+  assert.doesNotMatch(advise(run("box([20,10,1],[0,0],'wall');box([6,6,1],[0,2,0],'wood');box([2,2,2],[0,20],'stone')")).join(),/share a plane/,'two faces on one plane are parted by themselves')
   assert.equal(advise(run("house({at:[0,0]})")).filter(x=>/plane/.test(x)).length,0)
   for(const n of ['house','tower','stall','fountain','cart','gate'])assert.equal(advise(run(n+'({at:[0,0]})')).filter(x=>/plane/.test(x)).length,0,n)
 })
 test('Roblox script: one model with the name of the recipe, parts only, terrain only when asked',()=>{
-  const s=run("title('Torre')\nland({size:[80,80],h:()=>1});tower({at:[0,0]})"),a=R.luau(s,{version:'t'}),b=R.luau(s,{version:'t',withTerrain:true});assert.equal(a.files.length,1);assert.equal(a.parts+a.hidden,s.parts.length)
+  const s=run("title('Torre')\nlook({small:0});land({size:[80,80],h:()=>1});tower({at:[0,0]})"),a=R.luau(s,{version:'t'}),b=R.luau(s,{version:'t',withTerrain:true});assert.equal(a.files.length,1);assert.equal(a.parts+a.hidden,s.parts.length)
   for(const f of a.files)assert.ok(f.length<200000);assert.match(a.files[0],/Torre/);assert.notEqual(a.files[0],b.files[0])
 })
 test('a drawing has sky, ground and the thing, and the hero view stands close to what was built',()=>{
@@ -95,13 +95,13 @@ test('ground words cut the land: a bowl with a rim, a lake inside, a river that 
   assert.throws(()=>run('crater({at:[0,0]})'),/Call land/)
 })
 test('smooth models and plain parts stand on the same spots, and copies share one shape',()=>{
-  const code="land({size:[200,200],h:(x,z)=>noise(x/20,z/20)*4});scatter({n:40,area:[180,180],gap:6},(x,z)=>pick([tree,rock,bush])({at:[x,z]}));for(let i=0;i<4;i++)house({at:[i*30-45,0]})",a=run(code),b=run(code,{coarse:true,spots:a.spots}),{library,cost}=require('./make/library.cjs')
-  const where=s=>s.groups.join();assert.equal(where(a),where(b));const near=(s,g)=>{return s.parts.filter(p=>p.g===g&&p.m==='roof').map(p=>p.p.join()).join('|')},h=a.groups.indexOf('house');assert.ok(near(a,h)===near(b,h)&&near(a,h).length>50)
+  const code="look({small:0});land({size:[200,200],h:(x,z)=>noise(x/20,z/20)*4});scatter({n:40,area:[180,180],gap:6},(x,z)=>pick([tree,rock,bush])({at:[x,z]}));for(let i=0;i<4;i++)house({at:[i*30-45,0]})",a=run(code),b=run(code,{coarse:true,spots:a.spots}),{library,cost}=require('./make/library.cjs')
+  const where=s=>s.groups.filter(g=>g!=='Small things').join();assert.equal(where(a),where(b));const near=(s,g)=>{return s.parts.filter(p=>p.g===g&&p.m==='wall').map(p=>p.p.join()).join('|')},h=a.groups.indexOf('house');assert.ok(near(a,h)===near(b,h)&&near(a,h).length>50)
   const L=library(a),c=cost(a,L);assert.ok(L.items.length<60&&L.places.length>L.items.length*2);assert.ok(c.pieces<b.parts.length*.75,c.pieces+' of '+b.parts.length);for(const x of L.items){assert.ok(x.f.length/3<=20000);assert.ok(Math.max(...x.f)<x.v.length/3);assert.equal(x.c.length,x.f.length)}
   assert.ok(cost(run(code,{phone:true})).triangles<c.triangles*.85)
 })
 test('the script for Studio: parts, imported models that arrive turned, and models made there give the same map',{skip:!fs.existsSync(require('./scripts/roblox-try.cjs').LUAU)},()=>{
-  const {attempt}=require('./scripts/roblox-try.cjs'),code="title('Vila');land({size:[120,120],h:(x,z)=>z<-40?-6:0});lake({at:[0,30],r:14});tree({at:[20,0]});tree({at:[-20,0],style:'pine'});house({at:[0,-10]});lamp({at:[10,4]});lamp({at:[-10,4]});inflate([[-1,0],[1,0],[0,4]],{mat:'gold',at:[30,2,0]})",s=run(code),b=run(code,{coarse:true,spots:s.spots}),box=x=>require('./make/geom.cjs').bounds(x.scene.parts.filter(p=>!/Glass/.test(p.m)))
+  const {attempt}=require('./scripts/roblox-try.cjs'),code="title('Vila');look({small:0});land({size:[120,120],h:(x,z)=>z<-40?-6:0});lake({at:[0,30],r:14});tree({at:[20,0]});tree({at:[-20,0],style:'pine'});house({at:[0,-10]});lamp({at:[10,4]});lamp({at:[-10,4]});inflate([[-1,0],[1,0],[0,4]],{mat:'gold',at:[30,2,0]})",s=run(code),b=run(code,{coarse:true,spots:s.spots}),box=x=>require('./make/geom.cjs').bounds(x.scene.parts.filter(p=>!/Glass/.test(p.m)))
   const parts=attempt(s,b),a=attempt(s,b,{mode:'import'}),m=attempt(s,b,{mode:'mesh'}),old=attempt(s,b,{old:true}),no=attempt(s,b,{channels:false})
   assert.match(parts.say.join(),/Vila: \d+ parts/);assert.match(a.say.join(),/with smooth models/);assert.equal(a.scene.parts.length,m.scene.parts.length);assert.ok(a.scene.parts.length<parts.scene.parts.length*.7)
   // Same place and size for each piece, however the import turned it.

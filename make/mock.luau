@@ -80,6 +80,19 @@ end
 function Color3.fromRGB(r, g, b)
 	return Color3.new(r / 255, g / 255, b / 255)
 end
+function Color3.__lerp(a, b, t)
+	return Color3.new(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t)
+end
+local plainColor = Color3.new
+function Color3.new(r, g, b)
+	local c = plainColor(r, g, b)
+	c.Lerp = Color3.__lerp
+	return c
+end
+local function record(...)
+	return { ... }
+end
+local NumberSequence, ColorSequence, NumberSequenceKeypoint, NumberRange = { new = record }, { new = record }, { new = record }, { new = record }
 local Region3 = {}
 function Region3.new(a, b)
 	return { a = a, b = b }
@@ -304,7 +317,7 @@ local function report(results)
 	print("TERRAIN", voxels.blocks, voxels.cells, math.floor(water))
 	local function walk(o)
 		for _, c in o._children do
-			if c.Size then
+			if c.Size and c.CFrame then
 				local f = c.CFrame
 				local ball = c:FindFirstChildOfClass("SpecialMesh")
 				print(

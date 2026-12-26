@@ -41,8 +41,8 @@ const color=h=>'Color3.fromRGB('+[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).joi
 function encode(parts,mats){
   const b=Buffer.alloc(parts.length*SIZE);let big=0
   parts.forEach((p,i)=>{
-    const o=i*SIZE;let {k,size,r}=p;if(k==='cyl'){size=[size[1],size[0],size[2]];r=mul(r,TURN)}
-    const even=k==='ball'&&Math.max(...size)-Math.min(...size)<.004,kind=k==='box'?0:k==='cyl'?1:k==='ball'?(even?2:4):3,L=Math.max(...size)>130,u=L?.04:.002,q=quaternion(r)
+    const o=i*SIZE;let {k,size,r}=p;if(k==='cyl'&&!p.ray){size=[size[1],size[0],size[2]];r=mul(r,TURN)}
+    const even=k==='ball'&&Math.max(...size)-Math.min(...size)<.004,kind=p.ray?5:k==='box'?0:k==='cyl'?1:k==='ball'?(even?2:4):3,L=Math.max(...size)>130,u=L?.04:.002,q=quaternion(r)
     if(L)big++
     b[o]=kind|(p.soft?8:0)|(L?16:0)|(p.light?32:0)|(p.alt?64:0)|(p.pool?128:0);b[o+1]=mats.indexOf(p.m);b.writeInt8(Math.max(-90,Math.min(90,Math.round((p.tone??0)*170))),o+2);b[o+3]=Math.round((p.a??0)*100);b.writeUInt16LE(p.g,o+4)
     size.forEach((x,j)=>b.writeUInt16LE(Math.max(25,Math.min(L?51200:65535,Math.round(Math.max(.05,x)/u))),o+6+j*2));p.p.forEach((x,j)=>b.writeInt32LE(Math.round(x*1000),o+12+j*4));for(let j=0;j<3;j++)b.writeInt16LE(Math.round(q[j]*32767),o+24+j*2)
@@ -163,6 +163,7 @@ ${[...new Map(l.kinds.map((k,i)=>[kinds[i],scene.mats[k].hex]))].map(([k,h])=>'\
 	local loose: any = terrain
 	pcall(function()
 		loose.Decoration = true
+		loose.GrassLength = 0.45
 	end)
 end
 `}

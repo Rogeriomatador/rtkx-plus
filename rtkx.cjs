@@ -453,8 +453,8 @@ if(require.main===module && ['auto','records','graph','trace','imports','measure
   require('./mcp-gateway.cjs').gateway(process.argv.slice(3),{compact:process.argv[2]==='mcp-call-compact'}).then(raw=>console.log(raw)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='mcp-discover') {
   require('./mcp-discovery.cjs').discover(process.argv.slice(3)).then(result=>console.log(JSON.stringify(result))).catch(e=>{console.error(e.message);process.exitCode=1})
-} else if(require.main===module && ['make','luau'].includes(process.argv[2])) {
-  require(process.argv[2]==='make'?'./make.cjs':'./studio-map.cjs').command(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && ['make','luau','script'].includes(process.argv[2])) {
+  require({make:'./make.cjs',luau:'./studio-map.cjs',script:'./script.cjs'}[process.argv[2]]).command(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='dashboard') {
   require('./dashboard.cjs').start(process.argv.slice(3)).then(({url})=>console.log(url)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='token-bench') {

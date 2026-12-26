@@ -5,12 +5,13 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spa
 const HERE=path.join(__dirname,'make'),version=require('./package.json').version
 const {kit}=require('./make/pieces.cjs'),{BASE,TIME}=require('./make/program.cjs'),LAND=['hill','crater','lake','river']
 const PIECES='Pieces, each {at, turn, scale} and its options: '+Object.keys(kit).filter(k=>!kit[k].raw&&!LAND.includes(k)).join(', ')
-const LANGUAGE=`A recipe is JavaScript. Studs, y up, front +z, degrees. A person is 5 tall.
+// For an object the language leaves out what only a place needs.
+const language=place=>`A recipe is JavaScript. Studs, y up, front +z, degrees. A person is 5 tall.
 group(name, {at, turn, scale, tilt}, fn): at [x, z] stands on the ground, [x, y, z] is exact
-mat(name, "#rrggbb Material"): the material brings its texture and shine (Brick, Wood, Metal, Marble, ClayRoofTiles, Water...). Ready: ${Object.keys(BASE).join(', ')}
-look("${Object.keys(TIME).join('|')}" or {time, sun:[yaw, height], clouds, fog, ...})
+mat(name, "#rrggbb Material"): the material brings its texture and shine (Brick, Wood, Metal, Marble, ClayRoofTiles, Water...). "gold*" is the same color as light, "gold~Brick" with another surface. Ready: ${Object.keys(BASE).filter(k=>place||!/ground|path|wall|trim|roof|leaf|pine|blossom|trunk|water|foam|flower|snow|cloud|sand|skin/.test(k)).join(', ')}
+${place?`look("${Object.keys(TIME).join('|')}" or {time, sun:[yaw, height], clouds, fog, style real|lowpoly|blocks})`:'look("studio" or {time:"studio", style real|lowpoly|blocks})'}
 solids: box([w,h,d], at, mat, {rx,ry,rz}) (at is the middle of its bottom), cyl(r,h,at,mat), ball(r or [rx,ry,rz], center, mat), wedge, cone, bar(from,to,thick,mat), rod(from,to,r,mat)
-free: inflate(outline, {depth, profile bevel|round|flat|ridge|blade, mat, at}), extrude(outline, {depth, bevel, holes, mat}), lathe([[r,y]..], {sides, mat}), tube([[x,y,z]..], {r: number or list, flat, mat}), loft([{y,w,d,x,z,turn}..], {shape round|square|hex|diamond|soft, mat}). Few points: soft lines are rounded, sharp corners stay
+free: inflate(outline, {depth, profile bevel|round|flat|ridge|blade, mat, at}), extrude(outline, {depth, bevel, holes, mat}), lathe([[r,y]..], {sides, mat}), tube([[x,y,z]..], {r: number or list, flat, closed, mat}), loft([{y,w,d,x,z,turn}..], {shape round|square|hex|diamond|soft, mat}), branch({from, dir, len, r, levels 3, spread, mat}) for roots and veins. Few points: soft lines are rounded, sharp corners stay (corners:1 keeps all)
 many: repeat(n, i=>), ring(n, r, fn), mirror("x", fn), rand(a,b), pick(list), noise(x,z), clamp(x,a,b)`
 const GROUND=`ground: land({size, at, h:(x,z)=>y, mat}) first, then hill, crater, lake, river cut it. Pieces stand on it by themselves; height(x,z) tells it. A photo shows one side: land also goes under what it hides. scatter({n, area, at, gap, avoid}, (x,z)=>) finds free places`
 const usage=`rtkx make plan "WORDS": sizes, parts, what makes it beautiful, and the language of the recipe. Start here
@@ -21,26 +22,26 @@ rtkx make fit FILE.js: this computer moves numbers and colors until it meets the
 rtkx make build FILE.js: Roblox script and its smooth models for the 3D Importer [--out DIR] [--at x,y,z] [--light] [--terrain] [--phone] lighter [--mesh] models with no import [--gltf] for Blender
 rtkx make studio FILE.js: the same, sent to the open Studio, only when the person asked
 rtkx make live [FILE.js]: a page on this computer that shows it being built, at no token cost
-${LANGUAGE}
+${language(true)}
 ${GROUND}
 ${PIECES}
 `
 const plain=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 const CHECK=`Decide and tell the person only the idea. Do not ask for more detail: choose well.
 1 The one thing to remember, the style and the mood. 2 It must read as a black shape: one large mass, some medium parts, many small ones.
-3 Named groups, large to small. Nothing is only a box: edges, trim, thickness. 4 Three to five materials of one family and one accent.
+3 Named groups, large to small. Nothing is only a box: edges, trim, thickness. Each thing has its own surface; blocks only if asked. 4 Three to five materials of one family and one accent.
 5 Copies differ a little. With a photo, rtkx make photo first, and copy its shapes.
 Then rtkx make draw, look, fix the largest difference, rtkx make fit if there is a photo, build.
 `
 // Words of a request that name a piece by themselves.
-const NAMES={crater:'cratera meteoro',lake:'lago lagoa pond',river:'rio riacho stream',hill:'morro colina',mountain:'montanha',tree:'arvore arvores forest floresta',bridge:'ponte',tower:'torre',house:'casa casas cabana cabin',wall:'muro muralha',fence:'cerca',stairs:'escada',fountain:'fonte chafariz',lamp:'poste lanterna',stall:'barraca mercado market',rock:'pedra pedras rocha',cliff:'penhasco',crystal:'cristal cristais',beam:'feixe raio luz light',gate:'portao torii',tiers:'arquibancada bleachers',boat:'barco',skirt:'pagoda',gallery:'pagoda',bush:'arbusto',flowers:'flor flores',banner:'bandeira'}
+const NAMES={crater:'cratera meteoro',lake:'lago lagoa pond',river:'rio riacho stream',hill:'morro colina',mountain:'montanha',tree:'arvore arvores forest floresta',bridge:'ponte',tower:'torre',house:'casa casas cabana cabin',wall:'muro muralha',fence:'cerca',stairs:'escada',fountain:'fonte chafariz',lamp:'poste lanterna',stall:'barraca mercado market',rock:'pedra pedras rocha',cliff:'penhasco',crystal:'cristal cristais gemas',meteor:'meteoro meteorito asteroide',cracks:'rachadura rachaduras fenda veios',band:'anel aneis ring pulseira bracelet alianca',gem:'gema joia jewel diamante diamond rubi ruby',beam:'feixe raio luz light',gate:'portao torii',tiers:'arquibancada bleachers',boat:'barco',skirt:'pagoda',gallery:'pagoda',bush:'arbusto',flowers:'flor flores',banner:'bandeira'}
 function plan(words){
   const all=JSON.parse(fs.readFileSync(path.join(HERE,'plan.json'),'utf8')),asked=plain(words).match(/[a-z]+/g)??[],stem=w=>w.length>4?w.replace(/s$/,''):w,same=(a,b)=>a===b||stem(a)===stem(b)
   const found=Object.entries(all).map(([name,e])=>({name,e,n:asked.filter(w=>name===w||e.words.split(' ').some(x=>same(x,w))).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n)
   // "A medieval sword" is a sword, not a village.
   const thing=found.find(x=>x.e.kind==='object'),hit=(thing&&thing.n>=found[0].n?found.filter(x=>x.e.kind==='object'):found).slice(0,2)
   const place=!hit.length||hit.some(x=>x.e.kind==='place'),own=!place?[]:Object.keys(NAMES).filter(k=>asked.some(w=>same(k,w)||NAMES[k].split(' ').some(x=>same(x,w)))),use=[...new Set([...own,...hit.flatMap(x=>(x.e.pieces??'').split(' '))])].filter(k=>kit[k]).slice(0,12)
-  return CHECK+(hit.length?hit.map(({name,e})=>'\n'+name+(e.tall?', '+e.tall+' studs tall':'')+'\n  build: '+e.build+'\n  beauty: '+e.beauty+'\n').join(''):'\nNo notes for these words. Known: '+Object.keys(all).join(', ')+'\n')+'\n'+LANGUAGE+'\n'+(place?GROUND+'\n'+PIECES+'\n':'')+(use.length?'Options: '+use.map(n=>n+'({'+kit[n].fields+'})').join('; ')+'\n':'')
+  return CHECK+(hit.length?hit.map(({name,e})=>'\n'+name+(e.tall?', '+e.tall+' studs tall':'')+'\n  build: '+e.build+'\n  beauty: '+e.beauty+'\n').join(''):'\nNo notes for these words. Known: '+Object.keys(all).join(', ')+'\n')+'\n'+language(place)+'\n'+(place?GROUND+'\n'+PIECES+'\n':'')+(use.length?'Options: '+use.map(n=>n+'({'+kit[n].fields+'})').join('; ')+'\n':'')
 }
 function kitText(names){
   if(!names.length)return 'Pieces: '+Object.keys(kit).filter(k=>!kit[k].raw).join(', ')+'\nEach takes {at, turn, scale} and its own options: rtkx make kit house tree skirt\n'

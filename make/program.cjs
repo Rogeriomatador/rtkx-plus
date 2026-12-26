@@ -19,6 +19,8 @@ const TIME={
   space:{clock:0,sun:[62,28],sky:['#020308','#05070d'],light:'#fffaf0',shade:'#1d2432',power:2.1,fog:[0,'#05070d'],clouds:0,stars:1},
   studio:{clock:14,sun:[-35,42],sky:['#8d949c','#c9cdd2'],light:'#ffffff',shade:'#aeb6c2',power:.95,fog:[0,'#c9cdd2'],plain:true}
 }
+// How things are made: with their own surface, with plain colors and few faces, or with blocks as toys are.
+const STYLES=['real','lowpoly','blocks']
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
 const num=x=>typeof x==='number'&&Number.isFinite(x)
 const MAX=60000
@@ -100,7 +102,8 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
     look:o=>{
       const base=typeof o==='string'?{time:o}:o??{}
       if(base.time!==undefined&&!TIME[base.time])throw Error('look time is '+Object.keys(TIME).join(', '))
-      look={...look,...(base.time&&TIME[base.time]),...base};for(const c of [...look.sky,look.light,look.shade,look.fog[1]])if(!HEX.test(c))throw Error('look: expected colors "#rrggbb", got '+c)
+      if(base.style!==undefined&&!STYLES.includes(base.style))throw Error('look style is '+STYLES.join(', '))
+      look={...look,...(base.time&&TIME[base.time]),...base};if(look.style==='lowpoly')b.fine=Math.min(b.fine,.12);for(const c of [...look.sky,look.light,look.shade,look.fog[1]])if(!HEX.test(c))throw Error('look: expected colors "#rrggbb", got '+c)
     },
     mat:(name,text,o)=>{mats[name]=color(name,text,o);return name},
     photo:(name,o={})=>{if(plain(name)){o=name;name=undefined}photo=lens({aspect:aspect??16/9,...o,...camera});if(name)scene.ref=name;b.lens=1;return photo},
@@ -202,7 +205,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
   if(!b.parts.length&&!land)throw Error('Recipe: nothing was built')
   if(named)throw Error('group left open')
   const round=x=>Math.round(x*1e4)/1e4
-  scene.look=look;scene.mats=Object.fromEntries(Object.keys(seen).map(k=>[k,mats[k]]))
+  scene.look=look;scene.mats=Object.fromEntries(Object.keys(seen).map(k=>[k,look.style==='lowpoly'&&!/Neon|Glass|Water|Metal|Ice|Foil/.test(mats[k].mat)?{...mats[k],mat:'SmoothPlastic'}:mats[k]]))
   if(photo)scene.photo={horizon:photo.horizon,fov:photo.fov,eye:photo.eye,aspect:photo.aspect,roll:photo.roll}
   scene.parts=b.parts.map(({kit,...p})=>({...p,...(p.size&&{size:p.size.map(round)}),p:p.p.map(round),r:p.r.map(round),...(p.v&&{v:p.v.map(round)}),...(p.s&&{s:p.s.map(round)}),...(p.tone&&{tone:Math.round(p.tone*1e3)/1e3})}))
   if(land){const {at,level,shape,bare,...l}=land;l.H=l.H.map(y=>Math.round(y*100)/100)
@@ -221,7 +224,7 @@ const TRIS={box:12,wedge:8,cyl:96,ball:220}
 function weight(scene){let all=0,soft=0;for(const p of scene.parts){const n=p.form?scene.forms[p.form].f.length/3:p.f?p.f.length/3:TRIS[p.k]??12;all+=n;if(/\.\d+$/.test(p.form??'')&&!/\.(220|260)$/.test(p.form))soft+=n}return {all,soft}}
 // The recipe, within what the graphics card can take: when it is too heavy, leaves and stones get fewer triangles. Nothing moves.
 function build(code,o={}){
-  let s=run(code,o);if(o.coarse||o.fine)return s;const limit=o.limit??(o.phone?15e4:5e5);let fine=1
+  let s=run(code,o);if(o.coarse||o.fine)return s;if(s.look.style==='blocks')return run(code,{...o,coarse:true,spots:s.spots});const limit=o.limit??(o.phone?15e4:5e5);let fine=1
   for(let k=0;k<3;k++){const w=weight(s);if(w.all<=limit||w.soft<w.all*.12||fine<=.08)break;fine=Math.max(.06,fine*Math.min(.8,Math.max(.15,(limit-(w.all-w.soft))/w.soft)));s=run(code,{...o,fine,spots:s.spots})}
   return s
 }

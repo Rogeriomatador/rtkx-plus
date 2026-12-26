@@ -4,7 +4,6 @@
 -- Options: angle 120 (degrees in front), wind 0.12 (time before the blade cuts), swing 0.22 (time it cuts), push 26,
 -- heavy 1.6 (damage of the third hit of a row, 1 = off), animations {id, id}, sounds {swing = id, hit = id}, teams true,
 -- hit = function(attacker, humanoid, damage) return damage end.
--- Needs Net, and for the looks Trail and Burst, beside it.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")

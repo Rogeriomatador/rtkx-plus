@@ -176,7 +176,31 @@ for i = 0, count - 1 do
 		part.CanQuery = false
 		part.CastShadow = size.Magnitude > 1.5
 	end
-	if kind == 4 then
+	if kind == 5 then
+		-- A shaft of light: three soft ribbons that always face the camera, and dust that rises in it.
+		part.Transparency, part.CastShadow = 1, false
+		local low, high = Instance.new("Attachment"), Instance.new("Attachment")
+		low.Position, high.Position = Vector3.new(0, -size.Y / 2, 0), Vector3.new(0, size.Y / 2, 0)
+		low.Parent, high.Parent = part, part
+		for step, wide in { 0.95, 0.55, 0.22 } do
+			local ray = Instance.new("Beam")
+			ray.Attachment0, ray.Attachment1 = low, high
+			ray.Width0, ray.Width1 = size.X * wide * 0.8, size.X * wide
+			ray.FaceCamera, ray.Segments, ray.LightEmission, ray.LightInfluence, ray.Brightness = true, 1, 1, 0, 1.5
+			ray.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), step * 0.2))
+			ray.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.05, 0.93 - step * 0.16),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			ray.Parent = part
+		end
+		local dust = Instance.new("ParticleEmitter")
+		dust.Rate, dust.Lifetime, dust.Speed = 14, NumberRange.new(3, 6), NumberRange.new(1, 3)
+		dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.22), NumberSequenceKeypoint.new(1, 0) })
+		dust.LightEmission, dust.Color, dust.Rotation = 1, ColorSequence.new(color), NumberRange.new(0, 360)
+		dust.Parent = part
+	elseif kind == 4 then
 		local ball = Instance.new("SpecialMesh")
 		ball.MeshType = Enum.MeshType.Sphere
 		ball.Parent = part

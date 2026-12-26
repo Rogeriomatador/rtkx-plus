@@ -16,7 +16,7 @@ function attempt(scene,solid,{mode='parts',old=false,channels=true,plate='',...o
   L.files.forEach(add);if(mode==='import')src.push('box:Destroy()');src.push('report(results)')
   const f=path.join(os.tmpdir(),'rtkx-try-'+process.pid+'.luau');fs.writeFileSync(f,src.join('\n'));const q=spawnSync(LUAU,[f],{encoding:'utf8',maxBuffer:1e9});fs.rmSync(f,{force:true});if(q.error)throw Error('The Luau program did not run: '+q.error.message);if(q.status!==0)throw Error((q.stdout+q.stderr).slice(-1500))
   const parts=[],mats={},forms={},say=[],ground=new Map(),by=new Map(L.library.items.map(x=>[x.name,x]))
-  for(const l of q.stdout.split('\n')){
+  for(const l of q.stdout.split(/\r?\n/)){
     if(l.startsWith('GROUND')){const [,x,z,y]=l.split('\t').map(Number);ground.set(x+','+z,y);continue}
     if(!l.startsWith('PART')){if(l)say.push(l);continue}
     const [,cls,sx,sy,sz,at,turn,col,mat,tr,group]=l.split('\t'),hex='#'+col.split(',').map(v=>(+v).toString(16).padStart(2,'0')).join(''),m=hex+mat,p=at.split(',').map(Number),r=turn.split(',').map(Number);mats[m]??={hex,mat:mat.replace('Material.','')};let size=[+sx,+sy,+sz];const more={m,g:0,group,...(+tr&&{a:+tr})}

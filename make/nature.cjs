@@ -15,8 +15,8 @@ class Soup{
     for(let j=0;j<b;j++)for(let i=0;i<a;i++){const p=id[j*a+i],q=id[j*a+(i+1)%a],s=id[(j+1)*a+i],t=id[(j+1)*a+(i+1)%a];for(const f of [j?[p,q,t]:null,j<b-1||j===0?[p,t,s]:null])if(f&&!(j===0&&f[1]===q)&&!(skip&&f.every(k=>skip([this.v[k*3],this.v[k*3+1],this.v[k*3+2]])))){this.f.push(...f);this.c.push(tone+(j/b-.5)*.1)}}}
   add(m,tone=0,smooth){ // a shape of shapes.cjs, with its normals
     const at=this.v.length/3,k=m.v.length/3,N=Array.from({length:k},()=>[0,0,0]);for(let i=0;i<m.f.length;i+=3){const [a,b,c]=[m.f[i],m.f[i+1],m.f[i+2]].map(x=>[m.v[x*3],m.v[x*3+1],m.v[x*3+2]]),q=cross([b[0]-a[0],b[1]-a[1],b[2]-a[2]],[c[0]-a[0],c[1]-a[1],c[2]-a[2]]);for(const x of [m.f[i],m.f[i+1],m.f[i+2]])N[x]=mad(N[x],q,1)}
-    if(smooth!==false)for(let i=0;i<k;i++)this.dot([m.v[i*3],m.v[i*3+1],m.v[i*3+2]],unit(N[i]))
-    for(let i=0;i<m.f.length;i+=3){if(smooth===false){const P=[0,1,2].map(j=>{const x=m.f[i+j];return [m.v[x*3],m.v[x*3+1],m.v[x*3+2]]}),q=unit(cross([0,1,2].map(j=>P[1][j]-P[0][j]),[0,1,2].map(j=>P[2][j]-P[0][j])));this.f.push(...P.map(p=>this.dot(p,q)))}else this.f.push(at+m.f[i],at+m.f[i+1],at+m.f[i+2]);this.c.push(typeof tone==='function'?tone(i/3):tone)}
+    if(smooth===undefined)for(let i=0;i<k;i++)this.dot([m.v[i*3],m.v[i*3+1],m.v[i*3+2]],unit(N[i]))
+    for(let i=0;i<m.f.length;i+=3){if(smooth===false||smooth<1){const P=[0,1,2].map(j=>{const x=m.f[i+j];return [m.v[x*3],m.v[x*3+1],m.v[x*3+2]]}),q=unit(cross([0,1,2].map(j=>P[1][j]-P[0][j]),[0,1,2].map(j=>P[2][j]-P[0][j])));this.f.push(...P.map((p,j)=>this.dot(p,smooth?unit(mad(q,unit(N[m.f[i+j]]),smooth)):q)))}else this.f.push(at+m.f[i],at+m.f[i+1],at+m.f[i+2]);this.c.push(typeof tone==='function'?tone(i/3):tone)}
     return this
   }
   done(){
@@ -72,8 +72,8 @@ const MAKE={
   petals:(g)=>{const s=new Soup();for(let i=0;i<6;i++){const a=i/6*TAU;s.leaf([Math.sin(a)*.1,0,Math.cos(a)*.1],[Math.sin(a),.28,Math.cos(a)],.95,[0,1,0],unit([Math.sin(a)*.3,1,Math.cos(a)*.3]),g.range(-.05,.05)+i%2*.05,.12)}return s.done()},
   stem:()=>{const s=new Soup();for(const [x,z] of [[.05,0],[0,.05]]){const N=[0,1,0],A=s.dot([-x,0,-z],N),B=s.dot([x,0,z],N),C=s.dot([x*.6,1,z*.6],N),D=s.dot([-x*.6,1,-z*.6],N);s.f.push(A,B,C,A,C,D);s.c.push(-.05,.05)}s.leaf([0,.25,0],[.3,.5,.06],.16,[0,1,0],[0,1,0],.05);s.leaf([0,.4,0],[-.24,.66,-.1],.14,[0,1,0],[0,1,0],.02);return s.done()},
   // A boulder: a ball cut by planes, with worn corners. Radius 1.
-  rock:(g,q)=>{const s=new Soup(),planes=Array.from({length:15},(_,i)=>{const y=1-2*(i+.5)/15,w=Math.sqrt(1-y*y),a=i*2.39996+g.range(-.5,.5);return [unit([Math.cos(a)*w+g.range(-.3,.3),y+g.range(-.25,.25),Math.sin(a)*w+g.range(-.3,.3)]),g.range(.62,.95)]}),m=ball(q>500?3:2);for(let i=0;i<m.v.length;i+=3){const d=unit([m.v[i],m.v[i+1],m.v[i+2]]);let r=1.1;for(const [n,k] of planes){const c=dot(n,d);if(c>.05)r=Math.min(r,k/c)}r*=1+(ripple(d,4)-.5)*.07;m.v[i]=d[0]*r;m.v[i+1]=d[1]*r;m.v[i+2]=d[2]*r}
-    s.add(m,i=>{const y=(m.v[m.f[i*3]*3+1]+m.v[m.f[i*3+1]*3+1]+m.v[m.f[i*3+2]*3+1])/3;return y*.09+((i*37)%11/11-.5)*.05},false);return s.done()},
+  rock:(g,q)=>{const s=new Soup(),planes=Array.from({length:15},(_,i)=>{const y=1-2*(i+.5)/15,w=Math.sqrt(1-y*y),a=i*2.39996+g.range(-.5,.5);return [unit([Math.cos(a)*w+g.range(-.3,.3),y+g.range(-.25,.25),Math.sin(a)*w+g.range(-.3,.3)]),g.range(.62,.95)]}),m=ball(q>500?3:2);for(let i=0;i<m.v.length;i+=3){const d=unit([m.v[i],m.v[i+1],m.v[i+2]]);let r=1.1;for(const [n,k] of planes){const c=dot(n,d);if(c>.05)r=Math.min(r,k/c)}r*=1+(ripple(d,3)-.5)*.05;m.v[i]=d[0]*r;m.v[i+1]=d[1]*r;m.v[i+2]=d[2]*r}
+    s.add(m,i=>{const y=(m.v[m.f[i*3]*3+1]+m.v[m.f[i*3+1]*3+1]+m.v[m.f[i*3+2]*3+1])/3;return y*.09+((i*37)%11/11-.5)*.05},.45);return s.done()},
   cloud:(g)=>{const s=new Soup(),P=[[0,.1,0,.52,.62],[-.42,-.06,.06,.38,.44],[.42,-.04,-.06,.42,.48],[-.75,-.18,-.04,.24,.28],[.78,-.18,.05,.24,.28],[.12,-.05,.3,.36,.4],[-.14,-.06,-.28,.34,.4]];P.forEach((q,i)=>s.mass([q[0],q[1]*.6,q[2]],[q[3],q[4],q[3]],12,8,.02,{skip:p=>P.some((o,j)=>j!==i&&((p[0]-o[0])/o[3])**2+((p[1]-o[1]*.6)/o[4])**2+((p[2]-o[2])/o[3])**2<.92),bump:n=>n[1]<-.2?1+(n[1]+.2)*.55:1+g.next()*.03}));return s.done()}
 }
 const ripple=(d,f)=>{let a=0,w=.5;for(let i=0;i<3;i++){a+=(Math.sin(d[0]*f*1.7+d[1]*f*2.3+i*4)*Math.sin(d[1]*f*1.9-d[2]*f*2.1+i*2)*.5+.5)*w;w*=.5;f*=2.1}return a/.875}

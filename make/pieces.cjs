@@ -3,7 +3,7 @@
 // Nothing here copies a known place. The recipe decides the place, the kit only knows how things are built.
 const {rad}=require('./geom.cjs'),{form,puffs}=require('./nature.cjs'),{curve}=require('./shapes.cjs')
 const kit={},num=(v,d)=>typeof v==='number'?v:d,pair=(v,d)=>Array.isArray(v)?v:typeof v==='number'?[v,v]:d
-const K=(name,fields,fn,o={})=>{kit[name]={fields,fn,...o}}
+const K=(name,fields,fn,o={})=>{kit[name]={fields,fn:o.same?(b,e)=>{const {at,turn,scale,tilt,name:_,...own}=e;void at;void turn;void scale;void tilt;void _;b.same(name+JSON.stringify(own),()=>fn(b,e))}:fn,...o}}
 // Ground pieces register the height people walk on. Later pieces stand on it by themselves.
 K('floor','size [w,d] or r, h .6, mat, edge MAT, edgew 1.5, tile STUDS, mat2 (checker), rings [[r,MAT]..]',(b,e)=>{
   const h=num(e.h,.6),m=e.mat??'ground',edge=e.edge,w=num(e.edgew,1.5)
@@ -149,7 +149,7 @@ K('pillar','h 14, r 1.5, mat, trim MAT, square 0|1, broken 0|1',(b,e)=>{
   if(e.square)b.box([r*2,h-2.6,r*2],[0,1.5,0],m);else{b.cyl(r,h-2.6,[0,1.5,0],m);for(let i=0;i<8;i++)b.box([r*.28,h-2.7,r*.2],[Math.sin(i*45*rad)*r*.97,1.5,Math.cos(i*45*rad)*r*.97],m,{ry:i*45,tone:.07})}
   if(e.broken){b.box([r*1.3,r*.9,r*1.2],[r*.2,h-1.3,0],m,{rz:14,ry:30});b.box([r*1.2,r*.9,r*1.4],[r*2.8,0,r*1.2],m,{ry:40,rz:9});return}
   b.cyl(r*1.3,.6,[0,h-1.3,0],t);b.box([r*3,.8,r*3],[0,h-.75,0],t)
-})
+},{same:1})
 K('arch','w 10, h 14, t 2.6, mat, trim MAT',(b,e)=>{
   const w=num(e.w,10),t=num(e.t,2.6),m=e.mat??'stone',c=e.trim??'trim',R=w/2,h=Math.max(num(e.h,14),R+4),leg=h-R-1.4,n=11
   for(const x of [-1,1]){b.box([2.2,leg,t],[x*(R+1.1),0,0],m);b.box([3,1.1,t+.8],[x*(R+1.1),0,0],c);b.box([2.9,.7,t+.7],[x*(R+1.1),leg-.5,0],c)}
@@ -188,40 +188,48 @@ function roof(b,w,d,y,o){
   return y+h+1
 }
 // A roof that goes around: a tower with several eaves, a kiosk, a temple. sides 4, 6, 8 or more.
-K('skirt','r OUTER, r0 INNER (0 = to a point), h, sides 8, curve 0..1, mat, trim MAT (hips and edge), band 0|1 (edge band in trim), tiles 1, lift (raised corners), turn0',(b,e)=>{
-  const n=num(e.sides,8),R=num(e.r,12),r0=num(e.r0,R*.6),H=num(e.h,4),c=num(e.curve,.5),m=e.mat??'roof',t=e.trim??'trim',lift=num(e.lift,H*.08),st=c?4:1,half=Math.PI/n,cs=Math.cos(half)
-  const at=u=>[R+(r0-R)*u,H*(u*(1-c)+u**2.1*c)] // radius of the corners and height
-  for(let k=0;k<n;k++)b.frame(0,0,0,360*k/n+num(e.turn0,0),()=>{
-    const v=[],f=[],put=(x,y,z)=>{v.push(x,y,z);return v.length/3-1},edge=[]
-    for(let i=0;i<=st;i++){const [r,y]=at(i/st),w=r*Math.sin(half),z=r*cs,q=(1-i/st)**3*lift;edge.push([w,y+q,z,y]);put(-w,y+q,z);put(0,y,z);put(w,y+q,z)}
-    for(let i=0;i<st;i++)for(const j of [0,1]){const a=i*3+j,d=a+3;f.push(a,a+1,d+1,a,d+1,d)}
-    const top=v.length/3;for(let i=0;i<top;i++)v.push(v[i*3],v[i*3+1]-.35,v[i*3+2]);for(let i=0;i<f.length&&i<st*12;i+=3)f.push(top+f[i],top+f[i+2],top+f[i+1])
-    b.mesh({v,f},m,{tone:.04})
-    // The band at the edge, the ribs of the tiles and the hips.
-    const [w0,,z0]=edge[0],[w1,y1,z1]=at(.16)&&[at(.16)[0]*Math.sin(half),at(.16)[1],at(.16)[0]*cs]
-    if(e.band!==0){for(const s of [-1,1])b.bar([0,-.05,z0+.02],[s*w0,lift-.05,z0+.02],[.5,.55],t);b.bar([-w1,y1+.12+lift*.5,z1],[w1,y1+.12+lift*.5,z1],[.35,.3],t)}
-    if(e.tiles!==0){const q=Math.max(3,Math.round(w0*2/Math.max(1.1,w0/7)));for(let i=1;i<q;i++){const x=-1+2*i/q;if(Math.abs(x)>.97)continue;for(let s=0;s<st;s++){const [a,ya]=[edge[s],edge[s][3]+Math.abs(x)*(edge[s][1]-edge[s][3])],[d,yd]=[edge[s+1],edge[s+1][3]+Math.abs(x)*(edge[s+1][1]-edge[s+1][3])];b.bar([x*a[0],ya+.1,a[2]],[x*d[0],yd+.1,d[2]],[.34,.26],m,{tone:.1})}}}
-    for(let s=0;s<st;s++)b.rod([edge[s][0],edge[s][1]+.16,edge[s][2]],[edge[s+1][0],edge[s+1][1]+.16,edge[s+1][2]],Math.max(.22,R*.018),t,{tone:0})
-    if(lift>.3)b.rod([w0*1.0,lift+.1,z0],[w0*1.05,lift+.7,z0*1.05],Math.max(.2,R*.016),t,{tone:0})
-  })
+K('skirt','r OUTER, r0 INNER (0 = to a point), h, sides 8, curve 0..1, mat, trim MAT (hips and edge), border .16 (share of the roof in trim), tiles 1, lift (raised corners), brackets MAT|0 (carved wood under the edge), turn0',(b,e)=>{
+  const n=num(e.sides,8),R=num(e.r,12),r0=num(e.r0,R*.6),H=num(e.h,4),c=num(e.curve,.5),m=e.mat??'roof',t=e.trim??'trim',lift=num(e.lift,H*.08),st=c?6:1,half=Math.PI/n,cs=Math.cos(half),sn=Math.sin(half),B=num(e.border,.16),under=e.brackets===undefined?'wooddark':e.brackets
+  const at=u=>[R+(r0-R)*u,H*(u*(1-c)+u**2.1*c)],xs=B?[-1,-1+B*1.3,-.45,0,.45,1-B*1.3,1]:[-1,-.5,0,.5,1] // radius of the corners and height
+  const us=B?[0,B,...Array.from({length:st-1},(_,i)=>B+(1-B)*(i+1)/st),1]:Array.from({length:st+1},(_,i)=>i/st)
+  const key='skirt'+JSON.stringify([n,R,r0,H,c,m,t,lift,B,under,e.band,e.tiles])
+  for(let k=0;k<n;k++)b.frame(0,0,0,360*k/n+num(e.turn0,0),()=>b.same(key,()=>{
+    const P=(x,u)=>{const [r,y]=at(u);return [x*r*sn,y+(1-u)**3*lift*Math.abs(x)**2.2,r*cs]},sheet=pick=>{const v=[],f=[];for(let i=0;i<us.length-1;i++)for(let j=0;j<xs.length-1;j++){const edge=B&&(i===0||j===0||j===xs.length-2);if(!!edge!==pick)continue;const o=v.length/3;for(const [x,u] of [[xs[j],us[i]],[xs[j+1],us[i]],[xs[j+1],us[i+1]],[xs[j],us[i+1]]])v.push(...P(x,u));f.push(o,o+1,o+2,o,o+2,o+3)}return {v,f}}
+    b.mesh(sheet(false),m,{tone:0});if(B)b.mesh(sheet(true),t,{tone:0})
+    // The dark side that is seen from below, and the edge.
+    {const v=[],f=[];xs.forEach((x,i)=>{v.push(...P(x,0).map((q,a)=>a===1?q-.42:q),...P(x*.98,Math.min(.75,(R-r0*.96)/(R-r0||1)*.8)).map((q,a)=>a===1?Math.min(q,H*.2)-.5:q));if(i){const o=i*2;f.push(o-2,o-1,o+1,o-2,o+1,o)}});b.mesh({v,f},under||t,{tone:0})}
+    const L=8;if(e.band!==0)for(let i=0;i<L;i++)b.bar(P(-1+2*i/L,0).map((q,a)=>a===1?q-.12:q+(a===2?.03:0)),P(-1+2*(i+1)/L,0).map((q,a)=>a===1?q-.12:q+(a===2?.03:0)),[.42,.5],t,{tone:0})
+    const w0=R*sn
+    if(e.tiles!==0){const q=Math.max(4,Math.round(w0*2/Math.max(.95,w0/9))),z=b.solid?2:us.length-1;for(let i=1;i<q;i++){const x=-1+2*i/q,own=B&&Math.abs(x)>1-B*1.3?t:m;for(let s=0;s<z;s++){const u=b.solid?s/2:us[s],w=b.solid?(s+1)/2:us[s+1],a=P(x,u),d=P(x,w);b.bar([a[0],a[1]+.1,a[2]],[d[0],d[1]+.1,d[2]],[.3,.26],B&&(b.solid?false:s===0)?t:own,{tone:.05})}if(!b.solid){const a=P(x,0);b.cyl(.2,.16,[a[0],a[1]-.06,a[2]+.1],t,{rx:90,tone:0})}}}
+    for(let s=0;s<us.length-1;s++){const a=P(1,us[s]),d=P(1,us[s+1]);b.rod([a[0],a[1]+.18,a[2]],[d[0],d[1]+.18,d[2]],Math.max(.24,R*.02),t,{tone:0})}
+    // Small figures near the end of the hip, and the raised tip.
+    if(lift>.3){const a=P(1,0),q=Math.max(.2,R*.016);b.rod([a[0],a[1]+.16,a[2]],[a[0]*1.05,a[1]+.95,a[2]*1.05],q,t,{tone:0});if(!b.solid)for(const u of [.1,.18,.26]){const d=P(1,u);b.box([q*1.3,q*3.4,q*1.3],[d[0],d[1]+.3,d[2]],t,{tone:0,ry:half/rad})}}
+    // Brackets: rows of small blocks that carry the edge.
+    if(under&&r0>0&&R-r0>1.6){const rows=b.solid?1:3;for(let q=0;q<rows;q++){const u=.2+q*.17,[r]=at(u),w=r*sn*.95,z=r*cs,k=Math.max(4,Math.round(w*2/1.15)),y=-.62-q*.42;for(let i=0;i<k;i++)b.box([w*2/k*(q%2?.5:.62),.34,.62],[-w+w*2*(i+.5)/k,y,z],q%2?t:under,{tone:.03});b.box([w*2,.16,.4],[0,y-.14,z-.1],under,{tone:0})}}
+  }))
 })
 // Posts, railing and a wall with windows around a tower of any number of sides.
-K('gallery','r (posts), r0 (wall inside), h, sides 8, posts 3 (on each side), mat (posts), wallmat, rail MAT, win MAT, floor MAT, turn0',(b,e)=>{
-  const n=num(e.sides,8),R=num(e.r,12),r0=num(e.r0,R*.8),h=num(e.h,8),p=num(e.posts,3),m=e.mat??'accent',half=Math.PI/n,rl=e.rail??m,cs=Math.cos(half),th=Math.max(.35,R*.03)
-  for(let k=0;k<n;k++)b.frame(0,0,0,360*k/n+num(e.turn0,0),()=>{
+K('gallery','r (posts), r0 (wall inside), h, sides 8, posts 3 (on each side), mat (posts), wallmat, rail MAT, win MAT, floor MAT, frieze MAT|0 (carved band under the roof), turn0',(b,e)=>{
+  const n=num(e.sides,8),R=num(e.r,12),r0=num(e.r0,R*.8),h=num(e.h,8),p=num(e.posts,3),m=e.mat??'accent',half=Math.PI/n,rl=e.rail??m,cs=Math.cos(half),th=Math.max(.35,R*.03),fz=e.frieze===undefined?'trim':e.frieze,key='gallery'+JSON.stringify(e)
+  for(let k=0;k<n;k++)b.frame(0,0,0,360*k/n+num(e.turn0,0),()=>b.same(key,()=>{
     const w=R*Math.sin(half),z=R*cs,wi=r0*Math.sin(half),zi=r0*cs
-    b.box([w*2.12,h*.08,z*.35],[0,-h*.08,z*.86],e.floor??'trim',{tone:0});b.box([wi*2,h,.5],[0,0,zi-.25],e.wallmat??m,{tone:0})
-    const q=Math.max(2,Math.round(wi/2.2));for(let i=0;i<q;i++){const x=-wi+wi*2*(i+.5)/q,ww=wi*2/q*.72;b.box([ww,h*.56,.3],[x,h*.2,zi+.05],e.win??'dark',{tone:0});b.box([ww*.08,h*.56-.1,.4],[x,h*.2+.05,zi+.08],rl);for(const y of [.38,.58])b.box([ww-.1,h*.02,.42],[x,h*y,zi+.08],rl)}
-    for(let i=0;i<=p;i++){const x=-w+w*2*i/p;if(i===p)continue;b.box([th,h,th],[x,0,z-th/2],m);b.box([th*2.1,h*.07,th*1.6],[x,h*.86,z-th/2],e.trim??'trim')}
-    b.box([w*2-.02,h*.07,th*1.1],[0,h*.93+.04,z-th/2],e.trim??'trim');for(const y of [.05,.24])b.box([w*2,h*.025,th*.6],[0,h*y,z-th/2],rl,{tone:0});const c=Math.round(w*2/1.1);for(let i=0;i<c;i++)b.box([th*.35,h*.2,th*.35],[-w+w*2*(i+.5)/c,h*.05,z-th/2],rl,{tone:0})
-  })
+    b.box([w*2.12,h*.08,z*.35],[0,-h*.08,z*.86],e.floor??'trim',{tone:0});b.box([w*2.08,h*.05,.3],[0,-h*.065,z*1.035],rl,{tone:0});b.box([wi*2,h,.5],[0,0,zi-.25],e.wallmat??m,{tone:0})
+    // Windows with a lattice.
+    const q=Math.max(2,Math.round(wi/2.2));for(let i=0;i<q;i++){const x=-wi+wi*2*(i+.5)/q,ww=wi*2/q*.74,y=h*.17,hh=h*.6,nx=b.solid?1:4,ny=b.solid?2:6;b.box([ww+.24,hh+.24,.16],[x,y-.12,zi+.02],rl,{tone:0});b.box([ww,hh,.2],[x,y,zi+.04],e.win??'dark',{tone:0});for(let a=1;a<nx+1;a++)b.box([ww*.035,hh-.04,.3],[x-ww/2+ww*a/(nx+1),y+.02,zi+.05],rl,{tone:0});for(let a=1;a<ny;a++)b.box([ww-.04,ww*.035,.27],[x,y+hh*a/ny,zi+.05],rl,{tone:0});if(!b.solid)b.box([ww-.02,hh*.24,.34],[x,y+.02,zi+.05],e.wallmat??m,{tone:0})}
+    for(let i=0;i<=p;i++){const x=-w+w*2*i/p;if(i===p)continue;b.solid?b.box([th,h,th],[x,0,z-th/2],m):b.cyl(th*.55,h,[x,0,z-th/2],m,{tone:0});b.box([th*1.5,h*.035,th*1.5],[x,0,z-th/2],e.trim??'trim',{tone:0})
+      // Carved corners between post and beam.
+      const g=w*2/p;for(const s of [-1,1])b.wedge([th*.4,h*.1,g*.2],[x+(s>0?0:g)+s*(g*.1+th*.4),h*.74,z-th/2],fz||rl,{rx:180,ry:s>0?-90:90,tone:0})}
+    if(fz){b.box([w*2-.02,h*.1,th*.7],[0,h*.84,z-th/2],fz,{tone:0});const c=Math.max(4,Math.round(w*2/(b.solid?2.6:1.1)));for(let i=0;i<c;i++){const x=-w+w*2*(i+.5)/c,s=w*2/c;b.box([s*.62,h*.062,th*.86],[x,h*.859,z-th/2],i%2?rl:e.floor??'trim',{tone:0});if(!b.solid)b.box([s*.26,h*.034,th],[x,h*.873,z-th/2],i%2?'gold':e.win??'dark',{tone:0})}}
+    b.box([w*2-.02,h*.07,th*1.1],[0,h*.93+.04,z-th/2],e.trim??'trim',{tone:0});for(const y of [.05,.24])b.box([w*2,h*.025,th*.6],[0,h*y,z-th/2],rl,{tone:0});const c=Math.round(w*2/(b.solid?1.9:.85));for(let i=0;i<c;i++)b.box([th*.3,h*.2,th*.3],[-w+w*2*(i+.5)/c,h*.05,z-th/2],rl,{tone:0});if(!b.solid)b.box([w*2,h*.018,th*.45],[0,h*.17,z-th/2],rl,{tone:0})
+  }))
 })
-function opening(b,x,y,z,w,h,o){ // a window on a face that looks to +Z
+const opening=(b,x,y,z,w,h,o)=>b.frame(x,y,z,0,()=>b.same('window'+JSON.stringify([w,h,o.trim,o.glass,o.shutter]),()=>window(b,0,0,0,w,h,o)))
+function window(b,x,y,z,w,h,o){ // on a face that looks to +Z
   b.box([w+.9,h+.9,.35],[x,y-.45,z],o.trim);b.box([w,h,.5],[x,y,z],o.glass,{tone:0})
   b.box([.22,h-.08,.62],[x,y+.04,z],o.trim);b.box([w-.08,.22,.62],[x,y+h/2,z],o.trim);b.box([w+1.5,.35,1],[x,y-.7,z+.2],o.trim)
   if(o.shutter)for(const s of [-1,1])b.box([w*.45,h+.4,.28],[x+s*(w*.75+.45),y-.2,z+.12],o.shutter)
-  if(o.flowers&&b.rng.chance(.6)){b.box([w+.6,.7,.8],[x,y-1.35,z+.65],'wood');for(let i=0;i<4;i++)b.ball(.38,[x-w/2+w*(i+.5)/4,y-.5,z+.7],i%2?'flower':'leaf',{soft:1})}
 }
+function flowerbox(b,x,y,z,w){b.frame(x,y,z,0,()=>b.same('flowerbox'+w,()=>{b.box([w+.6,.7,.8],[0,-1.35,.65],'wood',{tone:0});for(let i=0;i<4;i++){const q=-w/2+w*(i+.5)/4;if(b.solid)b.ball(.38,[q,-.5,.7],i%2?'flower':'leaf',{soft:1});else{b.copy(form('low',i%3,260),[.5,.6,.45],[q,-.75,.7],'leaf',{soft:1,ry:i*50});b.copy(form('petals',i%3),[.24,.24,.24],[q-.15,-.2,.9],'flower',{rx:40,soft:1,ry:i*30});b.copy(form('petals',(i+1)%3),[.2,.2,.2],[q+.2,-.32,1],i%2?'cloth':'flower',{rx:50,soft:1})}}}))}
 K('house','size [w,d], floors 1, fh 9, mat, trim, roof gable|hip|pagoda|flat|cone|dome|none, roofmat, style plain|timber|panel|modern, shutter MAT, chimney 0|1, awning MAT, door 1, base MAT',(b,e)=>{
   const [w,d]=pair(e.size,[18,14]),fl=num(e.floors,1),fh=num(e.fh,9),m=e.mat??'wall',t=e.trim??'wooddark',style=e.style??'plain',H=fl*fh
   b.box([w+1.2,1.2,d+1.2],[0,0,0],e.base??'stone');b.box([w,H,d],[0,1.2,0],m,{tone:0})
@@ -238,7 +246,7 @@ K('house','size [w,d], floors 1, fh 9, mat, trim, roof gable|hip|pagoda|flat|con
           if(door){b.box([4.4,7.4,.5],[x,y,depth],t);b.box([3.4,6.6,.75],[x,y,depth],e.doormat??'wood');b.ball(.2,[x+1.2,y+3.2,depth+.42],'gold');b.box([5.4,.6,2.4],[x,y-1.2,depth+1.4],'stone');b.box([5.6,.4,2],[x,y+7.5,depth+.8],t)
             if(e.awning)for(let k=0;k<6;k++)b.box([1.35,.25,3.6],[x-3.4+k*1.36,y+8.1,depth+1.7],k%2?'cloth':e.awning,{rx:16,tone:0})}
           else if(style==='modern')b.box([gap-1.2,fh*.62,.5],[x,y+fh*.2,depth],o.glass,{tone:0})
-          else opening(b,x,y+fh*.36,depth,Math.min(3,gap*.42),fh*.36,o)
+          else{const ww=Math.round(Math.min(3,gap*.42)*50)/50;opening(b,x,y+fh*.36,depth,ww,fh*.36,o);if(o.flowers&&b.rng.chance(.6))flowerbox(b,x,y+fh*.36,depth,ww)}
         }
         if(style==='timber'){
           for(let i=0;i<=n;i++)b.box([.6,fh-.04,.45],[-L/2+gap*i+(i===0?.1:i===n?-.1:0),y,depth],t)
@@ -291,14 +299,14 @@ K('stall','size [w,d], mat, cloth MAT, goods 1',(b,e)=>{
   for(const x of [-1,1]){b.box([.5,8.4,.5],[x*(w/2-.3),.4,d/2-.4],'wooddark');b.box([.5,10,.5],[x*(w/2-.3),.4,-d/2+.4],'wooddark')}
   for(let i=0;i<n;i++){const s=(w+1.4)/n,x=-(w+1.4)/2+s*(i+.5);b.box([s,.25,d+2.2],[x,9.35,.5],i%2?'cloth':c,{rx:12,tone:0});b.box([s,1,.22],[x,7.3,d/2+1.55],i%2?'cloth':c,{tone:0,soft:1})}
   if(e.goods!==0)for(let i=0;i<4;i++)b.frame(-w/2+w*(i+.5)/4,3.55,d/2-1.3,b.rng.range(-8,8),()=>{b.box([1.8,.6,1.5],[0,0,0],'wood');for(let k=0;k<3;k++)b.ball(.42,[-.5+k*.5,.75,b.rng.range(-.3,.3)],b.rng.pick(['flower','leaf','gold','accent']),{soft:1})})
-})
+},{same:1})
 K('fountain','r 8, mat, trim',(b,e)=>{
   const r=num(e.r,8),m=e.mat??'stone',t=e.trim??'trim',n=16
   b.cyl(r+1.4,.5,[0,0,0],t);b.cyl(r-.5,1.5,[0,0,0],'waterbed',{tone:0});b.cyl(r-.5,.35,[0,1.5,0],'water',{soft:1,tone:0})
   for(let i=0;i<n;i++){const a=i/n*360,L=2*(r+.6)*Math.tan(180/n*rad)+.05;b.box([L,2.2,1.2],[Math.sin(a*rad)*r,0,Math.cos(a*rad)*r],m,{ry:a});b.box([L+.1,.4,1.7],[Math.sin(a*rad)*r,2.18,Math.cos(a*rad)*r],t,{ry:a,tone:0})}
   b.cyl(r*.2,5.4,[0,.5,0],m);b.cyl(r*.27,.7,[0,3,0],t);b.cyl(r*.46,.5,[0,5.3,0],t);b.cyl(r*.42,.75,[0,5.4,0],'water',{soft:1,tone:0});b.cyl(r*.1,2.6,[0,5.8,0],m);b.cyl(r*.2,.45,[0,8.3,0],t);b.ball(r*.1,[0,9.1,0],'gold')
   for(let i=0;i<8;i++){const a=i*45*rad;b.bar([Math.sin(a)*r*.4,6,Math.cos(a)*r*.4],[Math.sin(a)*r*.56,1.8,Math.cos(a)*r*.56],.3,'foam',{a:.45,soft:1})}
-})
+},{same:1})
 K('lamp','h 11, style post|lantern|torch|modern|stone, mat, glow MAT',(b,e)=>{
   const h=num(e.h,11),s=e.style??'post',m=e.mat??(s==='torch'?'wood':s==='stone'?'stone':'metal'),g=e.glow??'light',light=[num(e.range,22),1]
   if(s==='stone'){b.box([3,.8,3],[0,0,0],m);b.cyl(.8,h*.4,[0,.8,0],m);b.box([2.8,.7,2.8],[0,h*.4+.7,0],m);b.box([1.7,1.9,1.7],[0,h*.4+1.4,0],g,{light});for(const x of [-1,1])for(const z of [-1,1])b.box([.35,1.9,.35],[x*.95,h*.4+1.4,z*.95],m);b.box([3.6,.5,3.6],[0,h*.4+3.3,0],m);b.box([2.3,.6,2.3],[0,h*.4+3.8,0],m);b.ball(.45,[0,h*.4+4.7,0],m);return}
@@ -307,25 +315,25 @@ K('lamp','h 11, style post|lantern|torch|modern|stone, mat, glow MAT',(b,e)=>{
   if(s==='modern'){b.box([3.4,.35,.6],[1.4,h-.2,0],m);b.box([1.8,.2,.5],[1.9,h-.4,0],g,{light});return}
   if(s==='lantern'){b.box([2.6,.3,.3],[1.1,h-.3,0],m);b.box([1.2,1.7,1.2],[2,h-2.4,0],g,{light});b.box([1.5,.3,1.5],[2,h-.7,0],m);b.box([1.5,.25,1.5],[2,h-2.65,0],m);return}
   b.box([1.5,.3,1.5],[0,h,0],m);b.box([1.15,1.8,1.15],[0,h+.3,0],g,{light});b.box([1.9,.35,1.9],[0,h+2.1,0],m);b.box([1.1,.4,1.1],[0,h+2.45,0],m);b.ball(.28,[0,h+3.1,0],m)
-})
+},{same:1})
 K('beam','r 3, h 60, mat, range 40  (a shaft of light)',(b,e)=>{const r=num(e.r,3),h=num(e.h,60),m=e.mat??'light';for(const [k,a] of [[1,.93],[.62,.86],[.3,.62]])b.cyl(r*k,h*(1-k*.12),[0,0,0],m,{a,soft:1,tone:0});b.ball(r*.5,[0,r*.5,0],m,{soft:1,tone:0,light:[num(e.range,40),2.5]})},{air:1})
 K('banner','h 14, w 3, mat, pole MAT',(b,e)=>{
   const h=num(e.h,14),w=num(e.w,3),m=e.mat??'accent',L=h*.55
   b.cyl(.8,.6,[0,0,0],'stone');b.cyl(.25,h,[0,.6,0],e.pole??'metal');b.ball(.45,[0,h+.9,0],'gold');b.box([w+1,.28,.28],[w/2-.3,h-.8,0],e.pole??'metal')
   b.box([w,L,.18],[w/2+.1,h-.9-L,0],m,{soft:1,tone:0});b.box([w*.62,L*.5,.26],[w/2+.1,h-.9-L*.72,0],'cloth',{soft:1,tone:0});for(const x of [0,1])b.wedge([.18,w*.4,w/2],[w/2+.1+(x?1:-1)*w/4,h-.9-L-w*.4,0],m,{rx:180,ry:x?90:-90,soft:1,tone:0})
-})
+},{same:1})
 K('garland','from [x,y,z], to [x,y,z], mats [..], sag 3, lights 0|1',(b,e)=>{
   const a=e.from??[-10,10,0],c=e.to??[10,10,0],sag=num(e.sag,3),n=Math.max(5,Math.round(Math.hypot(c[0]-a[0],c[2]-a[2])/2.2)),mats=e.mats??['accent','cloth','gold','leaf']
   const q=u=>[a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u-Math.sin(u*Math.PI)*sag,a[2]+(c[2]-a[2])*u],turn=Math.atan2(-(c[2]-a[2]),c[0]-a[0])/rad
   for(let i=0;i<n;i++){b.rod(q(i/n),q((i+1)/n),.07,'rope',{soft:1});const p=q((i+.5)/n);if(e.lights)b.ball(.38,[p[0],p[1]-.4,p[2]],'light',{soft:1});else b.box([1.1,1.3,.1],[p[0],p[1]-1.35,p[2]],mats[i%mats.length],{ry:turn,soft:1,tone:0})}
 },{air:1})
-K('bench','w 6, mat',(b,e)=>{const w=num(e.w,6),m=e.mat??'wood';for(const z of [-.55,0,.55])b.box([w,.28,.46],[0,1.7,z],m);for(const y of [2.7,3.4])b.box([w,.5,.22],[0,y,-1],m,{rx:-8});for(const x of [-1,1]){b.box([.4,1.7,1.7],[x*(w/2-.6),0,0],'metal');b.box([.35,2.3,.3],[x*(w/2-.6),1.7,-.95],'metal',{rx:-8})}})
-K('table','r 2.4, seats 4, mat, parasol MAT',(b,e)=>{const r=num(e.r,2.4),m=e.mat??'wood';b.cyl(.4,2.8,[0,0,0],'wooddark');b.cyl(1.1,.3,[0,0,0],'wooddark');b.cyl(r,.35,[0,2.8,0],m);for(let i=0,n=num(e.seats,4);i<n;i++){const a=(i+.5)/n*2*Math.PI;b.cyl(.8,1.7,[Math.sin(a)*(r+1.3),0,Math.cos(a)*(r+1.3)],'wooddark');b.cyl(.9,.25,[Math.sin(a)*(r+1.3),1.7,Math.cos(a)*(r+1.3)],m)}if(e.parasol){b.cyl(.15,6,[0,3.1,0],'wooddark');for(let i=0;i<4;i++)b.cyl((r+1.6)*(1-i*.24),.36,[0,8.6+i*.34,0],i%2?'cloth':e.parasol,{tone:0})}})
+K('bench','w 6, mat',(b,e)=>{const w=num(e.w,6),m=e.mat??'wood';for(const z of [-.55,0,.55])b.box([w,.28,.46],[0,1.7,z],m);for(const y of [2.7,3.4])b.box([w,.5,.22],[0,y,-1],m,{rx:-8});for(const x of [-1,1]){b.box([.4,1.7,1.7],[x*(w/2-.6),0,0],'metal');b.box([.35,2.3,.3],[x*(w/2-.6),1.7,-.95],'metal',{rx:-8})}},{same:1})
+K('table','r 2.4, seats 4, mat, parasol MAT',(b,e)=>{const r=num(e.r,2.4),m=e.mat??'wood';b.cyl(.4,2.8,[0,0,0],'wooddark');b.cyl(1.1,.3,[0,0,0],'wooddark');b.cyl(r,.35,[0,2.8,0],m);for(let i=0,n=num(e.seats,4);i<n;i++){const a=(i+.5)/n*2*Math.PI;b.cyl(.8,1.7,[Math.sin(a)*(r+1.3),0,Math.cos(a)*(r+1.3)],'wooddark');b.cyl(.9,.25,[Math.sin(a)*(r+1.3),1.7,Math.cos(a)*(r+1.3)],m)}if(e.parasol){b.cyl(.15,6,[0,3.1,0],'wooddark');for(let i=0;i<4;i++)b.cyl((r+1.6)*(1-i*.24),.36,[0,8.6+i*.34,0],i%2?'cloth':e.parasol,{tone:0})}},{same:1})
 K('crates','n 4, mat',(b,e)=>{const n=num(e.n,4),m=e.mat??'wood';for(let i=0;i<n;i++){const top=i>=Math.ceil(n*.65),j=top?i-Math.ceil(n*.65):i,s=b.rng.range(2.2,2.9);b.frame((j%2)*3.2-1.6+(top?.6:0),top?2.8:0,Math.floor(j/2)*3.1-1.2,b.rng.range(-12,12),()=>{b.box([s,s,s],[0,0,0],m);for(const x of [-1,1])for(const z of [-1,1])b.box([.35,s+.12,.35],[x*(s/2-.08),-.02,z*(s/2-.08)],'wooddark')})}})
-K('barrel','n 1, mat',(b,e)=>{for(let i=0,n=num(e.n,1);i<n;i++){const x=(i%3)*2.7-(n>1?1.3:0),z=Math.floor(i/3)*2.6+(i%2)*.5;b.cyl(1.05,3.2,[x,0,z],e.mat??'wood');b.cyl(1.2,1.5,[x,.85,z],e.mat??'wood',{tone:.06});for(const y of [.55,2.3])b.cyl(1.26,.22,[x,y,z],'metal');b.cyl(.9,.1,[x,3.2,z],'wooddark')}})
-K('cart','mat, cloth MAT',(b,e)=>{const m=e.mat??'wood';b.box([4.4,.4,7],[0,2.2,0],m);for(const x of [-1,1]){b.box([.3,1.6,7],[x*2.1,2.6,0],m);for(let i=0;i<8;i++)b.box([.35,3.4,.3],[x*2.7,.2,0],'wooddark',{rx:i*22.5});b.cyl(.5,.8,[x*2.7,1.5,0],'metal',{rz:90});b.bar([x*1.6,2.4,3.4],[x*1.1,2.8,8],.3,'wooddark')}b.box([4.2,1.6,.3],[0,2.6,-3.4],m);for(let i=0;i<5;i++)b.ball(.8,[b.rng.range(-1.2,1.2),3.4,b.rng.range(-2.4,2.4)],b.rng.pick(['leaf','gold','flower']),{soft:1})})
-K('sign','w 4, h 6, mat, face MAT',(b,e)=>{const w=num(e.w,4),h=num(e.h,6);b.box([.5,h,.5],[0,0,0],'wooddark');b.box([w,1.9,.35],[0,h-2.2,.3],e.mat??'wood');b.box([w-.5,1.4,.42],[0,h-1.95,.3],e.face??'trim',{tone:0});b.box([w*.6,.14,.5],[0,h-1.2,.3],'dark');b.box([w*.42,.14,.5],[0,h-1.6,.3],'dark')})
-K('boat','len 14, mat, sail MAT',(b,e)=>{const L=num(e.len,14),m=e.mat??'wood',n=7;for(let i=0;i<n;i++){const u=(i+.5)/n,w=L*.3*Math.sin(Math.PI*(.16+u*.84))**.7+.3,z=-L/2+L*u;b.box([w,.6,L/n+.05],[0,-.4+Math.abs(u-.5)**3*4,z],'wooddark');for(const x of [-1,1])b.box([.35,1.7,L/n+.25],[x*w/2,-.1+Math.abs(u-.5)**3*7,z],m,{rz:-x*12})}for(const z of [-.18,.15])b.box([L*.27,.3,1.2],[0,1,z*L],m);if(e.sail){b.cyl(.25,L,[0,.2,L*.08],'wooddark');for(let i=0;i<5;i++)b.box([.15,L*.15,L*.42*(1-i*.17)],[.1+Math.sin(i*.7)*.3,L*.16+i*L*.148,L*.08-L*.21*(1-i*.17)],e.sail,{soft:1,tone:0})}})
+K('barrel','n 1, mat',(b,e)=>{for(let i=0,n=num(e.n,1);i<n;i++){const x=(i%3)*2.7-(n>1?1.3:0),z=Math.floor(i/3)*2.6+(i%2)*.5;b.cyl(1.05,3.2,[x,0,z],e.mat??'wood');b.cyl(1.2,1.5,[x,.85,z],e.mat??'wood',{tone:.06});for(const y of [.55,2.3])b.cyl(1.26,.22,[x,y,z],'metal');b.cyl(.9,.1,[x,3.2,z],'wooddark')}},{same:1})
+K('cart','mat, cloth MAT',(b,e)=>{const m=e.mat??'wood';b.box([4.4,.4,7],[0,2.2,0],m);for(const x of [-1,1]){b.box([.3,1.6,7],[x*2.1,2.6,0],m);for(let i=0;i<8;i++)b.box([.35,3.4,.3],[x*2.7,.2,0],'wooddark',{rx:i*22.5});b.cyl(.5,.8,[x*2.7,1.5,0],'metal',{rz:90});b.bar([x*1.6,2.4,3.4],[x*1.1,2.8,8],.3,'wooddark')}b.box([4.2,1.6,.3],[0,2.6,-3.4],m);for(let i=0;i<5;i++)b.ball(.8,[b.rng.range(-1.2,1.2),3.4,b.rng.range(-2.4,2.4)],b.rng.pick(['leaf','gold','flower']),{soft:1})},{same:1})
+K('sign','w 4, h 6, mat, face MAT',(b,e)=>{const w=num(e.w,4),h=num(e.h,6);b.box([.5,h,.5],[0,0,0],'wooddark');b.box([w,1.9,.35],[0,h-2.2,.3],e.mat??'wood');b.box([w-.5,1.4,.42],[0,h-1.95,.3],e.face??'trim',{tone:0});b.box([w*.6,.14,.5],[0,h-1.2,.3],'dark');b.box([w*.42,.14,.5],[0,h-1.6,.3],'dark')},{same:1})
+K('boat','len 14, mat, sail MAT',(b,e)=>{const L=num(e.len,14),m=e.mat??'wood',n=7;for(let i=0;i<n;i++){const u=(i+.5)/n,w=L*.3*Math.sin(Math.PI*(.16+u*.84))**.7+.3,z=-L/2+L*u;b.box([w,.6,L/n+.05],[0,-.4+Math.abs(u-.5)**3*4,z],'wooddark');for(const x of [-1,1])b.box([.35,1.7,L/n+.25],[x*w/2,-.1+Math.abs(u-.5)**3*7,z],m,{rz:-x*12})}for(const z of [-.18,.15])b.box([L*.27,.3,1.2],[0,1,z*L],m);if(e.sail){b.cyl(.25,L,[0,.2,L*.08],'wooddark');for(let i=0;i<5;i++)b.box([.15,L*.15,L*.42*(1-i*.17)],[.1+Math.sin(i*.7)*.3,L*.16+i*L*.148,L*.08-L*.21*(1-i*.17)],e.sail,{soft:1,tone:0})}},{same:1})
 // Nature
 // Nature. Shapes come from nature.cjs and every copy shares them. b.solid asks for plain parts instead, for a place with no meshes.
 const LEAVES={round:'round',blossom:'round',cypress:'tall',poplar:'tall',acacia:'flat'}

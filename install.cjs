@@ -38,18 +38,26 @@ function setJson(text,entry,extra){
 }
 const MARK='rtkx-aviso'
 const ours=h=>h?.type==='command'&&Array.isArray(h.args)&&h.args.at(-1)===MARK
-// The reminder of large native reads in the Claude Code settings. hook null removes it and leaves no empty group behind.
+// The help inside Claude Code: after reads, and after a compaction. hook null removes it and leaves no empty group behind.
+const EVENTS={
+  PostToolUse:{matcher:'^(?:Read|Bash|PowerShell|mcp__.+__(?:script_read|execute_luau))$',timeout:10},
+  SessionStart:{matcher:'compact|clear',timeout:5}
+}
 function setHook(text,hook){
   let data
   try{data=text.trim()?JSON.parse(text.replace(/^\uFEFF/,'')):{}}catch{throw Error('JSON inválido ou com comentários')}
   const plain=x=>x&&typeof x==='object'&&!Array.isArray(x)
-  if(!plain(data)||data.hooks!==undefined&&!plain(data.hooks)||data.hooks?.PostToolUse!==undefined&&!Array.isArray(data.hooks.PostToolUse))throw Error('Formato inesperado')
-  const had=data.hooks?.PostToolUse??[]
-  const kept=had.map(g=>Array.isArray(g?.hooks)&&g.hooks.some(ours)?{...g,hooks:g.hooks.filter(h=>!ours(h))}:g).filter(g=>!Array.isArray(g?.hooks)||g.hooks.length||had.includes(g))
-  if(hook)kept.push({matcher:'Read|Bash|PowerShell',hooks:[{type:'command',command:hook.command,args:hook.args,timeout:5}]})
-  if(!hook&&!had.some(g=>Array.isArray(g?.hooks)&&g.hooks.some(ours)))return text
-  data.hooks={...data.hooks,PostToolUse:kept}
-  if(!kept.length)delete data.hooks.PostToolUse
+  if(!plain(data)||data.hooks!==undefined&&!plain(data.hooks)||Object.keys(EVENTS).some(e=>data.hooks?.[e]!==undefined&&!Array.isArray(data.hooks[e])))throw Error('Formato inesperado')
+  const mine=g=>Array.isArray(g?.hooks)&&g.hooks.some(ours)
+  if(!hook&&!Object.keys(EVENTS).some(e=>(data.hooks?.[e]??[]).some(mine)))return text
+  data.hooks={...data.hooks}
+  for(const [event,o] of Object.entries(EVENTS)){
+    const had=data.hooks[event]??[]
+    const kept=had.map(g=>mine(g)?{...g,hooks:g.hooks.filter(h=>!ours(h))}:g).filter(g=>!Array.isArray(g?.hooks)||g.hooks.length||had.includes(g))
+    if(hook)kept.push({matcher:o.matcher,hooks:[{type:'command',command:hook.command,args:hook.args,timeout:o.timeout}]})
+    data.hooks[event]=kept
+    if(!kept.length)delete data.hooks[event]
+  }
   if(!Object.keys(data.hooks).length)delete data.hooks
   return JSON.stringify(data,null,2)+'\n'
 }
@@ -157,8 +165,8 @@ function hook(c,entry,{home,dry,log}){
     const before=fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):'',text=setHook(before,entry)
     if(text===before)return
     if(!dry)save(c.hooks,text,home)
-    log((dry?'[simulação] ':'')+c.name+': aviso de leituras grandes '+(entry?'ligado. Para desligar: rtkx hook off':'desligado')+' · '+c.hooks)
-  }catch(e){log(c.name+': aviso de leituras grandes não alterado. '+e.message+'. Arquivo: '+c.hooks)}
+    log((dry?'[simulação] ':'')+c.name+': economia automática '+(entry?'ligado. Para desligar: rtkx hook off':'desligado')+' · '+c.hooks)
+  }catch(e){log(c.name+': economia automática não alterado. '+e.message+'. Arquivo: '+c.hooks)}
 }
 // Uninstall takes back the reminder and the skill, when the skill is still the copy that came with this version.
 function clean(c,o){
@@ -176,6 +184,14 @@ function refreshSkills({home=os.homedir()}={}){
   const done=[]
   for(const c of Object.values(clients(home)))if(c.skills){
     const target=path.join(c.skills,'rtkx','SKILL.md')
+    // A hook that is already on learns the matchers of this version. One that is off stays off.
+    try{
+      const text=c.hooks&&fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):''
+      if(text.includes('"'+MARK+'"')){
+        const next=setHook(text,{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),/"--tools",\s*"lean"/.test(fs.existsSync(c.file)?fs.readFileSync(c.file,'utf8'):'')?'lean':'compact',MARK]})
+        if(next!==text)save(c.hooks,next,home)
+      }
+    }catch{}
     if(fs.existsSync(target)){if(save(target,fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),'utf8'),home))done.push(c.name)}
   }
   return done
@@ -188,12 +204,14 @@ function hookCommand([word,...rest],{home=os.homedir(),log=console.log}={}){
     const lean=/"--tools",\s*"lean"/.test(fs.existsSync(c.file)?fs.readFileSync(c.file,'utf8'):'')
     const next=setHook(text,word==='on'?{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),lean?'lean':'compact',MARK]}:null)
     if(next!==text)save(c.hooks,next,home)
-    log('Aviso de leituras grandes no Claude Code '+(word==='on'?'ligado':'desligado')+' · '+c.hooks)
+    log('Economia automática no Claude Code '+(word==='on'?'ligado':'desligado')+' · '+c.hooks)
     return
   }
   const on=text.includes('"'+MARK+'"'),t=require('./hook.cjs').totals({home,days:7})
-  log('Aviso de leituras grandes no Claude Code: '+(on?'ligado':'desligado')+' · '+c.hooks)
-  log('Últimos 7 dias (UTC): '+t.reads+' leituras grandes sem o RTKX, cerca de '+t.tokens.toLocaleString('pt-BR')+' tokens.')
+  log('Economia automática no Claude Code: '+(on?'ligado':'desligado')+' · '+c.hooks)
+  log('Últimos 7 dias (UTC): '+t.reads+' leituras grandes de arquivo sem o RTKX, cerca de '+t.tokens.toLocaleString('pt-BR')+' tokens.')
+  const f=require('./fold-store.cjs').totals({home,days:7}),n=x=>Math.round(x/3.4/100)*100
+  log('Scripts do Studio encurtados: '+f.folds+(f.folds?', de cerca de '+n(f.before).toLocaleString('pt-BR')+' para '+n(f.after).toLocaleString('pt-BR')+' tokens, sem contar o que foi aberto depois':'')+'.')
 }
 async function command(argv,remove=false){
   const r=install(argv,{remove})

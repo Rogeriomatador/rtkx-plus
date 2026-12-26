@@ -551,6 +551,15 @@ async function serve(args) {
         }
         case 'search': return await preview(a.id)
         case 'recall': {
+          const kept=require('./fold-store.cjs')
+          if(kept.ID.test(a.id)){
+            // A script that the Claude Code hook folded. Bodies come back exact, by name or rows.
+            const rows=kept.get(a.id).split('\n')
+            if(a.format==='raw')return reply(rows.join('\n'))
+            const o=await require('./fold.cjs').open(rows,a.query??(a.start?a.start+':'+(a.end??a.start):undefined)??'')
+            if(!o.text)throw Error('Not in '+a.id+': '+o.missing.join(', '))
+            return reply(a.id+' '+o.rows+' rows'+(o.missing.length?' NOT FOUND: '+o.missing.join(', '):'')+'\n'+o.text)
+          }
           const d=ctx.get(a.id)
           if(a.format==='ranges')return reply(ctx.ranges(d.id,a.query))
           if(a.query!==undefined)throw Error('Use recall query with format ranges')

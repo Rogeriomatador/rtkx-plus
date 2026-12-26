@@ -10,7 +10,7 @@ const bytes = Buffer.byteLength
 const digest = data => crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
 const help = `rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--no-hook] [--root DIR]  register this version and check it
 rtkx uninstall [CLIENT]...     remove the registration, reminder and skill; notes stay
-rtkx hook [on|off]             Claude Code reminder after large native reads
+rtkx hook [on|off]             automatic saving in Claude Code: folded Studio scripts, reminder after large reads
 rtkx update [--check | --to VERSION | --on | --off]  install a newer release, or turn the daily check on/off
 rtkx symbol DIR|FILE NAME [NAME ...]  exact definitions by name in one call
 rtkx read FILE [BYTES]         full up to 6 KiB, otherwise 1400-byte preview

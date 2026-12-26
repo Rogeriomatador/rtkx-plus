@@ -2,7 +2,7 @@
 // Draws a scene in plain Node: no Blender, no Studio, no graphics card. Sun shadows, sky light, materials with relief,
 // metal that mirrors its surroundings, water that mirrors the scene and lets the bottom through, fog and a soft glow.
 // Every pixel also knows which piece made it, so a comparison can say the name of what is wrong.
-const {mul,add,app}=require('./geom.cjs'),{tile,sample,roughOf,noise}=require('./surface.cjs')
+const {mul,add,app,taken,over}=require('./geom.cjs'),{tile,sample,roughOf,noise}=require('./surface.cjs')
 const rad=Math.PI/180
 const lin=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4,LIN=Float32Array.from({length:256},(_,i)=>lin(i/255))
 const srgb=x=>x<=0?0:x>=1?255:Math.round((x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055)*255)
@@ -126,7 +126,7 @@ function prepare(scene,{shadow=2048}={}){
   P.lamps=scene.parts.map((p,i)=>p.light&&{p:p.p,range:p.light[0],power:p.light[1]??1,c:hex(mats[i].hex)}).filter(Boolean).slice(0,60)
   // How each piece takes its material: its own axes, so a leaning plank keeps its grain.
   P.skin=scene.parts.map((p,i)=>{
-    const m=mats[i].mat,t=tile(m),r=p.r,s=p.size,o={t,metal:METAL.has(m),rough:roughOf(m),leaf:!!p.form&&m==='LeafyGrass',free:p.k==='mesh'||p.k==='ball',turn:p.k==='cyl',swap:[0,0,0],flip:[1,1,1],off:0,bump:p.form&&m==='LeafyGrass'?.3:1}
+    const m=mats[i].mat,t=tile(m),r=p.r,s=p.size,o={t,metal:METAL.has(m),rough:roughOf(m),leaf:!!p.form&&m==='LeafyGrass',free:p.k==='mesh'||p.k==='ball',turn:p.k==='cyl',swap:[0,0,0],flip:[1,1,1],off:0,bump:p.form&&m==='LeafyGrass'?.3:1,tiles:p.k==='mesh'&&(m==='ClayRoofTiles'||m==='RoofShingles')}
     if(!t)return o
     const long=m==='Wood'||m==='WoodPlanks',roof=m==='ClayRoofTiles'||m==='RoofShingles'
     if(p.k==='box'||p.k==='wedge')for(let a=0;a<3;a++){const [u,v]=[[2,1],[0,2],[0,1]][a];if(long)o.swap[a]=s[u]>s[v]?1:0;else if(roof){o.swap[a]=Math.abs(r[3+u])>Math.abs(r[3+v])+.05?1:0;o.flip[a]=r[3+(o.swap[a]?u:v)]>0?-1:1}else o.flip[a]=v===1?-1:1}
@@ -141,9 +141,10 @@ function prepare(scene,{shadow=2048}={}){
 function heaven(L,S,cover,d,rough=0,sun=true){
   const y=d[1],t=y<=0?0:Math.sqrt(Math.min(1,y)),out=[L.b[0]+(L.a[0]-L.b[0])*t,L.b[1]+(L.a[1]-L.b[1])*t,L.b[2]+(L.a[2]-L.b[2])*t],s=Math.max(0,d[0]*S[0]+d[1]*S[1]+d[2]*S[2])
   if(y<0&&L.floor){const g=smooth(0,-.3,y)*.8;for(let a=0;a<3;a++)out[a]+=(L.floor[a]-out[a])*g}
-  if(cover>0&&y>.015){
-    const k=1/(y+.12),u=(d[0]*k*1.5+40.3)/16,v=(d[2]*k*1.5+17.7)/16,f=noise(u,v,16,16,3)*.5+noise(u,v,32,32,5)*.27+noise(u,v,64,64,7)*.15+(rough>.3?.04:noise(u,v,128,128,9)*.08),c=smooth(.68-cover*.42,.86-cover*.34,f)*smooth(.015,.16,y)*(1-rough*.4)
-    if(c>0){const lit=.62+.38*smooth(.95,.45,f)+s**6*.35;for(let a=0;a<3;a++)out[a]+=((L.light[a]*.62+L.a[a]*.12+.2)*lit*L.high-out[a])*c*.92}
+  if(cover>0&&y>.012){
+    // Heaps of vapor: a bent noise gives the outline, a second look towards the sun says which side is in the shade.
+    const k=1/(y+.14),X=d[0]*k*1.35+40.3,Z=d[2]*k*1.35+17.7,fine=rough>.3?0:1,f=(x,z)=>{const u=x/16,v=z/16,b=noise(u,v,20,20,31)*.55+noise(u,v,40,40,37)*.25,p=u+(b-.4)*.035,q=v+(noise(u,v,22,22,41)-.5)*.045;return noise(p,q,14,14,3)*.52+noise(p,q,28,28,5)*.26+noise(p,q,60,60,7)*.14+(fine?noise(p,q,130,130,9)*.07+noise(p,q,270,270,11)*.035:.05)},v=f(X,Z),lo=.7-cover*.44,c=smooth(lo,lo+.17,v)*smooth(.012,.13,y)*(1-rough*.4)
+    if(c>0){const e=f(X+S[0]*.55,Z+S[2]*.55),deep=clip1((e-lo)*2.6),lit=Math.exp(-deep*1.15)*(.86+.14*smooth(lo+.3,lo,v)),rim=(1-c)*s**5*.9;for(let a=0;a<3;a++){const g=L.a[a]*.3+L.b[a]*.36+L.light[a]*.08;out[a]+=((g+(L.light[a]*.95+.05-g)*lit)*L.high*1.02+rim*L.light[a]-out[a])*Math.min(.97,c)}}
   }
   if(L.stars&&y>-.2){const u=d[0]*90+d[2]*57,v=y*140,h=Math.sin(Math.floor(u*2)*127.1+Math.floor(v*2)*311.7)*43758.5,q=h-Math.floor(h);if(q>.9965)for(let a=0;a<3;a++)out[a]+=.5+(q-.9965)*140}
   if(sun){const p=L.power,g=s**14*.13*p,q=(rough>.2?0:s**1400*9)+s**180*.5*(1-rough);out[0]+=(g+q)*L.light[0];out[1]+=(g*.86+q)*L.light[1];out[2]+=(g*.64+q)*L.light[2]}
@@ -155,7 +156,24 @@ function room(x,y,z,rough){
   let c=.13+.33*smooth(-.9,.9,y);c+=1.5*box(y,.62,1.2)*(1-rough*.3);c+=2.7*box(x,-.95,-.45)*box(y,-.75,.8)*(.8+.35*smooth(-.5,.5,y))*(1-rough*.35);c+=.9*box(x,.9,1.02)*box(y,-.6,.9);c+=.62*Math.exp(-(x*x*7+(y-.06)**2*5));c-=.26*box(x,.3,.8);void z;return Math.max(.03,c)
 }
 function lookOf(L){const light=hex(L.light);return {a:hex(L.sky[0]),b:hex(L.sky[1]),light,power:L.power,high:L.power<.6?.22:Math.min(1.15,.8+L.power*.2),shade:hex(L.shade),stars:L.stars}}
-function draw(P,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
+// Blades of grass near the camera, on ground that is Grass. Roblox grows its own (Terrain.Decoration), so they are only drawn here.
+function turf(P,cam,axes){
+  const L=P.scene.land;if(!L||cam.ortho)return null;const kinds=L.kinds.map(k=>P.scene.mats[k].mat==='Grass');if(!kinds.some(Boolean))return null
+  const [cx,cy,cz]=cam.pos,W1=L.nx+1,at=(x,z)=>{const u=(x-L.x0)/L.sx,v=(z-L.z0)/L.sz;if(u<0||v<0||u>=L.nx||v>=L.nz)return null;const i=u|0,j=v|0,a=u-i,c=v-j,q=(p,r)=>L.H[r*W1+p];return [(q(i,j)*(1-a)+q(i+1,j)*a)*(1-c)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*c,L.K[Math.round(v)*W1+Math.round(u)]]}
+  const y0=at(cx,cz)?.[0]??0;if(cy-y0>45)return null
+  const F=axes.F,l=Math.hypot(F[0],F[2])||1,fx=F[0]/l,fz=F[2]/l,half=Math.cos(Math.min(1.5,cam.fov*rad*.95)),busy=P.busy??=taken(P.scene.parts.filter(p=>!p.soft),.06),pools=P.scene.pools??[],T=new Pile(1<<15),rnd=(i,j,s)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,1440662683)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296},pal=L.kinds.map(k=>hex(P.scene.mats[k].hex))
+  for(const [cell,from,to,wide] of [[.19,0,13,.055],[.34,13,30,.1],[.62,30,64,.19]])for(let i=Math.floor((cx-to)/cell);i<=(cx+to)/cell;i++)for(let j=Math.floor((cz-to)/cell);j<=(cz+to)/cell;j++){
+    const x=(i+rnd(i,j,1))*cell,z=(j+rnd(i,j,2))*cell,dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz);if(d<from||d>=to||d>4&&(dx*fx+dz*fz)/d<half)continue
+    const g=at(x,z);if(!g||!kinds[g[1]]||pools.some(w=>g[0]<w.y+.3&&over(w,x,z))||busy(x,z))continue
+    const patch=noise(x*.13,z*.13,512,512,9),h=(.2+.34*rnd(i,j,3))*(.55+patch*.9)*(1-.35*smooth(40,64,d)),a=rnd(i,j,4)*6.283,b=a+1.57+(rnd(i,j,5)-.5),w=wide*(.7+.6*rnd(i,j,6)),k=h*(.2+.55*rnd(i,j,7)),t=.78+patch*.42+(rnd(i,j,8)-.5)*.3,c=pal[g[1]],sx=Math.cos(a)*w,sz=-Math.sin(a)*w,ex=Math.cos(b)*k,ez=-Math.sin(b)*k,N=[ex*.5,1,ez*.5]
+    const col=[c[0]*t*.86,c[1]*t*.92,c[2]*t*.62];T.push([x-sx,g[0]-.05,z-sz],[x+sx,g[0]-.05,z+sz],[x+ex,g[0]+h,z+ez],N,N,N,col,-3)
+  }
+  return T.n?T.end():null
+}
+function joined(A,B){const o={};for(const k of ['V','N','C','id','kind']){o[k]=new A[k].constructor(A[k].length+B[k].length);o[k].set(A[k]);o[k].set(B[k],A[k].length)}return o}
+const BLADE={t:null,rough:.8,metal:false,leaf:true},GREEN={mat:'LeafyGrass'}
+function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
+  const blades=mirror===undefined&&!bare&&!ids?turf(P0,cam,basis(cam)):null,P=blades?{...P0,T:joined(P0.T,blades)}:P0
   const W=w*ss,H=h*ss,{T,scene,S,mats,see,lamps,skin,skinLand,ground}=P,L=scene.look,K=lookOf(L),wet=mirror!==undefined,buf=raster(T,cam,W,H,{skip:i=>i>=0&&see[i],above:mirror}),out=new Float32Array(W*H*3)
   if(P.R>25)if(!L.stars)K.floor=ground.map((x,a)=>x*(K.light[a]*L.power*.5+K.shade[a]*.3)*.55+K.b[a]*.3)
   const cover=L.plain?0:L.clouds??.45,lc=K.light.map(x=>x*L.power*1.32),fogc=hex(L.fog[1]),fog=L.fog[0]*(P.R>40?1:0)*(cam.pos[1]>P.hi[1]?.35:1),{F,R,U,k}=buf,V=T.V,N=T.N,C=T.C
@@ -178,7 +196,7 @@ function draw(P,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
       const R0=Math.max(p.size[0],p.size[2])/2,g=Math.atan2(l[0],l[2]);sample(t,g*R0,-l[1],wide,o);dx=o[2];dy=-o[3];const cs=Math.cos(g),sn=Math.sin(g),e=s.bump
       const tx=r[0]*cs-r[2]*sn,ty=r[3]*cs-r[5]*sn,tz=r[6]*cs-r[8]*sn;n[0]-=(dx*tx+dy*r[1])*e;n[1]-=(dx*ty+dy*r[4])*e;n[2]-=(dx*tz+dy*r[7])*e
     }else{
-      const pick=(a,o)=>{ua=a===0?2:0;va=a===1?2:1;if(s.swap[a]){const c=ua;ua=va;va=c}fv=s.flip[a];sample(t,l[ua]+s.off,l[va]*fv+s.off*.37,wide,o)}
+      const pick=(a,o)=>{ua=a===0?2:0;va=a===1?2:1;if(s.tiles?a===1&&A>D:s.swap[a]){const c=ua;ua=va;va=c}fv=s.tiles?(a===1?((A>D?m[0]:m[2])>0?1:-1):-1):s.flip[a];sample(t,l[ua]+s.off,l[va]*fv+s.off*.37,wide,o)}
       pick(a,o);dx=o[2];dy=o[3]*fv
       if(s.free){ // two sides meet softly on round things
         const M=[A,B,D],b=a===0?(B>D?1:2):a===1?(A>D?0:2):A>B?0:1,f=smooth(.55,1,M[b]/M[a])*.5
@@ -218,7 +236,7 @@ function draw(P,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
   // Corners and joints get less sky. Read from the depth picture.
   const step=Math.max(2,Math.round(H/110)),spots=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]],reach=Math.max(Math.min(P.R*.035,3),.02)
   const occlude=(i,x,y,z)=>{let c=0;for(let s=0;s<8;s++){const f=s%2?step:step*2.4,a=Math.round(x+spots[s][0]*f),b=Math.round(y+spots[s][1]*f);if(a<0||b<0||a>=W||b>=H)continue;const e=z-buf.Z[b*W+a]-z*.0025;if(e>0&&e<reach*3)c+=Math.min(1,e/reach)*(1-e/(reach*3))}return 1-Math.min(.75,c*.15)}
-  const spot=(t,i,B)=>{const b=B.B1[i],c=B.B2[i],a=1-b-c,v=t*9;for(let j=0;j<3;j++){n[j]=N[v+j]*a+N[v+3+j]*b+N[v+6+j]*c;q[j]=V[v+j]*a+V[v+3+j]*b+V[v+6+j]*c;base[j]=C[t*3+j]}const l=Math.hypot(n[0],n[1],n[2])||1;n[0]/=l;n[1]/=l;n[2]/=l;if(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]>.15&&!(T.id[t]>=0&&skin[T.id[t]].leaf)){n[0]=-n[0];n[1]=-n[1];n[2]=-n[2]}}
+  const spot=(t,i,B)=>{const b=B.B1[i],c=B.B2[i],a=1-b-c,v=t*9;for(let j=0;j<3;j++){n[j]=N[v+j]*a+N[v+3+j]*b+N[v+6+j]*c;q[j]=V[v+j]*a+V[v+3+j]*b+V[v+6+j]*c;base[j]=C[t*3+j]}const l=Math.hypot(n[0],n[1],n[2])||1;n[0]/=l;n[1]/=l;n[2]/=l;if(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]>.15&&!(T.id[t]===-3||T.id[t]>=0&&skin[T.id[t]].leaf)){n[0]=-n[0];n[1]=-n[1];n[2]=-n[2]}}
   const fogIt=d=>{if(!fog)return;const f=1-Math.exp(-d*fog),g=Math.max(0,ray[0]*S[0]+ray[1]*S[1]+ray[2]*S[2])**8*.25;for(let a=0;a<3;a++)col[a]+=(fogc[a]*(1+g)-col[a])*f}
   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
     const t=buf.I[i],p=i*3
@@ -230,7 +248,7 @@ function draw(P,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
       continue
     }
     const l=scan(x,y);spot(t,i,buf)
-    const part=T.id[t],kd=part<0?kindAt(q[0],q[2]):0,s=part<0?skinLand[kd]:skin[part],m=part<0?scene.mats[G.kinds[kd]]:mats[part],dist=cam.ortho?1:buf.Z[i]*l,nl=n[0]*S[0]+n[1]*S[1]+n[2]*S[2],sh=nl>0||s.leaf?lit(q[0],q[1],q[2],n[0],n[1],n[2]):0,face=Math.max(.25,Math.abs(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]))
+    const part=T.id[t],blade=part===-3,kd=part===-1?kindAt(q[0],q[2]):0,s=blade?BLADE:part<0?skinLand[kd]:skin[part],m=blade?GREEN:part<0?scene.mats[G.kinds[kd]]:mats[part],dist=cam.ortho?1:buf.Z[i]*l,nl=n[0]*S[0]+n[1]*S[1]+n[2]*S[2],sh=nl>0||s.leaf?lit(q[0],q[1],q[2],n[0],n[1],n[2]):0,face=Math.max(.25,Math.abs(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]))
     const rough=dress(s,scene.parts[part],(cam.ortho?1/k:dist/k)/face*(wet?2:1))
     shade(ray,m,s,sh,ao?occlude(i,x,y,buf.Z[i]):1,rough);fogIt(dist)
     out[p]=col[0];out[p+1]=col[1];out[p+2]=col[2]
@@ -245,7 +263,7 @@ function draw(P,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
     if(top&&top[1]*7>W*H*.004&&!cam.ortho&&cam.pos[1]>top[0]){
       level=top[0];const flip=([a,b,c])=>[a,-b,c],half=2,mw=Math.ceil(W/half),mh=Math.ceil(H/half),want=new Uint8Array(mw*mh)
       for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,t=g.I[i];if(t>=0&&g.Z[i]<buf.Z[i]&&isWater(t))for(let b=-6;b<=6;b+=3)for(let a=-3;a<=3;a+=3){const X=(x/half|0)+a,Y=(y/half|0)+b;if(X>=0&&Y>=0&&X<mw&&Y<mh)want[Y*mw+X]=1}}
-      mir=draw(P,{pos:[cam.pos[0],2*level-cam.pos[1],cam.pos[2]],fov:cam.fov,axes:{F:flip(F),R:flip(R),U:flip(U)}},mw,mh,{ss:1,ao:false,mirror:level+.02,seenBy:want})
+      mir=draw(P0,{pos:[cam.pos[0],2*level-cam.pos[1],cam.pos[2]],fov:cam.fov,axes:{F:flip(F),R:flip(R),U:flip(U)}},mw,mh,{ss:1,ao:false,mirror:level+.02,seenBy:want})
     }
     const wave=tile('Water'),deep=[0,0,0]
     for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
@@ -264,6 +282,7 @@ function draw(P,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
         for(let a=0;a<3;a++){const e=Math.exp(-thick*[.3,.115,.09][a]);deep[a]=base[a]*(lc[a]*.3*(.62+.38*sh)*Math.max(.15,S[1])+K.shade[a]*.42);let c=Math.max(0,out[p+a])*e*(1-.22*(1-e))+deep[a]*(1-e);c=c*(1-f)+r[a]*f+glint*lc[a];c+=((lc[a]*.55*(.3+.7*sh)+K.shade[a]*.5)-c)*fo;col[a]=c}
         fogIt(dist);out[p]=col[0];out[p+1]=col[1];out[p+2]=col[2];buf.I[i]=t;continue
       }
+      const own=scene.parts[part];if(own.ray){const c=Math.max(0,-(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]))/Math.max(.2,Math.hypot(ray[0],ray[2])),u=clip1((q[1]-own.p[1])/own.size[1]+.5),f=(.2*c**2+.55*c**7+.5*c**40)*(1-u)**1.4*(1+.25*Math.sin(q[1]*.6+Math.atan2(n[0],n[2])*3))*own.ray;for(let j=0;j<3;j++)out[p+j]+=(base[j]*1.5+.25*c**30)*f;continue}
       const s=skin[part],nl=n[0]*S[0]+n[1]*S[1]+n[2]*S[2];shade(ray,m,s,nl>0?lit(q[0],q[1],q[2],n[0],n[1],n[2]):0,1,s.t?dress(s,scene.parts[part],dist/k):s.rough);fogIt(dist)
       const f=scene.parts[part].a??.4;for(let j=0;j<3;j++)out[p+j]=out[p+j]<0?col[j]:out[p+j]*f+col[j]*(1-f);if(f<.6)buf.I[i]=t
     }

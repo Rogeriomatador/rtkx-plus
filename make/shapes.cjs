@@ -143,9 +143,10 @@ const SECTION={
 }
 const section=(s,n)=>{const p=Array.isArray(s)?s:SECTION[s??'round']?.(n);if(!p)throw Error('section is '+Object.keys(SECTION).join(', ')+' or [[x,y]..]');return ccw(p)}
 // Sections one after the other: [{at:[x,y,z], w, d, turn}..]. Each lies flat (x and z) unless tube turns it along a line.
-function rings(list,shape,frames){
+function rings(list,shape,frames,closed){
   const v=[],f=[],n=shape.length
   list.forEach((s,k)=>{const c=Math.cos((s.turn??0)/360*TAU),q=Math.sin((s.turn??0)/360*TAU),F=frames[k];for(const [x,y] of shape){const a=(x*c-y*q)*s.w,b=(x*q+y*c)*s.d;v.push(s.at[0]+F[0][0]*a+F[1][0]*b,s.at[1]+F[0][1]*a+F[1][1]*b,s.at[2]+F[0][2]*a+F[1][2]*b)}})
+  if(closed){const m=list.length;for(let k=0;k<m;k++)for(let i=0;i<n;i++){const o=(k+1)%m*n,a=k*n+i,b=k*n+(i+1)%n,c=o+i,d=o+(i+1)%n;f.push(a,d,b,a,c,d)}return {v,f}}
   for(let k=0;k<list.length-1;k++)for(let i=0;i<n;i++){const a=k*n+i,b=k*n+(i+1)%n,c=a+n,d=b+n;f.push(a,d,b,a,c,d)}
   for(const [k,up] of [[0,false],[list.length-1,true]]){const c=v.length/3;v.push(...list[k].at);for(let i=0;i<n;i++){const a=k*n+i,b=k*n+(i+1)%n;up?f.push(a,c,b):f.push(b,c,a)}}
   return {v,f}
@@ -162,18 +163,34 @@ function curve(p,n=8){
   for(let i=0;i<p.length-1;i++){const a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.min(p.length-1,i+2)];for(let k=0;k<n;k++){const t=k/n;out.push(b.map((_,j)=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t**3)))}}
   out.push([...p.at(-1)]);return out
 }
-// r: a number, or a list spread along the line: [.3,.2,0] ends in a point.
-function tube(pts,{r=.2,sides=10,shape,smooth=true,steps=6,flat=1,twist=0}={}){
-  const p=smooth&&pts.length>2?curve(pts,steps):pts,R=Array.isArray(r)?r:[r,r],n=p.length
+// Points that go around and stop one step before the start are a ring: a ring has no seam.
+function loops(p,r){
+  if(p.length<5)return false;const R=Array.isArray(r)?r:[r];if(Math.abs(R[0]-R.at(-1))>Math.max(R[0],R.at(-1))*.3)return false
+  const n=p.length,c=[0,1,2].map(a=>p.reduce((s,q)=>s+q[a],0)/n),D=(a,b)=>Math.hypot(...sub(a,b)),gap=D(p[0],p[n-1]);let L=0;for(let i=1;i<n;i++)L+=D(p[i],p[i-1]);if(gap>L/(n-1)*1.35)return false
+  let N=[0,0,0];p.forEach((q,i)=>{const k=cross(sub(q,c),sub(p[(i+1)%n],c));N=N.map((x,a)=>x+k[a])});N=unit(N);let turn=0;for(let i=1;i<n;i++){const u=sub(p[i-1],c),w=sub(p[i],c);turn+=Math.atan2(dot(cross(u,w),N),dot(u,w))}
+  return turn>TAU*.72&&turn<TAU*1.02
+}
+// r: a number, or a list spread along the line: [.3,.2,0] ends in a point. closed joins the end to the start.
+function tube(pts,{r=.2,sides=10,shape,smooth=true,steps=6,flat=1,twist=0,closed}={}){
+  closed??=loops(pts,r);if(closed&&Math.hypot(...sub(pts[0],pts.at(-1)))<1e-6)pts=pts.slice(0,-1)
+  if(closed&&pts.length<3)closed=false
+  const p=closed?(smooth?curve([pts.at(-1),...pts,pts[0],pts[1]],steps).slice(steps,steps*(pts.length+1)):pts):smooth&&pts.length>2?curve(pts,steps):pts,R=Array.isArray(r)?r:[r,r],n=p.length
   if(n<2)throw Error('tube needs two points or more')
   const at=u=>{const x=u*(R.length-1),i=Math.min(R.length-2,Math.floor(x));return R[i]+(R[i+1]-R[i])*(x-i)}
-  let side;const frames=p.map((q,i)=>{
-    const t=unit(sub(p[Math.min(n-1,i+1)],p[Math.max(0,i-1)]))
-    // Carry the side along the line, so the section never spins by itself.
-    side=side?unit(sub(side,t.map(x=>x*dot(side,t)))):unit(cross(Math.abs(t[1])>.9?[0,0,1]:[0,1,0],t))
-    return [side,cross(side,t)]
-  })
-  const solids=[];if((!shape||shape==='round')&&flat>.6){const few=p.filter((_,i)=>n<14||i%2===0||i===n-1),m=few.length;few.forEach((q,i)=>{const r=Math.max(.02,at(i/(m-1)));if(i<m-1)solids.push({k:'cyl',r:(r+Math.max(.02,at((i+1)/(m-1))))/2,a:q,b:few[i+1]});if(i&&i<m-1)solids.push({k:'ball',r,a:q})})}
-  return {...rings(p.map((q,i)=>{const w=Math.max(1e-3,at(i/(n-1))*2);return {at:q,w,d:w*flat,turn:twist*i/(n-1)}}),section(shape,sides),frames),smooth:shape&&shape!=='round'?20:50,...(solids.length&&{solids})}
+  let side;const next=(q,t)=>{side=side?unit(sub(side,t.map(x=>x*dot(side,t)))):unit(cross(Math.abs(t[1])>.9?[0,0,1]:[0,1,0],t));return [side,cross(side,t)]},way=i=>closed?unit(sub(p[(i+1)%n],p[(i+n-1)%n])):unit(sub(p[Math.min(n-1,i+1)],p[Math.max(0,i-1)]))
+  // Carry the side along the line, so the section never spins by itself. A ring shares out what is left when it meets its start.
+  const frames=p.map((q,i)=>next(q,way(i)));let slip=0;if(closed){const [a,b]=frames[0],e=next(p[0],way(0))[0];slip=Math.atan2(dot(e,b),dot(e,a))/TAU*360}
+  const solids=[];if((!shape||shape==='round')&&flat>.6){const few=p.filter((_,i)=>n<14||i%2===0||i===n-1);if(closed)few.push(p[0]);const m=few.length;few.forEach((q,i)=>{const r=Math.max(.02,at(i/(m-1)));if(i<m-1)solids.push({k:'cyl',r:(r+Math.max(.02,at((i+1)/(m-1))))/2,a:q,b:few[i+1]});if(i&&i<m-1||closed&&!i)solids.push({k:'ball',r,a:q})})}
+  return {...rings(p.map((q,i)=>{const w=Math.max(1e-3,at(i/(closed?n:n-1))*2);return {at:q,w,d:w*flat,turn:twist*i/(n-1)-slip*i/n}}),section(shape,sides),frames,closed),smooth:shape&&shape!=='round'?20:50,...(solids.length&&{solids})}
 }
-module.exports={extrude,inflate,lathe,loft,tube,curve,triangles,delaunay,inside,edge,area,ccw,inset,PROFILE,SECTION}
+// Something that splits: roots, antlers, coral, a dry bush, lightning. Each arm starts inside the one before it, so nothing is loose.
+function branch({from=[0,0,0],dir=[0,1,0],len=6,r=.4,levels=3,kids=3,spread=.7,bend=.25,lift=.2,sides=7,seed=1,jag=0}={}){
+  let s=seed*2654435761>>>0;const rnd=(a=0,b=1)=>{s=Math.imul(s^s>>>15,2246822519)+0x9E3779B9>>>0;let t=Math.imul(s^s>>>13,3266489917);return a+(b-a)*(((t^t>>>16)>>>0)/4294967296)}
+  const v=[],f=[],solids=[],grow=(a,d,l,w,n)=>{
+    const k=jag?4:3,p=[a];let q=a,e=d;for(let i=1;i<=k;i++){const b=jag||bend;e=unit([e[0]+rnd(-b,b),e[1]+rnd(-b,b)*.6+(jag?0:lift*.12),e[2]+rnd(-b,b)]);q=q.map((x,j)=>x+e[j]*l/k);p.push(q)}
+    const m=tube(p,{r:[w,w*.8,n?w*.62:w*.08],sides:Math.max(3,Math.round(sides*(n+1)/(levels+1))+1),steps:jag?1:3,smooth:!jag,closed:false}),o=v.length/3;for(const x of m.v)v.push(x);for(const i of m.f)f.push(i+o);solids.push(...m.solids??[])
+    if(!n)return;for(let i=0;i<kids;i++){const u=i===0?1:rnd(.45,.95),j=Math.min(k-1,Math.floor(u*k)),t=u*k-j,at=p[j].map((x,c)=>x+(p[j+1][c]-x)*t),g=(i+rnd(-.3,.3))/kids*TAU+n,X=unit(cross(e,Math.abs(e[1])>.9?[1,0,0]:[0,1,0])),Y=cross(X,e),z=i===0?spread*.35:spread*rnd(.7,1.3);grow(at,unit([0,1,2].map(c=>e[c]+(X[c]*Math.cos(g)+Y[c]*Math.sin(g))*z+(c===1?lift:0))),l*rnd(.55,.8),w*(i===0?.62:.5),n-1)}
+  }
+  grow(from,unit(dir),len,r,levels);return {v,f,smooth:50,solids}
+}
+module.exports={extrude,inflate,lathe,loft,tube,branch,curve,triangles,delaunay,inside,edge,area,ccw,inset,PROFILE,SECTION}

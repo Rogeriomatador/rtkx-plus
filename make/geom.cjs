@@ -73,11 +73,12 @@ class Builder{
   }
   // A shape of nature.cjs, shared by all its copies. size stretches its box, at is where its origin goes.
   copy([form,shape],size,[x,y,z],m,o={}){
-    const f=this.f,s=f.s,S=size.map(v=>v*s),p={k:'mesh',form,s:S,g:this.g,p:add(f.p,app(f.r,[x*s,y*s,z*s])),r:o.rx||o.ry||o.rz?mul(f.r,euler(o.rx,o.ry,o.rz)):f.r,m:this.mat(m),box:[shape.lo.map((v,i)=>v*S[i]),shape.hi.map((v,i)=>v*S[i])]}
+    const f=this.f,s=f.s,S=size.map(v=>v*s),p={k:'mesh',form,s:S,g:this.g,p:add(f.p,app(f.r,[x*s,y*s,z*s])),r:o.rx||o.ry||o.rz?mul(f.r,euler(o.rx,o.ry,o.rz)):f.r,m:this.mat(o.glow?m+'*':m),box:[shape.lo.map((v,i)=>v*S[i]),shape.hi.map((v,i)=>v*S[i])]}
     this.forms[form]=shape
     const vary=o.tone??0
     if(vary)p.tone=(this.rng.next()-.5)*2*vary
     if(o.shift)p.tone=(p.tone??0)+o.shift
+    if(o.a)p.a=o.a
     if(o.soft)p.soft=1
     if(this.use)p.u=this.use
     if(this.alt)p.alt=1
@@ -123,5 +124,19 @@ function over(w,x,z){
   const dx=x-w.x,dz=z-w.z;if(w.k==='disc')return Math.hypot(dx,dz)<w.r
   const c=Math.cos(w.turn),s=Math.sin(w.turn);return Math.abs(dx*c-dz*s)<w.size[0]/2&&Math.abs(dx*s+dz*c)<w.size[1]/2
 }
-module.exports={over,Builder,random,hash,mul,app,add,euler,ry,rx,rz,I,corners,bounds,rad}
+// Is there something built on this point? Wide and thin pieces are the ground itself.
+function taken(parts,clear){
+  const cell=12,grid=new Map()
+  for(const p of parts){
+    const b=bounds([p]),w=b.hi[0]-b.lo[0],d=b.hi[2]-b.lo[2];if(w>40&&d>40&&b.hi[1]-b.lo[1]<2)continue
+    const q={p,b,flat:p.size&&Math.abs(p.r[4])>.98}
+    for(let i=Math.floor((b.lo[0]-clear)/cell);i<=Math.floor((b.hi[0]+clear)/cell);i++)for(let j=Math.floor((b.lo[2]-clear)/cell);j<=Math.floor((b.hi[2]+clear)/cell);j++){const k=i+','+j;(grid.get(k)??grid.set(k,[]).get(k)).push(q)}
+  }
+  return (x,z)=>(grid.get(Math.floor(x/cell)+','+Math.floor(z/cell))??[]).some(({p,b,flat})=>{
+    if(x<b.lo[0]-clear||x>b.hi[0]+clear||z<b.lo[2]-clear||z>b.hi[2]+clear)return false
+    if(!flat)return true
+    const dx=x-p.p[0],dz=z-p.p[2];return Math.abs(p.r[0]*dx+p.r[6]*dz)<p.size[0]/2+clear&&Math.abs(p.r[2]*dx+p.r[8]*dz)<p.size[2]/2+clear
+  })
+}
+module.exports={over,taken,Builder,random,hash,mul,app,add,euler,ry,rx,rz,I,corners,bounds,rad}
 

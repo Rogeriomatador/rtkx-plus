@@ -161,7 +161,7 @@ function heaven(L,S,cover,d,rough=0,sun=true){
 // A photo studio: a dark room, a wide lamp above, a tall one at the left and a thin one at the right. Metal needs it to look like metal.
 function room(x,y,z,rough){
   const e=.05+rough*.5,box=(v,a,b)=>smooth(a-e,a+e,v)*(1-smooth(b-e,b+e,v))
-  let c=.2+.42*smooth(-.9,.9,y);c+=1.9*box(y,.6,1.2)*(1-rough*.3);c+=4.2*box(x,-.93,-.4)*box(y,-.62,.86)*(.22+1.05*smooth(-.55,.4,y))*(1-rough*.3);c+=1.5*box(x,.72,.98)*box(y,-.2,.95)*(1-rough*.3);c+=.5*Math.exp(-(x*x*9+(y-.1)**2*3));c-=.3*box(x,.12,.6)*(1-rough);void z;return Math.max(.03,c)
+  let c=.12+.4*smooth(-.9,.9,y);c+=2.4*box(y,.56,1.2)*(1-rough*.3);c+=5.4*box(x,-.95,-.24)*box(y,-.62,.86)*(.22+1.05*smooth(-.55,.4,y))*(1-rough*.3);c+=1.1*box(x,.84,.99)*box(y,-.2,.95)*(1-rough*.3);c+=.5*Math.exp(-(x*x*9+(y-.1)**2*3));c-=.3*box(x,.1,.8)*(1-rough);void z;return Math.max(.03,c)
 }
 function lookOf(L){const light=hex(L.light);return {a:hex(L.sky[0]),b:hex(L.sky[1]),light,power:L.power,high:L.power<.6?.22:Math.min(1.15,.8+L.power*.2),shade:hex(L.shade),stars:L.stars}}
 // Blades of grass near the camera, on ground that is Grass. Roblox grows its own (Terrain.Decoration), so they are only drawn here.

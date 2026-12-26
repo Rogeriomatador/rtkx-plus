@@ -224,7 +224,7 @@ const TRIS={box:12,wedge:8,cyl:96,ball:220}
 function weight(scene){let all=0,soft=0;for(const p of scene.parts){const n=p.form?scene.forms[p.form].f.length/3:p.f?p.f.length/3:TRIS[p.k]??12;all+=n;if(/\.\d+$/.test(p.form??'')&&!/\.(220|260)$/.test(p.form))soft+=n}return {all,soft}}
 // The recipe, within what the graphics card can take: when it is too heavy, leaves and stones get fewer triangles. Nothing moves.
 function build(code,o={}){
-  let s=run(code,o);if(o.coarse||o.fine)return s;if(s.look.style==='blocks')return run(code,{...o,coarse:true,spots:s.spots});const limit=o.limit??(o.phone?15e4:3.8e5);let fine=1
+  let s=run(code,o);if(o.coarse||o.fine)return s;if(s.look.style==='blocks')return run(code,{...o,coarse:true,spots:s.spots});const limit=o.limit??(o.phone?15e4:s.photo?5e5:3.8e5);let fine=1
   for(let k=0;k<3;k++){const w=weight(s);if(w.all<=limit||w.soft<w.all*.12||fine<=.08)break;fine=Math.max(.06,fine*Math.min(.8,Math.max(.15,(limit-(w.all-w.soft))/w.soft)));s=run(code,{...o,fine,spots:s.spots})}
   return s
 }

@@ -379,7 +379,7 @@ K('tree','style round|pine|palm|blossom|willow|cypress|acacia|bare, h 16, wide .
   const s=e.style??'round',h=num(e.h,16)*b.rng.range(.88,1.12),t=e.trunk??'trunk',m=e.mat??(s==='blossom'?'blossom':s==='pine'?'pine':'leaf'),d=num(e.detail,1),w=num(e.wide,{pine:.27,cypress:.13,willow:.42,acacia:.46,palm:.36}[s]??.33)*h
   if(s==='pine'){
     if(b.solid){b.cyl(h*.022+.15,h*.3,[0,0,0],t);const n=7;for(let i=0;i<n;i++){const u=i/n,r=w*(1-u*.88),y=.13+u*.8;b.cyl(r,h*.03,[0,h*y,0],m,{tone:.08});b.cyl(r*.78,h*.045,[0,h*(y+.028),0],m,{tone:.08});b.cyl(r*.52,h*.055,[0,h*(y+.066),0],m,{tone:.08})}return}
-    wood(b,'mast',h,t);b.copy(form('pine',Math.floor(b.rng.next()*3),amount(b,w*1.4,d)),[w,h*.88,w],[0,h*.12,0],m,{ry:b.rng.range(0,360),soft:1,shift:b.rng.range(-.03,.03)});if(e.snow)b.copy(form('pine',0,260),[w*.9,h*.86,w*.9],[0,h*.165,0],'snow',{soft:1});return
+    wood(b,'mast',h*.72,t);b.copy(form('pine',Math.floor(b.rng.next()*3),amount(b,w*1.4,d)),[w,h*.88,w],[0,h*.12,0],m,{ry:b.rng.range(0,360),soft:1,shift:b.rng.range(-.03,.03)});if(e.snow)b.copy(form('pine',0,260),[w*.9,h*.86,w*.9],[0,h*.165,0],'snow',{soft:1});return
   }
   if(s==='palm'){
     if(b.solid){let p=[0,0,0];const k=b.rng.range(.6,1.5);for(let i=0;i<6;i++){const u=(i+1)/6,q=[Math.sin(u*1.3)*k*h*.12,h*u,0];b.rod(p,[q[0],q[1]+.2,q[2]],h*.03*(1-u*.35)+.12,i%2?t:'wood');p=q}

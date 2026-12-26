@@ -278,8 +278,9 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
       const t=g.I[i];if(t<0||g.Z[i]>=buf.Z[i])continue;const under=sea&&g!==sea&&sea.I[i]>=0&&g.Z[i]>sea.Z[i]
       const l=scan(x,y),part=T.id[t],m=mats[part],p=i*3,dist=cam.ortho?1:g.Z[i]*l;spot(t,i,g)
       if(m.mat==='Water'){
-        const flat=n[1]>.9,sh=lit(q[0],q[1],q[2],0,1,0);let sx=0,sz=0
+        const live=scene.parts[part].live,flat=!live&&n[1]>.9,sh=lit(q[0],q[1],q[2],0,1,0);let sx=0,sz=0
         if(flat){const wide=(cam.ortho?1/k:dist/k)/Math.max(.12,-ray[1]);sample(wave,q[0],q[2],wide,o);sample(wave,q[0]*.31+5,-q[2]*.31,wide,o2);const f=1/(1+dist*.004);sx=(o[2]+o2[2]*1.4)*f;sz=(o[3]-o2[3]*1.4)*f;n[0]=-sx;n[1]=1;n[2]=-sz;const c=Math.hypot(sx,1,sz);n[0]/=c;n[1]/=c;n[2]/=c}
+        if(live){const wide=(dist/k)/Math.max(.12,-ray[1]);sample(wave,q[0]*1.3,q[2]*1.3,wide,o);sample(wave,q[0]*.31+5,-q[2]*.31,wide,o2);sx=-n[0]/n[1]*.8+o[2]*.3;sz=-n[2]/n[1]*.8+o[3]*.3;n[0]-=o[2]*.4+o2[2]*.3;n[2]-=o[3]*.4-o2[3]*.3;const c=Math.hypot(n[0],n[1],n[2]);n[0]/=c;n[1]/=c;n[2]/=c}
         const dv=Math.min(0,n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]),f=Math.min(.92,.03+.97*(1+dv)**5),back=buf.I[i],thick=back<0?60:(buf.Z[i]-g.Z[i])*l,down=thick*Math.abs(ray[1])
         let r;const rx=ray[0]-2*dv*n[0],ry=ray[1]-2*dv*n[1],rz=ray[2]-2*dv*n[2]
         if(mir&&flat&&Math.abs(q[1]-level)<.3){const X=Math.max(0,Math.min(mir.W-1,(x/2+(sx*R[0]+sz*R[2])*mir.H*.35/Math.max(1,dist*.012))|0)),Y=Math.max(0,Math.min(mir.H-1,(y/2+Math.abs(sx*F[0]+sz*F[2])*mir.H*.5/Math.max(1,dist*.012))|0)),j=(Y*mir.W+X)*3;r=[mir.out[j],mir.out[j+1],mir.out[j+2]];if(r[0]+r[1]+r[2]===0)r=around(rx,Math.abs(ry),rz,.05)}
@@ -287,7 +288,7 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
         const hx=S[0]-ray[0],hy=S[1]-ray[1],hz=S[2]-ray[2],hl=Math.hypot(hx,hy,hz)||1,nh=Math.max(0,(n[0]*hx+n[1]*hy+n[2]*hz)/hl),glint=nh**420*sh*5
         // Foam where the ground is just under the surface.
         const touch=back>=0&&T.id[back]<0,fo=touch?smooth(.42,.02,down+(o[0]-1)*.55+(o2[0]-1)*.3)*.62:0
-        for(let a=0;a<3;a++){const e=Math.exp(-thick*[.3,.115,.09][a]);deep[a]=base[a]*(lc[a]*.3*(.62+.38*sh)*Math.max(.15,S[1])+K.shade[a]*.42);let c=Math.max(0,out[p+a])*e*(1-.22*(1-e))+deep[a]*(1-e);c=c*(1-f)+r[a]*f+glint*lc[a];c+=((lc[a]*.55*(.3+.7*sh)+K.shade[a]*.5)-c)*fo;col[a]=c}
+        const tilt=live?Math.max(.45,1+(n[0]*S[0]+n[2]*S[2])*1.5):1;for(let a=0;a<3;a++){const e=Math.exp(-thick*[.3,.115,.09][a]);deep[a]=tilt*base[a]*(lc[a]*.3*(.62+.38*sh)*Math.max(.15,S[1])+K.shade[a]*.42);let c=Math.max(0,out[p+a])*e*(1-.22*(1-e))+deep[a]*(1-e);c=c*(1-f)+r[a]*f+glint*lc[a];c+=((lc[a]*.55*(.3+.7*sh)+K.shade[a]*.5)-c)*fo;col[a]=c}
         fogIt(dist);out[p]=col[0];out[p+1]=col[1];out[p+2]=col[2];buf.I[i]=t;continue
       }
       const own=scene.parts[part];if(own.ray){if(Math.abs(n[1])>.5)continue;const c=Math.max(0,-(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]))/Math.max(.2,Math.hypot(ray[0],ray[2])),u=clip1((q[1]-own.p[1])/own.size[1]+.5),f=(.2*c**2+.55*c**7+.5*c**40)*(1-u)**1.4*Math.min(1,u/.07)**1.5*(1+.25*Math.sin(q[1]*.6+Math.atan2(n[0],n[2])*3))*own.ray;for(let j=0;j<3;j++)out[p+j]+=(base[j]*1.5+.25*c**30)*f;continue}

@@ -188,7 +188,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
     const s=joints.settle(S,units,{ground,wet:(x,z)=>b.pools.some(w=>(!land||land.at(x,z)<w.y+.4)&&over(w,x,z)),moves});b.spots.push(s.moves);lines.push(...s.lines)
     const own=new Map();for(const p of b.parts){const k=land?top(p.g):'';(own.get(k)??own.set(k,[]).get(k)).push(p)}
     let closed=rims?1:0;for(const [k,l] of own){const hand=l.filter(p=>!p.kit);if(!hand.length||land&&!k||hand.every(p=>p.soft)||l.length>2500)continue
-      const r=joints.join(S,l,{others:land?b.parts:null});closed+=r.closed.length;for(const t of r.loose.slice(0,3))lines.push((k?k+': ':'')+t)}
+      const r=joints.join(S,l,{others:land?b.parts:null});closed+=r.closed.length;for(const t of r.loose.slice(0,3))lines.push((k&&!t.startsWith(k)?k+': ':'')+t)}
     joints.flicker(b.parts,mats,b.uses)
     const gone=joints.hidden(S,b.parts,clear);if(gone.size)b.parts=b.parts.filter(p=>!gone.has(p))
     if(lines.length)scene.check=lines.slice(0,6);if(closed||gone.size)scene.fixed={closed,hidden:gone.size}

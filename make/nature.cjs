@@ -107,4 +107,5 @@ function form(kind,variant=0,leaves=900){
   const key=kind+'.'+variant+(MAKE[kind]?.length>1?'.'+leaves:'');if(!cache.has(key)){const [base,part]=kind.split('_');const seed=hash(base)+variant*7919;cache.set(key,base==='mountain'||base==='cliff'?rough(base,hash(base)+variant*97,part===undefined?undefined:part==='top'):MAKE[kind](random(seed),leaves,seed))}
   return [key,cache.get(key)]
 }
-module.exports={form,Soup,puffs,ball,ripple}
+const skin=v=>{form('meteor_body',v);return require('./mineral.cjs').skin(hash('meteor')+v*7919)}
+module.exports={form,Soup,puffs,ball,ripple,skin}

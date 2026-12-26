@@ -86,7 +86,7 @@ function join(scene,parts,{fix=true,others,label=p=>p.kit&&scene.groups[p.g]?sce
     const name=label(l[0].p),to=label(main[0].p),n=l.length>1?name+' ('+l.length+' pieces)':name
     if(fix&&d<=Math.max(size*.03,Math.min(own*.3,size*.09))){const v=sub(best[2],best[1]),k=(d+Math.min(own*.05,size*.006)+tol)/d;shift(scene,l.map(x=>x.p),v.map(x=>x*k));closed.push(n+' moved '+Math.round(d*k*100)/100+' to touch');main.push(...l.map(x=>new Body(x.p,scene)))}
     else if(others&&others.some(p=>!parts.includes(p)&&l.some(a=>{const b=bounds([p]);return boxGap(a.b,b)<=tol&&gap(a,new Body(p,scene),tol*2)[0]<=tol})))main.push(...l)
-    else loose.push(n+' is '+Math.round(d*100)/100+' away from the rest'+(to!==name?' ('+to+')':''))
+    else loose.push((l[0].p.kit||!scene.groups?.[l[0].p.g]?'':scene.groups[l[0].p.g]+': ')+n+' is '+Math.round(d*100)/100+' away from the rest'+(to!==name?' ('+to+')':''))
   }
   return {closed,loose}
 }

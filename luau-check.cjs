@@ -44,7 +44,10 @@ async function check(source,{side='unknown'}={}){
       const loose=given.filter(x=>risky(x)&&!tested(x))
       if(loose.length)say(fn,'risk','remote '+name+' uses '+loose.join(', ')+' from the player without checking the type or the limits')
     }
-    const pcalled=n=>{for(let q=n.parent;q;q=q.parent)if(q.type==='function_call'&&/^x?pcall$/.test(q.childForFieldName('name')?.text??''))return true;return false}
+    // A function of the script that runs one of its own parameters inside pcall protects what it is given: try(3, function() ... end).
+    const guards=new Set(),holds=n=>{let own=null;for(let q=n.parent;q&&!own;q=q.parent)if(/^function_d/.test(q.type))own=q;if(own?.type!=='function_declaration')return;const first=kids(n.childForFieldName('arguments')??n)[0];if(first?.type==='identifier'&&kids(own.childForFieldName('parameters')??own).some(p=>(p.type==='identifier'?p:kids(p)[0])?.text===first.text))guards.add(own.childForFieldName('name')?.text)}
+    if(/pcall/.test(src))for(const q=[root];q.length;){const n=q.pop();if(n.type==='function_call'&&/^x?pcall$/.test(n.childForFieldName('name')?.text??''))holds(n);q.push(...n.namedChildren)}
+    const pcalled=n=>{for(let q=n.parent;q;q=q.parent){if(q.type!=='function_call')continue;const f=q.childForFieldName('name')?.text??'';if(/^x?pcall$/.test(f)||guards.has(f))return true}return false}
     function call(n){
       const f=n.childForFieldName('name'),name=f?.text??'',args=kids(n.childForFieldName('arguments')??n);if(!f)return
       if(name==='require'&&args[0])requires.push({text:args[0].text,name:remote(args[0])??args[0].text.split(/[.:]/).at(-1),row:n.startPosition.row+1})

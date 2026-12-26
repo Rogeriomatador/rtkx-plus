@@ -1,0 +1,5 @@
+look({time:'day',small:0}); land({size:[80,80],mat:'ground',h:(x,z)=>noise(x/14,z/14)*1.2-(Math.abs(x)<13.5&&Math.abs(z)<10?6:0)})
+box([29,1.2,1.6],[0,-.6,-10.4],'stone'); box([29,1.2,1.6],[0,-.6,10.4],'stone'); box([1.6,1.2,22.4],[-13.7,-.6,0],'stone'); box([1.6,1.2,22.4],[13.7,-.6,0],'stone')
+box([27,.4,20],[0,-4.4,0],'#6d8f8a Pebble')
+scatter({n:16,area:[76,40],at:[0,-28],gap:6,avoid:[[0,0,17]]},(x,z)=>tree({at:[x,z],h:rand(12,18),style:pick(['round','pine'])}))
+rock({at:[-10,-7],r:1.8}); rock({at:[10.6,-8],r:1.4})

@@ -56,6 +56,10 @@ test('the open place on one page: who needs whom and which remotes cross, and on
   const r=await call({view:'check'});assert.match(r,/Lost is sent to the client, and nothing there hears it/);assert.match(r,/Ui\n2 ERROR foo does not exist/);assert.match(r,/1 clean/)
   const one=await call({view:'check',query:'Ui'});assert.match(one,/^1 scripts reviewed/);assert.doesNotMatch(one,/Lost/)
 })
+test('a function that runs what it is given inside pcall protects a save, another does not',async()=>{
+  const save='store:UpdateAsync("a", function(o) return o end)',g='local store = game:GetService("DataStoreService"):GetDataStore("S")\nlocal function try(n, fn)\n\tfor i = 1, n do\n\t\tif pcall(fn) then return true end\n\tend\nend\nlocal function go(n, fn) fn() end\n'
+  assert.deepEqual(await notes(g+'try(3, function() '+save+' end)'),[]);assert.match((await notes(g+'go(3, function() '+save+' end)')).join(),/without pcall/)
+})
 test('the same two pages for files on disk',async t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-luau-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
   fs.mkdirSync(path.join(dir,'server'));fs.writeFileSync(path.join(dir,'server','Shop.server.luau'),SHOP);fs.writeFileSync(path.join(dir,'Prices.luau'),PRICES);fs.writeFileSync(path.join(dir,'Ui.client.luau'),UI);fs.writeFileSync(path.join(dir,'a.spec.luau'),'describe("x", function() end)')

@@ -1,7 +1,7 @@
 'use strict'
 // Pieces of a map. Each one takes a few options and gives many well made parts, in its own frame: front is +Z, bottom is y 0.
 // Nothing here copies a known place. The recipe decides the place, the kit only knows how things are built.
-const {rad}=require('./geom.cjs'),{form,puffs}=require('./nature.cjs'),shapes=require('./shapes.cjs'),{curve}=shapes,{split}=require('./mineral.cjs')
+const {rad}=require('./geom.cjs'),{form,puffs,skin}=require('./nature.cjs'),shapes=require('./shapes.cjs'),{curve}=shapes,{split,draw}=require('./mineral.cjs')
 const kit={},num=(v,d)=>typeof v==='number'?v:d,pair=(v,d)=>Array.isArray(v)?v:typeof v==='number'?[v,v]:d
 const K=(name,fields,fn,o={})=>{kit[name]={fields,fn:o.same?(b,e)=>{const {at,turn,scale,tilt,name:_,...own}=e;void at;void turn;void scale;void tilt;void _;b.same(name+JSON.stringify(own),()=>fn(b,e))}:o.nature||o.alt?(b,e)=>{const w=b.alt;b.alt=1;try{return fn(b,e)}finally{b.alt=w}}:fn,...o}}
 // Ground pieces register the height people walk on. Later pieces stand on it by themselves.
@@ -448,13 +448,16 @@ K('meteor','r 7, mat (skin), glow MAT (cracks), gems MAT|0 (crystals that grow o
   const r=num(e.r,7),m=e.mat??'rock',g=e.glow??'fire',c=e.gems,sink=num(e.sink,.35),v=Math.floor(b.rng.next()*4),ry=b.rng.range(0,360),y=r*(1-sink*1.6),big=b.phone?300:900
   if(b.solid){b.ball(r*.9,[0,y,0],m);for(let i=0;i<10;i++){const a=i*2.4,h=1-2*(i+.5)/10,q=Math.sqrt(1-h*h);b.ball(r*b.rng.range(.3,.42),[Math.sin(a)*q*r*.66,y+h*r*.62,Math.cos(a)*q*r*.66],m,{tone:.09})}for(let i=0;i<9;i++){const a=i*2.4,q=u=>{const h=.9-u*1.1,s=Math.sqrt(1-h*h),w=a+Math.sin(u*9+i)*.25;return [Math.sin(w)*s*r*.95,y+h*r*.93,Math.cos(w)*s*r*.95]};for(let k=0;k<4;k++)b.rod(q(k/4),q((k+1)/4),r*.03*(1.3-k*.25),g,{soft:1})}}
   else{const s=[r,r*.94,r*1.04];b.copy(form('meteor_body',v,big),s,[0,y,0],m,{ry});b.copy(form('meteor_vein',v,big),s,[0,y,0],g,{ry,soft:1,glow:1})}
-  if(c)for(let i=0,n=num(e.n,7);i<n;i++){const h=1-1.25*(i+.5)/n,q=Math.sqrt(Math.max(0,1-h*h)),a=i*2.39996+b.rng.range(-.3,.3),d=[Math.sin(a)*q,h,Math.cos(a)*q],H=r*b.rng.range(.42,.85)*(i?1:1.15);b.frame(d[0]*r*.82,y+d[1]*r*.78,d[2]*r*.82,0,()=>b.frame(0,0,0,a/rad,()=>kit.crystal.fn(b,{h:H,mat:c,base:0}),1,[Math.acos(h)/rad*.94,0]))}
+  if(c){const R=b.solid?()=>.95:skin(v),clear=shine(b,c)==='clear';for(let i=0,n=num(e.n,7);i<n;i++){
+    // Each family stands on the real skin and points out of it: a large one near the top, two medium, then small ones.
+    const h=i?.82-1.05*i/n:.93,q=Math.sqrt(Math.max(0,1-h*h)),a=i*2.39996+b.rng.range(-.3,.3),t=a-ry*rad,k=R([Math.sin(t)*q,h,Math.cos(t)*q])*.97,H=r*(i?i<3?b.rng.range(.62,.8):b.rng.range(.26,.46):1),turn=b.rng.range(0,360),f=i%4
+    b.frame(Math.sin(a)*q*r*k,y+h*r*k*.96,Math.cos(a)*q*r*k,0,()=>b.frame(0,0,0,a/rad,()=>{if(b.solid)return kit.crystal.fn(b,{h:H,mat:c,base:0});b.copy(form('cluster',f,b.phone?260:900),[H*.9,H,H*.9],[0,0,0],c,{ry:turn,a:clear?.16:0});if(clear&&i<3)b.copy(form('spray',f),[H*.26,H*.5,H*.26],[0,0,0],c,{ry:turn,soft:1,glow:1})},1,[Math.acos(h)/rad*.96,0]))}}
   if(e.heat!==0)b.ball(r*.1,[0,y,0],g,{soft:1,tone:0,light:[r*5,1.1]})
 },{nature:1})
 // Cracks with light that run over the ground from one point and split.
 K('cracks','r 14 (reach), n 7, w .5, mat, from 0 (free middle)',(b,e)=>{
   const r=num(e.r,14),n=num(e.n,7),w=num(e.w,r*.016),m=e.mat??'fire',r0=num(e.from,0),lines=split(b.rng,Array.from({length:n},(_,i)=>{const a=(i+b.rng.range(-.25,.25))/n*2*Math.PI;return [[Math.sin(a)*r0,Math.cos(a)*r0],a]}),{steps:Math.max(5,Math.round((r-r0)/(r*.085))),step:r*.085,width:w,bend:.42,odds:.3,levels:2},(p,a,l)=>({p:[p[0]+Math.sin(a)*l,p[1]+Math.cos(a)*l],a}))
-  const v=[],f=[];for(const own of lines){
+  const v=[],f=[];for(const one of lines){const own=draw(b.rng,one,3,.16)
     // Close points, so that the light follows every bump of the ground.
     const l=[];own.forEach(([p,q],i)=>{const n=own[i+1];l.push([p,q]);if(!n)return;const c=Math.ceil(Math.hypot(n[0][0]-p[0],n[0][1]-p[1])/1.1),bx=b.rng.range(-.12,.12);for(let k=1;k<c;k++){const t=k/c,s=Math.sin(t*3.1416)*bx;l.push([[p[0]+(n[0][0]-p[0])*t+(n[0][1]-p[1])*s,p[1]+(n[0][1]-p[1])*t-(n[0][0]-p[0])*s],(q+(n[1]-q)*t)*b.rng.range(.8,1.2)])}})
     l.forEach(([p,q],i)=>{const a=l[Math.max(0,i-1)][0],c=l[Math.min(l.length-1,i+1)][0],k=Math.hypot(c[0]-a[0],c[1]-a[1])||1,nx=(c[1]-a[1])/k,nz=-(c[0]-a[0])/k,y=b.height(p[0],p[1]),L=b.height(p[0]+nx*q,p[1]+nz*q),R=b.height(p[0]-nx*q,p[1]-nz*q),o=v.length/3;v.push(p[0]+nx*q,L-.25,p[1]+nz*q,p[0],Math.max(y,(L+R)/2)+.2,p[1],p[0]-nx*q,R-.25,p[1]-nz*q);if(i)f.push(o-3,o+1,o,o-3,o-2,o+1,o-2,o+2,o+1,o-2,o-1,o+2)})}

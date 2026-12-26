@@ -1,0 +1,30 @@
+'use strict'
+// A short request gives a short plan, and the blocks that do the hard part hold against cheats, failures and spam.
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path')
+const S=require('./script.cjs'),L=require('./luau-check.cjs'),{tokenCount}=require('./token-counter.cjs'),stage=require('./scripts/play.cjs'),skip=!stage.has()&&'the luau program is not here'
+const cli=async(argv,o={})=>{let out='';await S.command(argv,{log:s=>out+=s+'\n',...o});return out},folder=t=>{const d=fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-script-'));t.after(()=>fs.rmSync(d,{recursive:true,force:true}));return d}
+const scene=n=>stage.play(fs.readFileSync(path.join(__dirname,'scripts/scenes',n+'.luau'),'utf8')).join('\n')
+test('the plan for a request is short, in any of the two languages, and names tested blocks',async()=>{
+  for(const [q,block] of [['uma espada que corta e deixa rastro','Combat'],['save the coins of the player','Data'],['partida com rodadas e vencedor','Round'],['checkpoint do parkour e lava','Zone'],['um rasgo no ar','Tear'],['água que mexe quando a mão passa','Water'],['vento nas árvores','Wind'],['explosão mágica','Burst']]){const p=await cli(['plan',q]);assert.match(p,new RegExp('script add [\\w ]*'+block),q);assert.ok(tokenCount(p)<=760,q+' '+tokenCount(p))}
+  const none=await cli(['plan','zzz']);assert.match(none,/No ready block/);assert.match(none,/The server owns/)
+})
+test('blocks go to the project with what they need, and what the person changed stays',async t=>{
+  const root=folder(t);fs.mkdirSync(path.join(root,'src/shared'),{recursive:true});fs.writeFileSync(path.join(root,'default.project.json'),JSON.stringify({name:'x',tree:{$className:'DataModel',ReplicatedStorage:{Shared:{$path:'src/shared'}}}}))
+  const a=await cli(['add','Combat'],{root}),dir=path.join(root,'src/shared/Blocks');assert.deepEqual(fs.readdirSync(dir).sort(),['Burst.luau','Combat.luau','Net.luau','Trail.luau']);assert.ok(tokenCount(a)<160,'the source never comes back to the model: '+a)
+  fs.appendFileSync(path.join(dir,'Net.luau'),'-- mine\n');const b=await cli(['add','Combat','Data'],{root});assert.match(b,/Net/);assert.match(fs.readFileSync(path.join(dir,'Net.luau'),'utf8'),/-- mine/);assert.ok(fs.existsSync(path.join(dir,'Data.luau')))
+  await assert.rejects(cli(['add','Nothing'],{root}),/No block "Nothing"/);await assert.rejects(cli(['fly']),/Unknown command/)
+})
+test('every block passes the check of old and slow Luau, and starts with its manual',async()=>{
+  for(const n of stage.names()){const {notes}=await L.check(fs.readFileSync(path.join(__dirname,'blocks',n+'.luau'),'utf8'));assert.deepEqual(notes,[],n);const m=await cli(['show',n]);assert.match(m,new RegExp('^'+n));assert.ok(tokenCount(m)<=230,n+' '+tokenCount(m))}
+})
+test('effects run in the stand-in and leave nothing behind',{skip},()=>{
+  const film=require('./scripts/film.cjs'),last=n=>film.play(path.join(__dirname,'scripts/scenes',n+'.luau'),8).shots,tear=last('rasgo'),hand=last('mao');assert.ok(Math.max(...tear.map(s=>s.items.length))>100);assert.equal(tear.at(-1).items.length,0,'the tear is gone');assert.ok(hand.some(s=>s.items.some(i=>i[0]==='MESH')),'the surface of the water moves')
+  for(const s of [...tear,...hand])for(const i of s.items)assert.ok(!/nan|inf/i.test(i.join(' ')),i[0])
+})
+test('network: only what the server expects gets in, and only so many times',{skip},()=>{const o=scene('rede');assert.match(o,/got 6\b/);assert.match(o,/too many 9\d/);assert.match(o,/value \d/);assert.doesNotMatch(o,/ERROR/)})
+test('saves: failures are tried again, a locked or unreadable save is never written over',{skip},()=>{const o=scene('dados');assert.match(o,/add true too much false 15 15/);assert.match(o,/saved 15 lock\s*$/m);assert.match(o,/ready\? false/);assert.match(o,/kicked true data untouched/);assert.doesNotMatch(o,/ERROR/)})
+test('a weapon: one swing one hit, no hit from behind, through a team, from the dead or by messages alone',{skip},()=>{
+  const o=scene('espada');assert.match(o,/not in hand 100 100 100/);assert.match(o,/one swing 75 100 100/);assert.match(o,/trail after click 0\.0[0-3]/);assert.match(o,/spam 1 s (?:10|25|50) 100 100/);assert.match(o,/dead hits 0/);assert.ok(Number(/5 s of clicks: damage (\d+)/.exec(o)[1])<=300);assert.doesNotMatch(o,/ERROR/)
+})
+test('rounds go on after a death, a player who leaves and an error of the game',{skip},()=>{const o=scene('ronda');assert.match(o,/finish last 1 Caio/);assert.match(o,/finish time 2/);assert.match(o,/bug in the game/);assert.match(o,/rounds 2/);assert.doesNotMatch(o,/ERROR/)})
+test('zones: no checkpoint is skipped, lava hurts, and a new life starts at the last one',{skip},()=>{const o=scene('zona');assert.match(o,/^LOG skip\s*$|LOG skip nil/m);assert.match(o,/reached 1[\s\S]*reached 2/);assert.match(o,/back at 40/);assert.doesNotMatch(o,/ERROR/)})

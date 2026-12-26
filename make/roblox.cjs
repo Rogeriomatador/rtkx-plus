@@ -46,6 +46,7 @@ function encode(parts,mats){
     if(L)big++
     b[o]=kind|(p.soft?8:0)|(L?16:0)|(p.light?32:0)|(p.alt?64:0)|(p.pool?128:0);b[o+1]=mats.indexOf(p.m);b.writeInt8(Math.max(-90,Math.min(90,Math.round((p.tone??0)*170))),o+2);b[o+3]=Math.round((p.a??0)*100)|(p.only?128:0);b.writeUInt16LE(p.g,o+4)
     size.forEach((x,j)=>b.writeUInt16LE(Math.max(25,Math.min(L?51200:65535,Math.round(Math.max(.05,x)/u))),o+6+j*2));p.p.forEach((x,j)=>b.writeInt32LE(Math.round(x*1000),o+12+j*4));for(let j=0;j<3;j++)b.writeInt16LE(Math.round(q[j]*32767),o+24+j*2)
+    if(p.ray)b[o+31]=Math.round((p.top??1)*100)
     if(p.light){b[o+30]=Math.min(60,p.light[0]);b[o+31]=Math.min(255,Math.round((p.light[1]??1)*20))}
   })
   return b
@@ -174,18 +175,29 @@ ${[...new Map(l.kinds.map((k,i)=>[kinds[i],scene.mats[k].hex]))].map(([k,h])=>'\
 	end)
 end
 `}
+// The hour and the latitude that put the sun of Roblox where the recipe has it, so that shadows fall as in the drawing. The
+// orbit was measured in Studio: it leans 23.5 degrees less the latitude. The moon, that lights the night, is on the other side.
+function sky([yaw,height],moon){
+  const r=Math.PI/180,k=moon?-1:1,x=Math.sin(yaw*r)*Math.cos(height*r)*k,y=Math.sin(height*r)*k,z=Math.cos(yaw*r)*Math.cos(height*r),lean=Math.max(-66.5,Math.min(90,Math.asin(-z)/r)),n=v=>Math.round(v*1e3)/1e3
+  return {clock:n(((Math.atan2(x,-y)/r+360)%360)/15),latitude:n(23.5-lean)}
+}
 // Light and sky of the recipe.
 function light(scene){
-  const L=scene.look,c=h=>color(h),night=L.power<.6&&L.clock<6,n=x=>Math.round(x*100)/100,neon=Object.values(scene.mats).some(m=>m.mat==='Neon')
+  const L=scene.look,c=h=>color(h),night=L.power<.6&&L.clock<6,n=x=>Math.round(x*100)/100,neon=Object.values(scene.mats).some(m=>m.mat==='Neon'),at=sky(L.sun,L.clock<5||L.clock>19),dim=h=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*.54).toString(16).padStart(2,'0')).join('')
+  // A dark place takes little light from its sky, as in the drawing.
+  const open=L.sky.flatMap(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))).reduce((a,b)=>a+b,0)/6/170,keep=night||L.stars,diffuse=keep?.9:n(Math.max(0,Math.min(.9,(open-.2)*1.6)))
+  // The air of Roblox puts blue light of the sky over what is in the shade. In a dark place it only covers the sky, and the
+  // light that comes from everywhere is a little stronger instead.
+  const gloom=!keep&&open<.4,all=h=>gloom?'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(h.slice(i,i+2),16)*1.45)).toString(16).padStart(2,'0')).join(''):h
   return `
 if PART == OF then
 	local lighting = game:GetService("Lighting")
-	lighting.ClockTime = ${L.clock}
-	lighting.Ambient = ${night?'Color3.fromRGB(38, 44, 66)':'Color3.fromRGB(92, 98, 110)'}
-	lighting.OutdoorAmbient = ${c(L.shade)}
+	lighting.ClockTime, lighting.GeographicLatitude = ${at.clock}, ${at.latitude}
+	lighting.Ambient = ${night?'Color3.fromRGB(38, 44, 66)':c(dim(L.shade))}
+	lighting.OutdoorAmbient = ${c(all(L.shade))}
 	lighting.ColorShift_Top = ${c(L.light)}
 	lighting.Brightness = ${Math.round(Math.min(3.2,L.power*2.4)*10)/10}
-	lighting.EnvironmentDiffuseScale, lighting.EnvironmentSpecularScale = 0.9, 1
+	lighting.EnvironmentDiffuseScale, lighting.EnvironmentSpecularScale = ${diffuse}, ${keep?1:n(Math.min(1,diffuse*1.12))}
 	lighting.GlobalShadows = true
 	local function effect(class: string, name: string, parent: Instance, values: { [string]: any })
 		local it = parent:FindFirstChild(name) or Instance.new(class)
@@ -197,10 +209,10 @@ if PART == OF then
 		it.Parent = parent
 	end
 	local air = lighting:FindFirstChildOfClass("Atmosphere")
-	effect("Atmosphere", air and air.Name or "Atmosphere", lighting, { Density = ${n(Math.min(.45,.2+L.fog[0]*70))}, Color = ${c(L.fog[1])}, Decay = ${c(L.sky[1])}, Haze = ${n(Math.min(3,L.fog[0]*700))}, Glare = ${n(L.sun[1]<30?.4:.1)} })
+	effect("Atmosphere", air and air.Name or "Atmosphere", lighting, { Offset = ${gloom?0:.25}, Density = ${gloom?.02:n(Math.min(.45,.2+L.fog[0]*70))}, Color = ${c(L.fog[1])}, Decay = ${c(L.sky[1])}, Haze = ${gloom?10:n(Math.min(3,L.fog[0]*700))}, Glare = ${gloom?0:n(L.sun[1]<30?.4:.1)} })
 	effect("BloomEffect", "RTKX Bloom", lighting, { Intensity = ${neon?.7:.35}, Size = 28, Threshold = 1.6 })
 	effect("SunRaysEffect", "RTKX SunRays", lighting, { Intensity = ${n(L.sun[1]<30?.16:.06)}, Spread = 0.8 })
-	effect("ColorCorrectionEffect", "RTKX Color", lighting, { Saturation = 0.12, Contrast = 0.08 })
+	effect("ColorCorrectionEffect", "RTKX Color", lighting, { Saturation = ${gloom?0:.12}, Contrast = 0.08, TintColor = Color3.new(1, 1, 1) })
 	local sky = workspace.Terrain:FindFirstChildOfClass("Clouds")
 	effect("Clouds", sky and sky.Name or "Clouds", workspace.Terrain, { Cover = ${n(Math.min(.95,.35+(L.clouds??.45)*.6))}, Density = ${n(.25+(L.clouds??.45)*.6)}, Color = ${c(L.power<.6?L.sky[1]:'#ffffff')} })
 end
@@ -302,4 +314,4 @@ function gltf(scene,{only,textures=!only}={}){
   const data=Buffer.concat(bin)
   return {text:JSON.stringify({asset:{version:'2.0',generator:'RTKX Plus'},scene:0,scenes:[{name:scene.name,nodes:nodes.map((_,i)=>i)}],nodes,meshes,materials,...(images.length&&{images,textures:tex,samplers:[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}]}),accessors:acc,bufferViews:views,buffers:[{byteLength:data.length,uri:'data:application/octet-stream;base64,'+data.toString('base64')}]}),triangles:tris,meshes:meshes.length,nodes:nodes.length}
 }
-module.exports={luau,models,gltf,native,triangle,encode,terrain,SIZE,COPY}
+module.exports={luau,models,gltf,native,triangle,encode,terrain,SIZE,COPY,sky}

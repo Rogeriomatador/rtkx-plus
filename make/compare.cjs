@@ -1,6 +1,6 @@
 'use strict'
 // Says how near a drawing is to its picture, in numbers and names, so that looking again is only needed at the end.
-const {prepare,draw,raster,triangles,lensCam,look,view,hex,srgb,LIN}=require('./render.cjs'),{lab,small,labs,word}=require('./photo.cjs'),{blank,paste,label,resize,text}=require('./image.cjs')
+const {prepare,draw,raster,triangles,lensCam,look,view,hex,srgb,LIN}=require('./render.cjs'),{lab,small,labs,word}=require('./photo.cjs'),{blank,paste,label,resize,text,crop}=require('./image.cjs')
 const rad=Math.PI/180,code=c=>'#'+c.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('')
 const middle=l=>{const o=[...l].sort((a,b)=>a-b);return o[o.length>>1]??0}
 // The traced object as a target: its mask and colors on a grid of `rows` lines, in the units of the recipe.
@@ -82,8 +82,31 @@ function scene(sc,photo,{width=620}={}){
     cells.push({name:String.fromCharCode(65+c)+(r+1),off,photo:code([R/m,G/m,B/m]),who:Object.entries(who).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0])})}
   const near=Math.max(0,1-total/cells.length/45),worst=[...cells].sort((a,b)=>b.off-a.off).slice(0,5).filter(c=>c.off>14)
   const a=resize(photo,width,h),s=blank(width*2+8,h,[18,21,28]);paste(s,a,0,0);paste(s,{w:width,h,rgb:d.rgb},width+8,0)
-  for(const x0 of [0,width+8]){for(let c=1;c<NX;c++)for(let y=0;y<h;y+=5){const o=(y*s.w+x0+Math.round(c*width/NX))*3;s.rgb.fill(255,o,o+3)}for(let r=1;r<NY;r++)for(let x=0;x<width;x+=5){const o=(Math.round(r*h/NY)*s.w+x0+x)*3;s.rgb.fill(255,o,o+3)}for(let c=0;c<NX;c++)text(s,String.fromCharCode(65+c),x0+Math.round((c+.5)*width/NX),3,2,[255,230,90]);for(let r=0;r<NY;r++)text(s,String(r+1),x0+3,Math.round((r+.5)*h/NY),2,[255,230,90])}
+  for(const x0 of [0,width+8])rule(s,x0,width,h,NX,NY)
   return {picture:s,colors,near,edge:l.edge,loss:l.loss,id:l.id,text:'colors by area '+pct(near)+' near, borders '+Math.round(l.edge/T.w*1000)/10+'% of the width away on average'+(worst.length?'\n  '+worst.map(c=>c.name+': photo is '+word(c.photo)+' '+c.photo+', drawing shows '+c.who.join(' and ')).join('\n  '):'')}
 }
-module.exports={shown,hidden,target,objectLoss,object,sceneTarget,sceneLoss,scene,recolor,seen}
+// The real game beside the photo. shot: a picture of Studio taken from the camera of the photo, that is as high as the photo
+// and often wider: its middle is the photo.
+function screen(sc,photo,shot,{width=560}={}){
+  const a=photo.w/photo.h,b=shot.w/shot.h,wide=(p,r)=>{const w=p.h*r;return crop(p,[(p.w-w)/2,0,(p.w+w)/2,p.h])}
+  if(b>a*1.01)shot=wide(shot,a);else if(b<a*.99)photo=wide(photo,b)
+  const T=sceneTarget(photo),S=sceneTarget(resize(shot,T.w*2,T.h*2)),N=T.w*T.h,pts=[];for(let i=0;i<N;i++)if(!S.D[i])pts.push([i%T.w,i/T.w|0])
+  // How far the borders are, and whether a small move of the camera would explain it.
+  const off=(dx,dy)=>{let d=0,n=0;for(const [x,y] of pts){const u=x+dx,v=y+dy;if(u<0||v<0||u>=T.w||v>=T.h)continue;d+=Math.min(12,T.D[v*T.w+u]);n++}return n?d/n:12},here=off(0,0);let best=[here,0,0]
+  for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const d=off(dx,dy);if(d<best[0])best=[d,dx,dy]}
+  const light=t=>{let s=0;for(let i=0;i<N;i++)s+=LIN[t.rgb[i*3]]*.21+LIN[t.rgb[i*3+1]]*.72+LIN[t.rgb[i*3+2]]*.07;return s/N},k=light(S)/(light(T)+1e-4)
+  const cam=lensCam({...sc.photo,aspect:photo.w/photo.h}),id=seen(sc,cam,T.w,T.h).id,drawn=labs(resize(draw(prepare(sc),cam,T.w*2,T.h*2,{ids:true}),T.w,T.h)),NX=8,NY=Math.max(3,Math.round(NX*T.h/T.w)),cells=[];let own=0
+  for(let r=0;r<NY;r++)for(let c=0;c<NX;c++){const p=[0,0,0],q=[0,0,0],d=[0,0,0],P=[0,0,0],Q=[0,0,0],who={};let n=0;for(let y=Math.floor(r*T.h/NY);y<Math.floor((r+1)*T.h/NY);y++)for(let x=Math.floor(c*T.w/NX);x<Math.floor((c+1)*T.w/NX);x++){const i=y*T.w+x;for(let j=0;j<3;j++){p[j]+=T.L[i*3+j];q[j]+=S.L[i*3+j];d[j]+=drawn[i*3+j];P[j]+=T.rgb[i*3+j];Q[j]+=S.rgb[i*3+j]}const g=id[i]===-2?'sky':id[i]<0?'land':sc.groups[sc.parts[id[i]].g]||sc.parts[id[i]].m;who[g]=(who[g]??0)+1;n++}
+    const far=(u,v)=>Math.hypot((u[0]-v[0])*.8,u[1]-v[1],u[2]-v[2])/n;own+=far(q,d);cells.push({name:String.fromCharCode(65+c)+(r+1),off:far(p,q),up:(q[0]-p[0])/n,photo:code(P.map(x=>x/n)),shot:code(Q.map(x=>x/n)),who:Object.entries(who).sort((u,v)=>v[1]-u[1])[0][0]})}
+  const near=x=>Math.max(0,1-x/cells.length/45),like=near(cells.reduce((s,c)=>s+c.off,0)),same=near(own),worst=[...cells].sort((u,v)=>v.off-u.off).slice(0,5).filter(c=>c.off>8),h=Math.round(width*photo.h/photo.w),s=blank(width*2+8,h),part=x=>Math.round(Math.abs(x)/T.w*1000)/10+'%'
+  paste(s,resize(photo,width,h),0,0);paste(s,resize(shot,width,h),width+8,0);for(const x of [0,width+8])rule(s,x,width,h,NX,NY)
+  const t=['Studio against the photo: colors by area '+pct(like)+' near, borders '+Math.round(here/T.w*1000)/10+'% of the width away','Studio against the drawing: '+pct(same)+' near'+(same<.75?'. What they show differs: run build with --light, or the picture is not from the camera of the photo':'')]
+  if(k>1.25||k<.8)t.push('  light: Studio is '+(k>1?Math.round(k*10)/10+' times as bright as the photo':'only '+pct(k)+' as bright as the photo')+'. Change power, light or shade in look')
+  if(best[0]<here*.88&&Math.hypot(best[1],best[2])>=2)t.push('  place: the borders fit better '+[best[1]?part(best[1])+(best[1]>0?' to the right':' to the left'):'',best[2]?part(best[2])+(best[2]>0?' lower':' higher'):''].filter(Boolean).join(' and '))
+  for(const c of worst)t.push('  '+c.name+' ('+c.who+'): photo '+c.photo+' '+word(c.photo)+', Studio '+c.shot+' '+word(c.shot)+(Math.abs(c.up)>7?c.up>0?', too bright':', too dark':''))
+  return {picture:s,near:like,same,edge:here,light:k,move:best.slice(1),text:t.join('\n')}
+}
+// The same squares and letters over a picture, to talk about a place in it.
+function rule(s,x0,width,h,NX,NY){for(let c=1;c<NX;c++)for(let y=0;y<h;y+=5){const o=(y*s.w+x0+Math.round(c*width/NX))*3;s.rgb.fill(255,o,o+3)}for(let r=1;r<NY;r++)for(let x=0;x<width;x+=5){const o=(Math.round(r*h/NY)*s.w+x0+x)*3;s.rgb.fill(255,o,o+3)}for(let c=0;c<NX;c++)text(s,String.fromCharCode(65+c),x0+Math.round((c+.5)*width/NX),3,2,[255,230,90]);for(let r=0;r<NY;r++)text(s,String(r+1),x0+3,Math.round((r+.5)*h/NY),2,[255,230,90])}
+module.exports={screen,shown,hidden,target,objectLoss,object,sceneTarget,sceneLoss,scene,recolor,seen}
 void rad;void small;void look;void view

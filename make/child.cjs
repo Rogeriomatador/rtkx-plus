@@ -22,6 +22,12 @@ function job(j){
   const colors=r=>r.colors.filter(c=>c.off>7).slice(0,5).map(c=>c.m+' '+c.drawn+' should look '+c.photo)
   const shown=()=>require('./live.cjs').light(scene)
   if(j.action==='scene')return {text:say.join('\n'),scene:shown()}
+  if(j.action==='camera'){if(!place)throw Error('compare needs a photo of a place: photo("place.jpg", {...}) in the recipe, or --ref FILE');const c=render.lensCam(scene.photo);return {name:scene.name,pos:c.pos,dir:c.dir,fov:scene.photo.fov}}
+  if(j.action==='compare'){
+    if(!place)throw Error('compare needs a photo of a place: photo("place.jpg", {...}) in the recipe, or --ref FILE')
+    const r=C.screen(scene,place,picture(j.shot),{width:j.big?760:560});files.push(file(stem+'.studio.png',r.picture))
+    return {text:r.text+'\n  '+stem+'.studio.png ('+tokens(r.picture)+' tokens to look at): photo, Studio',files,scene:shown(),score:r.near}
+  }
   if(j.action==='draw'){
     const r=j.views?null:compare(scene,j.big)
     if(r){files.push(file(stem+'.compare.png',r.picture));say.push(r.text);const c=colors(r);if(c.length)say.push('  colors: '+c.join('; '));say.push('  '+stem+'.compare.png ('+tokens(r.picture)+' tokens to look at): photo, drawing'+(traced?', difference':''));return {text:say.join('\n'),files,scene:shown(),score:traced?r.iou:r.near}}

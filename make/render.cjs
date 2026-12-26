@@ -61,7 +61,7 @@ function triangles(scene,{fast=false}={}){
     const [w,h,d]=p.size,g=p.k==='cyl'||p.k==='ball'?SHAPES[p.k+(fast||parts.length>400&&Math.max(w,h)<.6?'8':'')]:SHAPES[p.k],r=p.r
     if(!g)throw Error('unknown solid '+p.k)
     g.t.forEach((t,k)=>{
-      const q=t.map(v=>add(p.p,app(r,[v[0]*w,v[1]*h,v[2]*d])));let nn=g.n[k]
+      const q=t.map(v=>{const k=p.ray?1+((p.top??1)-1)*(v[1]+.5):1;return add(p.p,app(r,[v[0]*w*k,v[1]*h,v[2]*d*k]))});let nn=g.n[k]
       if(nn)nn=nn.map(v=>{const x=app(r,[v[0]/(w||1),v[1]/(h||1),v[2]/(d||1)]),l=Math.hypot(...x)||1;return x.map(a=>a/l)})
       else{const u=[0,1,2].map(a=>q[1][a]-q[0][a]),s=[0,1,2].map(a=>q[2][a]-q[0][a]),x=[u[1]*s[2]-u[2]*s[1],u[2]*s[0]-u[0]*s[2],u[0]*s[1]-u[1]*s[0]],l=Math.hypot(...x);if(l<1e-12)return;const m=x.map(a=>a/l);nn=[m,m,m]}
       T.push(q[0],q[1],q[2],nn[0],nn[1],nn[2],col,i)

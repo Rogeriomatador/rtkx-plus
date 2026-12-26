@@ -26,7 +26,7 @@ Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e um
 
 ## Criar mapas e objetos (beta 0.8)
 
-[**Baixar a beta 0.8.0-beta.5**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.8.0-beta.5) · Para voltar à estável, `rtkx update --to 0.7.0`.
+[**Baixar a beta 0.8.0-beta.6**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.8.0-beta.6) · Para voltar à estável, `rtkx update --to 0.7.0`.
 
 Mande uma foto ou uma frase. A IA escreve uma receita curta, e o seu computador desenha, compara com a foto e ajusta as medidas sem gastar tokens.
 

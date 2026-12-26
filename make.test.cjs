@@ -168,3 +168,27 @@ test('an option that a piece does not have is told, even when the word is one of
 test('a photo of a place without ground is told',()=>{
   const {advise}=require('./make/advise.cjs'),code="photo('x.png',{horizon:.4,fov:50,eye:6});for(let i=0;i<5;i++)house({at:[i*30-60,-60]})",told=c=>advise(run(c,{aspect:1.5})).join('\n');assert.match(told(code),/no land/);assert.doesNotMatch(told("land({size:[200,200]});"+code),/no land/)
 })
+test('the sun of Roblox stands where the recipe has it, by the orbit measured in Studio',()=>{
+  // x, y and z that Studio 2026 gave for an hour and a latitude.
+  for(const [clock,lat,d] of [[16,69,[-.607,.3504,.7133]],[9,0,[.6485,.6485,-.3987]],[9,50,[.6328,.6328,.4462]]]){const s=R.sky([Math.atan2(d[0],d[2])*180/Math.PI,Math.asin(d[1])*180/Math.PI]);assert.ok(Math.abs(s.clock-clock)<.02&&Math.abs(s.latitude-lat)<.1,JSON.stringify(s))}
+  const m=R.sky([90,41.38],true);assert.ok(m.clock>18||m.clock<6,'the moon lights at night')
+  const code="look({time:'golden',sun:[-50,27],sky:['#231e10','#2b2412'],shade:'#4d4636'});box([4,4,4],[0,0],'wall')",dark=R.luau(run(code),{withLight:true}).files.at(-1),day=R.luau(run("look('day');box([4,4,4],[0,0],'wall')"),{withLight:true}).files.at(-1)
+  assert.match(dark,/Density = 0\.02/);assert.match(dark,/EnvironmentDiffuseScale, lighting\.EnvironmentSpecularScale = 0, 0/);assert.doesNotMatch(day,/Density = 0\.02/);assert.match(day,/EnvironmentDiffuseScale, lighting\.EnvironmentSpecularScale = 0\.9, 1/)
+})
+test('a ray of light can be narrow at the top, and a tall crown is a pile of crowns',()=>{
+  const s=run("beam({at:[0,0],r:2,h:30,top:.3})"),ray=s.parts.find(p=>p.ray);assert.equal(ray.top,.3)
+  const T=render.triangles(s);let up=0,low=0;for(let i=0;i<T.V.length;i+=3){const r=Math.hypot(T.V[i],T.V[i+2]);if(T.V[i+1]>29)up=Math.max(up,r);else if(T.V[i+1]<.01)low=Math.max(low,r)}assert.ok(Math.abs(up/low-.3)<.02,up+' '+low)
+  const crowns=o=>run('crown('+o+')').parts;assert.equal(crowns('{at:[0,0],r:6,h:8}').length,1);const pile=crowns('{at:[0,0],r:4,h:30}');assert.ok(pile.length>3);for(const p of pile)assert.ok(p.s[1]<p.s[0]*2.4,'leaves are not stretched');assert.equal(crowns('{at:[0,0],r:4,h:30,style:"flat"}').length,1)
+})
+test('a picture of the game is compared with the photo in words: light, place and areas',async t=>{
+  const d=folder(t),W=300,H=200,view=(w,dx,k)=>{const p=im.blank(w,H,[30*k,30*k,34*k].map(Math.round));for(let y=60;y<150;y++)for(let x=0;x<70;x++){const X=Math.round((w-W)/2)+110+dx+x;p.rgb.set([190*k,140*k,70*k].map(v=>Math.min(255,Math.round(v))),(y*w+X)*3)}return im.png(p)}
+  fs.writeFileSync(path.join(d,'place.png'),view(W,0,1));fs.writeFileSync(path.join(d,'same.png'),view(500,0,1));fs.writeFileSync(path.join(d,'moved.png'),view(500,12,.6));fs.writeFileSync(path.join(d,'a.js'),"photo('place.png',{horizon:.6,fov:40,eye:6});land({size:[200,200]});box([20,20,4],[0,-60],'stone')")
+  const same=await cli(d,'compare',path.join(d,'a.js'),'--shot',path.join(d,'same.png')),moved=await cli(d,'compare',path.join(d,'a.js'),'--shot',path.join(d,'moved.png'))
+  assert.match(same,/against the photo: colors by area (9[5-9]|100)% near/);assert.doesNotMatch(same,/light:|place:/);assert.match(moved,/only \d+% as bright/);assert.match(moved,/to the left/);assert.ok(fs.existsSync(path.join(d,'a.studio.png')))
+  fs.writeFileSync(path.join(d,'b.js'),"box([4,4,4],[0,0],'wall')");await assert.rejects(cli(d,'compare',path.join(d,'b.js'),'--shot',path.join(d,'same.png')),/needs a photo of a place/)
+})
+test('Studio takes the picture from the camera of the photo and gives the camera back',async()=>{
+  const {shoot}=require('./make/studio.cjs'),log=[],fake=(found,image=true)=>({listTools:async()=>({tools:[{name:'execute_luau',inputSchema:{properties:{code:{},datamodel_type:{}}}},{name:'screen_capture',inputSchema:{properties:{}}}]}),callTool:async({name,arguments:a})=>{log.push([name,a]);return name==='screen_capture'?{content:image?[{type:'image',mimeType:'image/jpeg',data:Buffer.from('x').toString('base64')}]:[{type:'text',text:'busy'}]}:{content:[{type:'text',text:!found?'none':/return "at/.test(a.code)?'at 0 3 -500 was 70 1 2 3 1 0 0 0 1 0 0 0 1':'ok'}]}}}),cam={name:'casa',pos:[0,6,0],dir:[0,0,-1],fov:35}
+  const p=await shoot(cam,{client:fake(true)});assert.equal(p.type,'jpg');assert.deepEqual(log[1][1].camera_position,[0,9,-500]);assert.match(log[2][1].code,/FieldOfView = 70 c\.CFrame = CFrame\.new\(1, 2, 3/)
+  await assert.rejects(shoot(cam,{client:fake(false)}),/not in the open place/);log.length=0;await assert.rejects(shoot(cam,{client:fake(true,false),play:true}),/no picture: busy/);assert.match(log.at(-1)[1].code,/FieldOfView = 70/);assert.equal(log[0][1].datamodel_type,'Client')
+})

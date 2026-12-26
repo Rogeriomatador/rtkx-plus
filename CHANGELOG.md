@@ -4,7 +4,7 @@
 
 Beta para teste. A 0.7.0 continua sendo a versão estável. Corrige o que o primeiro teste no Roblox Studio real mostrou.
 
-- **O terreno ficava 2 studs mais alto que o desenho** e cobria o que é baixo. No primeiro teste, as 29 pedras de um caminho ficaram enterradas. O Studio desenha o chão 2 studs acima de onde as células dele terminam, e a água onde elas terminam. Agora o RTKX conta com isso.
+- **O terreno ficava 2 studs mais alto que o desenho** e cobria o que é baixo: caminhos, flores, água rasa, a base das casas. No primeiro teste, as 29 pedras de um caminho ficaram enterradas. O Studio desenha o chão 2 studs acima de onde as células dele terminam, e a água onde elas terminam. Agora o RTKX conta com isso.
 
 | Mapa de exemplo | Peças vistas no desenho e escondidas no Studio, beta 4 | Agora |
 |---|---:|---:|

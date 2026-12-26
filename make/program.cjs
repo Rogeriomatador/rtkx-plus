@@ -52,6 +52,8 @@ function taken(parts,clear){
   })
 }
 // Pieces that grow or float, or that go over a hollow. The ground stays as it is under them. The path does its own.
+// The names of the options in a text such as "size [w,d] or r, style plain|timber, mat (leaf)": not their values.
+const options=t=>t.replace(/\([^()]*\)|\[[^\]]*\]/g,'').split(/,| or /).flatMap(x=>(/^[a-z]\w*(?:\|[a-z]\w*)*/i.exec(x.trim())?.[0]??'').split('|')).filter(Boolean)
 const WILD=new Set(['tree','crown','bush','rock','hill','crater','lake','river','grass','flowers','mushroom','crystal','cliff','mountain','cloud','water','boat','bridge','deck','path','garland','roof','skirt','gallery'])
 function foot(parts,y,level){for(const p of parts)if(p.size&&Math.abs(p.r[4])>.98&&Math.abs(p.p[1]-p.size[1]/2-y)<1.3&&p.size[0]*p.size[2]>5)level([p.p[0],y,p.p[2]],[p.size[0]/2,p.size[2]/2],Math.atan2(p.r[2],p.r[8]),7)}
 // coarse: fewer faces in the free shapes, for parts instead of meshes.
@@ -118,6 +120,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
       const own=random(Math.floor(rng.next()*4294967296)),old=spots?.[b.spots.length],put=old??[];if(!old)for(let k=0;k<n*40&&put.length<n;k++){const x=at[0]+own.range(-.5,.5)*area[0],z=at[1]+own.range(-.5,.5)*area[1],[wx,,wz]=add(b.f.p,app(b.f.r,[x*b.f.s,0,z*b.f.s]));if(put.some(q=>Math.hypot(q[0]-x,q[1]-z)<gap)||out.some(q=>q.length===3?Math.hypot(q[0]-x,q[1]-z)<q[2]:x>q[0]&&x<q[2]&&z>q[1]&&z<q[3])||where&&!where(x,z)||busy(wx,wz))continue;put.push([x,z])};b.spots.push(put)
       put.forEach(([x,z],i)=>fn(x,z,i));return put.length
     },
+    clamp:(x,a=0,z=1)=>Math.max(a,Math.min(z,x)),height:(x,z)=>ground(x,z),
     rand:(a=0,z=1)=>rng.range(a,z),pick:l=>rng.pick(l),
     box:(size,at,m,o)=>{b.box(size,place(at),m,o);check()},cyl:(r,h,at,m,o)=>{b.cyl(r,h,place(at),m,o);check()},
     ball:(r,at,m,o={})=>{const q=place(at);if(Array.isArray(r))b.part('ball',r.map(x=>x*2),[q[0],q[1]-r[1],q[2]],m,o);else b.ball(r,q,m,o);check()},
@@ -134,7 +137,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
       const level=([cx,cy,cz],[hw,hd],turn,soft)=>{const c=Math.cos(turn),s=Math.sin(turn),far=Math.hypot(hw,hd)+soft;for(let j=Math.max(0,Math.ceil((cz-far-z0)/sz));j<=Math.min(nz,(cz+far-z0)/sz);j++)for(let i=Math.max(0,Math.ceil((cx-far-x0)/sx));i<=Math.min(nx,(cx+far-x0)/sx);i++){const dx=x0+i*sx-cx,dz=z0+j*sz-cz,d=Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-hw-Math.max(sx,sz)*.75),Math.max(0,Math.abs(dx*s+dz*c)-hd-Math.max(sx,sz)*.75));if(d>=soft)continue;const t=1-d/soft,k=j*(nx+1)+i,w=t*t*(3-2*t)*(1-held[k]);land.H[k]+=(cy-.06-land.H[k])*w;held[k]=Math.max(held[k],t*t*(3-2*t))}}
       // The whole ground near a frame, point by point: fn(distance, angle, height, x, z) gives the new height and material, or nothing.
       const shape=(f,far,fn)=>{const X=f.p[0],Z=f.p[2],R=far*f.s,c=f.r[0]/Math.hypot(f.r[0],f.r[6]),s=-f.r[6]/Math.hypot(f.r[0],f.r[6]);for(let j=Math.max(0,Math.ceil((Z-R-z0)/sz));j<=Math.min(nz,(Z+R-z0)/sz);j++)for(let i=Math.max(0,Math.ceil((X-R-x0)/sx));i<=Math.min(nx,(X+R-x0)/sx);i++){const dx=x0+i*sx-X,dz=z0+j*sz-Z,d=Math.hypot(dx,dz);if(d>R)continue;const u=(dx*c-dz*s)/f.s,w=(dx*s+dz*c)/f.s,k=j*(nx+1)+i,r=fn(d/f.s,Math.atan2(u,w),land.H[k],u,w);if(!r)continue;if(!num(r[0]))throw Error('the ground needs a number');land.H[k]=r[0];if(r[1]){b.mat(r[1]);let q=kinds.indexOf(r[1]);if(q<0)q=kinds.push(r[1])-1;K[k]=q}}}
-      land=b.land={nx,nz,sx,sz,x0,z0,H:[...H],kinds,K,level,shape,bare:!paint,at:(x,z)=>{const u=Math.max(0,Math.min(nx-1e-6,(x-x0)/sx)),w=Math.max(0,Math.min(nz-1e-6,(z-z0)/sz)),i=Math.floor(u),j=Math.floor(w),a=u-i,c=w-j,q=(i,j)=>land.H[j*(nx+1)+i];return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-c)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*c}}
+      land=b.land={nx,nz,sx,sz,x0,z0,H:[...H],kinds,K,level,shape,bare:!paint,at:(x,z)=>{if(x<x0-12||z<z0-12||x>x0+nx*sx+12||z>z0+nz*sz+12)return 0;const u=Math.max(0,Math.min(nx-1e-6,(x-x0)/sx)),w=Math.max(0,Math.min(nz-1e-6,(z-z0)/sz)),i=Math.floor(u),j=Math.floor(w),a=u-i,c=w-j,q=(i,j)=>land.H[j*(nx+1)+i];return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-c)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*c}}
     },
     trace:(name,tall=1)=>{if(!trace)throw Error('trace reads the file that `rtkx make photo` wrote');scene.ref=name;scene.tall=tall;return trace(name,tall)},
     print:(...a)=>{if(lines.length<40)lines.push(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(0,300))},
@@ -152,7 +155,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
   for(const [name,piece] of Object.entries(kit)){
     if(api[name])continue
     api[name]=(e={})=>{
-      const known=piece.fields.match(/[a-z]\w*/gi)??[]
+      const known=options(piece.fields)
       for(const k of Object.keys(e))if(!known.includes(k)&&!['at','turn','scale','tilt','mat','name','trim','glass','low','over','keep','glow','base'].includes(k))throw Error(name+': unknown option "'+k+'". It takes '+piece.fields)
       const label=e.name??name
       group(label,e,()=>{

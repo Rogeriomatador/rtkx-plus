@@ -24,11 +24,11 @@ O RTKX lê os arquivos de texto do projeto no disco. Ele não se conecta ao edit
 Peça no chat, com a foto ou só com palavras: “faz uma espada igual a esta”, “uma vila medieval com rio”. A skill `rtkx-make` faz a IA seguir estes passos:
 
 ~~~text
-rtkx make plan "espada lendária"        o que a peça precisa ter, com medidas
+rtkx make plan "espada lendária"        tudo o que a IA lê antes de começar
 rtkx make photo espada.jpg --tall 7     mede a foto (altura em studs)
 rtkx make draw espada.js                desenha e compara com a foto
 rtkx make fit espada.js                 o computador ajusta números e cores
-rtkx make build espada.js               script do Roblox e glTF
+rtkx make build espada.js               script do Roblox e os modelos lisos
 rtkx make studio espada.js              envia ao Studio aberto, só quando você pedir
 rtkx make live --open                   página que mostra o modelo sendo montado
 ~~~
@@ -47,7 +47,12 @@ scatter({n:30,area:[150,110],gap:8},(x,z)=>tree({at:[x,z],h:rand(12,20)}))
 
 `rtkx make` lista a linguagem, e `rtkx make kit house tree` mostra as opções de cada peça. Há exemplos em `make/examples`.
 
-- **Um objeto na mão**, como uma espada, fica melhor pelo glTF no 3D Importer: é uma malha só. O script com peças nativas usa cerca de mil peças pequenas.
+- **Folhas, telhas e entalhes de verdade no Roblox:** importe `NOME.models.gltf` uma vez pelo 3D Importer e rode o script de novo. Ele copia os modelos em vez de montar com peças. Sem a importação, o mapa também funciona, só com peças nativas.
+- **Sem importar nada:** `--mesh` gera scripts que criam os modelos dentro do Studio. Ainda não sabemos se esses modelos continuam no lugar salvo, então confira antes de depender deles.
+- **Celular fraco:** `--phone` usa bem menos folhas. O comando diz quantas peças, triângulos e desenhos o modelo pesa.
+- **Relevo com uma palavra:** `hill`, `crater`, `lake` e `river` cortam o chão feito com `land`. No Roblox viram Terrain, com a água própria do jogo.
+- **No Roblox muda um pouco:** cada material usa a imagem do próprio Roblox, parecida com a do desenho. O reflexo e a espuma da água são os do jogo, e o tom de cada folha pode não aparecer.
+- **Blender e outros programas:** `--gltf` gera a cena inteira com as texturas.
 - **Terreno e luz** do lugar só mudam com `--terrain` e `--light`.
 - O recorte da foto errou? `--add x,y,x,y,x,y` marca o que é objeto e `--drop` o que é fundo, em pixels.
 - A receita roda sem acesso à rede, a programas e à gravação de arquivos, e lê apenas a própria pasta.

@@ -7,7 +7,7 @@
     if(stage)return stage.replay()
     go.disabled=true;go.textContent='Carregando'
     try{
-      const [r]=await Promise.all([fetch('data/vila.json'),load('criar.js?v=0800')]);if(!r.ok)throw 0
+      const [r]=await Promise.all([fetch('data/vila.json'),load('texturas.js?v=0801'),load('criar.js?v=0801')]);if(!r.ok)throw 0
       const scene=await r.json();el('criarFoto').hidden=true;box.hidden=false;stage=palco(box);if(!stage)throw 0
       stage.show(scene);go.textContent='Montar de novo'
     }catch{el('criarFoto').hidden=false;box.hidden=true;go.textContent='Este navegador não abriu a cena 3D'}

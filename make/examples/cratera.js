@@ -1,0 +1,13 @@
+// A meteor crater with a glowing lake, a river and a strong beam of light
+title('Cratera do meteoro')
+look('sunset')
+mat('burnt','#5d4a42 Rock'); mat('ash','#8a7462 Ground'); mat('core','#58e6ff Neon'); mat('gem','#7fe9ff Glass')
+land({size:[240,200],mat:'ground',h:(x,z)=>noise(x/34,z/34)*7+noise(x/11,z/11,3)*1.2})
+hill({at:[-86,-70],r:44,h:26}); hill({at:[88,-76],r:40,h:20})
+crater({at:[0,0],r:44,depth:.42,mat:'burnt',dust:'ash',rocks:18})
+lake({at:[0,0],r:27,depth:7,shore:'burnt',y:-12})
+group('Meteor',{at:[0,-9,0]},()=>{rock({r:7,mat:'burnt'}); ring(6,6.4,i=>crystal({h:rand(5,10),mat:i%2?'gem':'core',tilt:[rand(10,24),0]})); beam({at:[0,5,0],r:2.6,h:120,mat:'core',range:60})})
+river({pts:[[-120,66],[-60,74],[10,70],[66,82],[120,74]],w:13})
+scatter({n:44,area:[230,190],gap:9,avoid:[[0,0,62]]},(x,z)=>tree({at:[x,z],h:rand(13,22),style:pick(['pine','pine','round'])}))
+scatter({n:9,area:[130,130],gap:12,avoid:[[0,0,48]]},(x,z)=>tree({at:[x,z],h:rand(9,13),style:'bare',trunk:'burnt'}))
+scatter({n:40,area:[230,190],gap:5,avoid:[[0,0,56]]},(x,z)=>pick([bush,rock,grass,flowers])({at:[x,z]}))

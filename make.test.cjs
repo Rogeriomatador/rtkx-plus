@@ -120,3 +120,10 @@ test('soft lines are rounded, corners and the point of a blade stay',()=>{
 test('the color of a piece is never lost to a shadow of the photo',()=>{
   const C=require('./make/compare.cjs'),s=run("photo('x.png',{horizon:.4,fov:50,eye:6});mat('jade','#3f8078 Wood');box([30,20,2],[0,0,-30],'jade')",{aspect:1.5}),p=im.blank(300,200,[22,22,22]),r=C.scene(s,p,{width:240}),c=r.colors.find(x=>x.m==='jade'),[red,green]=[1,3].map(i=>parseInt(c.fix.slice(i,i+2),16));assert.ok(green>red*1.15&&green>50,c.fix)
 })
+test('an option that a piece does not have is told, even when the word is one of its values',()=>{
+  assert.throws(()=>run("tree({at:[0,0],leaf:'pine'})"),/unknown option "leaf"/);assert.throws(()=>run("house({timber:1})"),/unknown option "timber"/);run("wall({pts:[[0,0],[20,0]],h:5});wall({r:12});floor({r:9});floor({size:[9,9]})")
+  assert.deepEqual(run("land({size:[60,60],h:()=>4});print(height(0,0),height(500,0),clamp(9),clamp(-3,-2,2))").lines,['4 0 1 -2'])
+})
+test('a photo of a place without ground is told',()=>{
+  const {advise}=require('./make/advise.cjs'),code="photo('x.png',{horizon:.4,fov:50,eye:6});for(let i=0;i<5;i++)house({at:[i*30-60,-60]})",told=c=>advise(run(c,{aspect:1.5})).join('\n');assert.match(told(code),/no land/);assert.doesNotMatch(told("land({size:[200,200]});"+code),/no land/)
+})

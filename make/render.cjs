@@ -152,7 +152,7 @@ function heaven(L,S,cover,d,rough=0,sun=true){
 // A photo studio: a dark room, a wide lamp above, a tall one at the left and a thin one at the right. Metal needs it to look like metal.
 function room(x,y,z,rough){
   const e=.05+rough*.5,box=(v,a,b)=>smooth(a-e,a+e,v)*(1-smooth(b-e,b+e,v))
-  let c=.2+.3*smooth(-.9,.9,y);c+=1.5*box(y,.62,1.2)*(1-rough*.3);c+=2*box(x,-.93,-.5)*box(y,-.75,.8)*(1-rough*.35);c+=1.15*box(x,.7,.9)*box(y,-.6,.9);c+=.62*Math.exp(-(x*x*7+(y-.06)**2*5));c-=.2*box(x,.24,.62);void z;return Math.max(.03,c)
+  let c=.13+.33*smooth(-.9,.9,y);c+=1.5*box(y,.62,1.2)*(1-rough*.3);c+=2.7*box(x,-.95,-.45)*box(y,-.75,.8)*(.8+.35*smooth(-.5,.5,y))*(1-rough*.35);c+=.9*box(x,.9,1.02)*box(y,-.6,.9);c+=.62*Math.exp(-(x*x*7+(y-.06)**2*5));c-=.26*box(x,.3,.8);void z;return Math.max(.03,c)
 }
 function lookOf(L){const light=hex(L.light);return {a:hex(L.sky[0]),b:hex(L.sky[1]),light,power:L.power,high:L.power<.6?.22:Math.min(1.15,.8+L.power*.2),shade:hex(L.shade),stars:L.stars}}
 function draw(P,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){

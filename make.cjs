@@ -11,8 +11,8 @@ mat(name, "#rrggbb Material"): the material brings its texture and shine (Brick,
 look("${Object.keys(TIME).join('|')}" or {time, sun:[yaw, height], clouds, fog, ...})
 solids: box([w,h,d], at, mat, {rx,ry,rz}) (at is the middle of its bottom), cyl(r,h,at,mat), ball(r or [rx,ry,rz], center, mat), wedge, cone, bar(from,to,thick,mat), rod(from,to,r,mat)
 free: inflate(outline, {depth, profile bevel|round|flat|ridge|blade, mat, at}), extrude(outline, {depth, bevel, holes, mat}), lathe([[r,y]..], {sides, mat}), tube([[x,y,z]..], {r: number or list, flat, mat}), loft([{y,w,d,x,z,turn}..], {shape round|square|hex|diamond|soft, mat}). Few points: soft lines are rounded, sharp corners stay
-many: repeat(n, i=>), ring(n, r, fn), mirror("x", fn), rand(a,b), pick(list), noise(x,z)`
-const GROUND=`ground: land({size, h:(x,z)=>y, mat}) first, then hill, crater, lake, river cut it. Pieces stand on it by themselves. scatter({n, area, at, gap, avoid}, (x,z)=>) finds free places`
+many: repeat(n, i=>), ring(n, r, fn), mirror("x", fn), rand(a,b), pick(list), noise(x,z), clamp(x,a,b)`
+const GROUND=`ground: land({size, at, h:(x,z)=>y, mat}) first, then hill, crater, lake, river cut it. Pieces stand on it by themselves; height(x,z) tells it. A photo shows one side: land also goes under what it hides. scatter({n, area, at, gap, avoid}, (x,z)=>) finds free places`
 const usage=`rtkx make plan "WORDS": sizes, parts, what makes it beautiful, and the language of the recipe. Start here
 rtkx make photo IMAGE [--tall N]: an object is cut out and put on ruled paper, a place gets rulers [--object|--place] [--box x0,y0,x1,y1] [--flip] [--add x,y,...] [--drop x,y,...]
 rtkx make kit NAME...: the options of some pieces

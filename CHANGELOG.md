@@ -1,8 +1,57 @@
 # Changelog
 
-## 0.8.0-beta.1 · Uma foto vira modelo
+## 0.8.0-beta.2 · Folhas, água, texturas e luz
 
 Beta para teste. A 0.7.0 continua sendo a versão estável.
+
+### Criação
+- **Folhas de verdade.** Árvores, arbustos, pinheiros, palmeiras, salgueiros e flores agora têm folhas e galhos. A árvore é feita uma vez e copiada, então uma floresta pesa pouco.
+- **40 texturas feitas no seu computador**, com relevo e brilho próprios. Basta o nome do material: tijolo, telha, madeira, pedra, couro, mármore, areia, gelo.
+- **Metal com reflexo de estúdio** e **água** com espelho, fundo e espuma na margem.
+- **Ambiente:** `hill`, `crater`, `lake`, `river` e `beam` com uma palavra cada. O chão mistura grama, terra, areia e pedra, e o céu tem nuvens, tempestade, espaço e estrelas.
+- **Detalhes que saem sozinhos:** suportes e telhas nos telhados trabalhados, frisos, janelas em treliça, flores nas floreiras.
+- **Um lugar de foto vale de todos os lados.** O RTKX avisa quando falta chão no que a foto esconde, e `height` diz a altura do terreno em cada ponto.
+- **Linhas suaves e pontas afiadas** com poucos pontos na receita. O ajuste automático não corta mais a ponta da lâmina nem escurece a cor da peça por causa de uma sombra da foto.
+
+### Otimização
+- **Modelos lisos e repetidos:** `NOME.models.gltf` entra uma vez pelo 3D Importer e o script copia cada modelo. Sem ele, o script monta tudo com peças nativas nos mesmos lugares.
+- Peças escondidas dentro de outras são deixadas de fora.
+- **`--phone`** usa menos folhas. `draw` e `build` dizem quantas peças, triângulos e desenhos o modelo pesa.
+- Terreno com margens lisas e água do próprio Roblox, quando o Studio aceita.
+
+### Economia
+- **Começar uma criação em uma leitura.** `make plan` já traz medidas, linguagem e só as opções das peças que o pedido usa.
+- **Respostas longas do Studio encurtadas no Claude Code:** console, listas de objetos e tabelas. Linhas que se repetem ou contam de um em um viram uma linha. Número que diz algo novo sempre fica, e o texto inteiro pode ser aberto por linhas.
+- Skills de criação e de Roblox reescritas.
+
+### Medições
+
+| O quê | Beta 1 | Beta 2 |
+|---|---:|---:|
+| Vila com a mesma receita de 708 tokens (peças no Roblox) | 4.460 | 1.476, ou 2.540 sem importar os modelos |
+| Texto lido antes de criar uma espada (tokens) | 1.441 em 4 leituras | 690 em 1 |
+| Texto lido antes de criar uma vila (tokens) | 1.441 em 4 leituras | 1.269 em 1 |
+| Cinco respostas longas do Studio, inventadas para o teste (tokens) | 20.324 | 7.150 |
+| Cor da espada, diferença média da imagem depois do ajuste | não medida | 2,7 (era 11,4 antes do ajuste) |
+| Contorno da espada depois do ajuste | 94,2%, com a ponta cortada | 92%, com a ponta afiada |
+
+| Peso no Roblox | Peças | Triângulos | Desenhos | Com `--phone` |
+|---|---:|---:|---:|---:|
+| Vila | 1.476 | 298 mil | 87 | 213 mil triângulos |
+| Cratera com rio | 531 | 199 mil | 58 | 116 mil triângulos |
+| Torre da foto, com o morro em volta | 578 | 839 mil | 94 | 499 mil triângulos |
+
+- Os modelos lisos trocam peças por triângulos. A torre pesa muito por causa das árvores em primeiro plano.
+- Desenhos são uma estimativa: modelos iguais com o mesmo material contam como um.
+
+### Limites
+- **Ainda não testado:** o Roblox Studio real, o 3D Importer, Windows e um modelo real usando tudo isso. Os scripts rodaram em um substituto do Studio, e o glTF foi aberto no Blender.
+- Não sabemos se os modelos criados com `--mesh` continuam no lugar depois de salvar.
+- No Roblox, cada material usa a imagem do próprio Roblox. O reflexo e a espuma da água são os do jogo, e o tom de cada folha pode não aparecer.
+- A economia no console vale para linhas repetidas. Uma tabela de posições diferentes quase não encolhe, de propósito.
+- Contagens locais em o200k_base. Não estimam a fatura.
+
+## 0.8.0-beta.1 · Uma foto vira modelo
 
 ### Criar mapas e objetos
 - **`rtkx make`**: a IA escreve uma receita curta e o RTKX faz o resto. Não precisa de Blender nem do Studio aberto para desenhar.

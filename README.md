@@ -28,11 +28,17 @@ Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e um
 
 Mande uma foto ou uma frase. A IA escreve uma receita curta, e o seu computador desenha, compara com a foto e ajusta as medidas sem gastar tokens.
 
-![Uma espada pedida por imagem, o primeiro desenho e o desenho depois do ajuste automático](docs/criar-espada.jpg)
+![Vila medieval com rio, feita só com palavras](docs/criar-vila.jpg)
+
+![Cratera de meteoro com um facho de luz e um rio](docs/criar-cratera.jpg)
+
+![Uma espada pedida por imagem e o modelo criado](docs/criar-espada.jpg)
 
 ![Foto de uma torre à beira de um lago e o modelo criado a partir dela](docs/criar-torre.jpg)
 
-No fim, sai um script do Roblox com peças nativas e um glTF. `rtkx make live --open` mostra o modelo crescendo em uma página do seu computador. **Ainda não testado no Roblox Studio real.** [Como usar](GUIDE.md#criar-mapas-e-objetos) · [Medições e limites](CHANGELOG.md)
+Folhas, texturas, água com reflexo e entalhes vêm prontos: a IA só escreve o nome da peça e do material.
+
+No fim, sai um script do Roblox e um arquivo de modelos lisos, importado uma vez. `rtkx make live --open` mostra o modelo crescendo em uma página do seu computador. **Ainda não testado no Roblox Studio real.** [Como usar](GUIDE.md#criar-mapas-e-objetos) · [Medições e limites](CHANGELOG.md)
 
 Foto da torre: danielbuechele, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), com marcas de comparação.
 

@@ -219,7 +219,7 @@ K('gallery','r (posts), r0 (wall inside), h, sides 8, posts 3 (on each side), ma
     for(let i=0;i<=p;i++){const x=-w+w*2*i/p;if(i===p)continue;b.solid?b.box([th,h,th],[x,0,z-th/2],m):b.cyl(th*.55,h,[x,0,z-th/2],m,{tone:0});b.box([th*1.5,h*.035,th*1.5],[x,0,z-th/2],e.trim??'trim',{tone:0})
       // Carved corners between post and beam.
       const g=w*2/p;for(const s of [-1,1])b.wedge([th*.4,h*.1,g*.2],[x+(s>0?0:g)+s*(g*.1+th*.4),h*.74,z-th/2],fz||rl,{rx:180,ry:s>0?-90:90,tone:0})}
-    if(fz){b.box([w*2-.02,h*.1,th*.7],[0,h*.84,z-th/2],fz,{tone:0});const c=Math.max(4,Math.round(w*2/(b.solid?2.6:1.1)));for(let i=0;i<c;i++){const x=-w+w*2*(i+.5)/c,s=w*2/c;b.box([s*.62,h*.062,th*.86],[x,h*.859,z-th/2],i%2?rl:e.floor??'trim',{tone:0});if(!b.solid)b.box([s*.26,h*.034,th],[x,h*.873,z-th/2],i%2?'gold':e.win??'dark',{tone:0})}}
+    if(fz){b.box([w*2-.02,h*.1,th*.7],[0,h*.84,z-th/2],fz,{tone:0});const c=Math.max(5,Math.round(w*2/(b.solid?2.6:1.1))|1);for(let i=0;i<c;i++){const x=-w+w*2*(i+.5)/c,s=w*2/c;b.box([s*.62,h*.062,th*.86],[x,h*.859,z-th/2],i%2?rl:e.floor??'trim',{tone:0});if(!b.solid)b.box([s*.26,h*.034,th],[x,h*.873,z-th/2],i%2?'gold':e.win??'dark',{tone:0})}}
     b.box([w*2-.02,h*.07,th*1.1],[0,h*.93+.04,z-th/2],e.trim??'trim',{tone:0});for(const y of [.05,.24])b.box([w*2,h*.025,th*.6],[0,h*y,z-th/2],rl,{tone:0});const c=Math.round(w*2/(b.solid?1.9:.85));for(let i=0;i<c;i++)b.box([th*.3,h*.2,th*.3],[-w+w*2*(i+.5)/c,h*.05,z-th/2],rl,{tone:0});if(!b.solid)b.box([w*2,h*.018,th*.45],[0,h*.17,z-th/2],rl,{tone:0})
   }))
 })

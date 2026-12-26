@@ -19,7 +19,7 @@ function random(seed){ // mulberry32: the same recipe always gives the same map
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 // Collects parts inside nested frames.
 class Builder{
-  constructor(rng,mat){this.parts=[];this.rng=rng;this.mat=mat;this.f={p:[0,0,0],r:I,s:1}}
+  constructor(rng,mat){this.parts=[];this.rng=rng;this.mat=mat;this.f={p:[0,0,0],r:I,s:1};this.g=0}
   frame(x,y,z,turn,fn,scale=1,tilt){
     const old=this.f,r=mul(old.r,tilt?euler(tilt[0],turn,tilt[1]):turn?ry(turn):I)
     this.f={p:add(old.p,app(old.r,[x*old.s,y*old.s,z*old.s])),r,s:old.s*scale}
@@ -28,8 +28,9 @@ class Builder{
   // x,z centre, y bottom before rotation. o: {rx,ry,rz (degrees, about the centre), a transparency, soft no collision, tone, light}
   part(k,[w,h,d],[x,y,z],m,o={}){
     const f=this.f,s=f.s,turn=o.rx||o.ry||o.rz
-    const p={k,size:[w*s,h*s,d*s],p:add(f.p,app(f.r,[x*s,(y+h/2)*s,z*s])),r:turn?mul(f.r,euler(o.rx,o.ry,o.rz)):f.r,m:this.mat(m)}
-    if(o.tone!==0&&p.m.vary)p.tone=(this.rng.next()-.5)*2*(o.tone??p.m.vary)
+    const p={k,g:this.g,size:[w*s,h*s,d*s],p:add(f.p,app(f.r,[x*s,(y+h/2)*s,z*s])),r:turn?mul(f.r,euler(o.rx,o.ry,o.rz)):f.r,m:this.mat(m)}
+    const vary=o.tone??this.vary?.(p.m)
+    if(vary)p.tone=(this.rng.next()-.5)*2*vary
     if(o.a)p.a=o.a
     if(o.soft)p.soft=1
     if(o.light)p.light=o.light
@@ -40,6 +41,24 @@ class Builder{
   cyl(r,h,at,m,o){return this.part('cyl',[r*2,h,r*2],at,m,o)}
   ball(r,at,m,o){return this.part('ball',[r*2,r*2,r*2],[at[0],at[1]-r,at[2]],m,o)} // a ball gives its centre
   wedge(size,at,m,o){return this.part('wedge',size,at,m,o)}
+  // A free shape from shapes.cjs. at is where its own origin goes.
+  mesh({v,f,smooth,flat,solids},m,{at=[0,0,0],...o}={}){
+    const F=this.f,s=F.s,r=o.rx||o.ry||o.rz?euler(o.rx,o.ry,o.rz):I,V=Array(v.length)
+    for(let i=0;i<v.length;i+=3){const q=add(app(r,[v[i],v[i+1],v[i+2]]),at);V[i]=q[0]*s;V[i+1]=q[1]*s;V[i+2]=q[2]*s}
+    const p={k:'mesh',g:this.g,v:V,f,p:[...F.p],r:F.r,m:this.mat(m)}
+    if(smooth)p.smooth=smooth
+    const put=q=>add(app(r,q),at).map(x=>x*s)
+    if(flat)p.flat={a:flat.p.map(([x,y])=>put([x,y,-flat.depth/2])),n:app(r,[0,0,flat.depth]).map(x=>x*s),t:flat.t}
+    if(solids)p.solids=solids.map(q=>({k:q.k,r:q.r*s,a:put(q.a),...(q.b&&{b:put(q.b)})}))
+    if(o.paint)p.paint=o.paint
+    const vary=o.tone??0
+    if(vary)p.tone=(this.rng.next()-.5)*2*vary
+    if(o.a)p.a=o.a
+    if(o.soft)p.soft=1
+    if(o.light)p.light=o.light
+    this.parts.push(p)
+    return p
+  }
   // A bar of thickness t (or [w,h]) from a to b.
   bar(a,b,t,m,o={}){
     const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],len=Math.hypot(...d),[w,h]=Array.isArray(t)?t:[t,t]
@@ -60,6 +79,7 @@ const corners=p=>{const [w,h,d]=p.size.map(x=>x/2),out=[];for(const x of [-w,w])
 function bounds(parts){
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity]
   for(const p of parts){
+    if(p.k==='mesh'){for(let i=0;i<p.v.length;i+=3){const q=add(p.p,app(p.r,[p.v[i],p.v[i+1],p.v[i+2]]));for(let j=0;j<3;j++){if(q[j]<lo[j])lo[j]=q[j];if(q[j]>hi[j])hi[j]=q[j]}};continue}
     // Half extents of a rotated box, without its eight corners.
     for(let i=0;i<3;i++){const e=(Math.abs(p.r[i*3])*p.size[0]+Math.abs(p.r[i*3+1])*p.size[1]+Math.abs(p.r[i*3+2])*p.size[2])/2;lo[i]=Math.min(lo[i],p.p[i]-e);hi[i]=Math.max(hi[i],p.p[i]+e)}
   }

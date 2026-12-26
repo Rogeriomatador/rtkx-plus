@@ -42,9 +42,19 @@ function inset(p,d){
     return [b[0]+nx/l*d*k,b[1]+ny/l*d*k]
   })
 }
+// Points given by hand along a soft line get a soft line. Real corners stay: only turns under 38 degrees are rounded, and
+// the point beside a corner keeps its direction, so a blade runs clean to a sharp tip.
+function ease(p,on=true){
+  if(on===false||p.length<6||p.length>90)return p;const n=p.length,turn=p.map((b,i)=>{const a=p[(i+n-1)%n],c=p[(i+1)%n],u=[b[0]-a[0],b[1]-a[1]],w=[c[0]-b[0],c[1]-b[1]];return Math.abs(Math.atan2(u[0]*w[1]-u[1]*w[0],u[0]*w[0]+u[1]*w[1]))/TAU*360}),out=[]
+  for(let i=0;i<n;i++){const b=p[i],c=p[(i+1)%n],s0=turn[i]<38,s1=turn[(i+1)%n]<38;out.push(b);if(!s0&&!s1||Math.max(s0?turn[i]:0,s1?turn[(i+1)%n]:0)<2.5)continue
+    const a=s0?p[(i+n-1)%n]:null,d=s1?p[(i+2)%n]:null,L=Math.hypot(c[0]-b[0],c[1]-b[1]),dir=(p,q,r)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,m=Math.hypot(r[0]-q[0],r[1]-q[1])||1,x=(q[0]-p[0])/l*m+(r[0]-q[0])/m*l,y=(q[1]-p[1])/l*m+(r[1]-q[1])/m*l,k=Math.hypot(x,y)||1;return [x/k,y/k]}
+    const m1=d&&dir(b,c,d),m0=a&&dir(a,b,c),chord=[(c[0]-b[0])/L,(c[1]-b[1])/L],flip=m=>{const k=2*(m[0]*chord[0]+m[1]*chord[1]);return [chord[0]*k-m[0],chord[1]*k-m[1]]},t0=m0??flip(m1),t1=m1??flip(m0)
+    for(let k=1;k<4;k++){const t=k/4,h0=2*t**3-3*t*t+1,h1=t**3-2*t*t+t,h2=3*t*t-2*t**3,h3=t**3-t*t;out.push([b[0]*h0+t0[0]*L*h1+c[0]*h2+t1[0]*L*h3,b[1]*h0+t0[1]*L*h1+c[1]*h2+t1[1]*L*h3])}}
+  return out
+}
 // A flat outline [[x,y]..] with depth along z. bevel cuts its corners at 45 degrees.
-function extrude(outline,{depth=1,bevel=0,holes=[]}={}){
-  const o=ccw(clean(outline)),v=[],f=[],z=depth/2,b=Math.min(bevel,z)
+function extrude(outline,{depth=1,bevel=0,holes=[],soft=true}={}){
+  const o=ccw(ease(clean(outline),soft)),v=[],f=[],z=depth/2,b=Math.min(bevel,z)
   const rings=b?[[o,-z+b],[o,z-b]]:[[o,-z],[o,z]],top=b?inset(o,b):o,{p,f:t}=triangles(top,holes)
   const put=(q,h)=>{v.push(q[0],q[1],h);return v.length/3-1},side=(A,B)=>{for(let i=0;i<A.length;i++){const j=(i+1)%A.length;f.push(A[i],A[j],B[j],A[i],B[j],B[i])}}
   const R=rings.map(([r,h])=>r.map(q=>put(q,h)));side(R[0],R[1])
@@ -95,9 +105,9 @@ function rows(o,up,f0,{depth,back,rim,detail,profile}){
   return {v,f,smooth:profile==='round'?40:18}
 }
 // An outline that swells to the middle: a blade with its edge, a leaf, a carved ornament, armour. Both sides, or only the front.
-function inflate(outline,{depth=.2,profile='round',detail=1,back=true,holes=[],edge:rim=0}={}){
+function inflate(outline,{depth=.2,profile='round',detail=1,back=true,holes=[],edge:rim=0,soft=true}={}){
   const f0=typeof profile==='function'?profile:PROFILE[profile];if(!f0)throw Error('profile is '+Object.keys(PROFILE).join(', '))
-  const o=ccw(clean(outline)),loops=[o,...holes.map(h=>ccw(clean(h)).reverse())]
+  const o=ccw(ease(clean(outline),soft)),loops=[o,...holes.map(h=>ccw(clean(h)).reverse())]
   let lo=[Infinity,Infinity],hi=[-Infinity,-Infinity];for(const p of o)for(const i of [0,1]){lo[i]=Math.min(lo[i],p[i]);hi[i]=Math.max(hi[i],p[i])}
   const W=hi[0]-lo[0],H=hi[1]-lo[1],A=Math.abs(area(o)),s=Math.sqrt(A/(170*detail*detail))
   const strip=!holes.length&&(H>W*2.2||W>H*2.2)&&rows(o,H>W,f0,{depth,back,rim,detail,profile});if(strip)return strip
@@ -106,6 +116,10 @@ function inflate(outline,{depth=.2,profile='round',detail=1,back=true,holes=[],e
   const rims=pts.length,h=s*.87;let far=0
   for(let j=0,y=lo[1]+h/2;y<hi[1];y+=h,j++)for(let x=lo[0]+(j%2?s:s/2);x<hi[0];x+=s)if(isIn(x,y)){const d=edge(loops,x,y);if(d>s*.45)pts.push([x,y,d])}
   for(let i=rims;i<pts.length;i++)far=Math.max(far,pts[i][2])
+  // A line of points where a bevel ends, so its border is clean and not a row of chips.
+  const turnAt=far*({flat:.125,bevel:.35,blade:.4}[profile]??0)
+  if(turnAt>s*.12){const add=[];for(const l of loops){const c=[];l.forEach((a,i)=>{const b=l[(i+1)%l.length],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/s));for(let k=0;k<n;k++)c.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])});for(const q of inset(c,turnAt)){if(!isIn(q[0],q[1]))continue;const d=edge(loops,q[0],q[1]);if(d>turnAt*.8&&!add.some(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<s*.35))add.push([q[0],q[1],turnAt*1.02])}}
+    for(let i=pts.length-1;i>=rims;i--)if(pts[i][2]<turnAt*1.6&&(pts[i][2]<turnAt*1.05||add.some(p=>Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1])<s*.5)))pts.splice(i,1);pts.push(...add)}
   const T=delaunay(pts).filter(([a,b,c])=>isIn((pts[a][0]+pts[b][0]+pts[c][0])/3,(pts[a][1]+pts[b][1]+pts[c][1])/3)),z=pts.map((p,i)=>i<rims?rim/2:Math.max(rim,depth*f0(p[2]/(far||1)))/2)
   const v=[],f=[],n=pts.length;pts.forEach((p,i)=>v.push(p[0],p[1],z[i]));pts.forEach((p,i)=>v.push(p[0],p[1],back?-z[i]:0))
   for(const [a,b,c] of T)f.push(a,b,c,n+a,n+c,n+b)

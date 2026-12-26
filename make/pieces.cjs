@@ -190,7 +190,7 @@ function roof(b,w,d,y,o){
 // A roof that goes around: a tower with several eaves, a kiosk, a temple. sides 4, 6, 8 or more.
 K('skirt','r OUTER, r0 INNER (0 = to a point), h, sides 8, curve 0..1, mat, trim MAT (hips and edge), border .16 (share of the roof in trim), tiles 1, lift (raised corners), brackets MAT|0 (carved wood under the edge), turn0',(b,e)=>{
   const n=num(e.sides,8),R=num(e.r,12),r0=num(e.r0,R*.6),H=num(e.h,4),c=num(e.curve,.5),m=e.mat??'roof',t=e.trim??'trim',lift=num(e.lift,H*.08),st=c?6:1,half=Math.PI/n,cs=Math.cos(half),sn=Math.sin(half),B=num(e.border,.16),under=e.brackets===undefined?'wooddark':e.brackets
-  const at=u=>[R+(r0-R)*u,H*(u*(1-c)+u**2.1*c)],xs=B?[-1,-1+B*1.3,-.45,0,.45,1-B*1.3,1]:[-1,-.5,0,.5,1] // radius of the corners and height
+  const at=u=>[R+(r0-R)*u,H*(u*(1-c)+u**2.1*c)],xs=B?[-1,-1+B*.6,-.45,0,.45,1-B*.6,1]:[-1,-.5,0,.5,1] // radius of the corners and height
   const us=B?[0,B,...Array.from({length:st-1},(_,i)=>B+(1-B)*(i+1)/st),1]:Array.from({length:st+1},(_,i)=>i/st)
   const key='skirt'+JSON.stringify([n,R,r0,H,c,m,t,lift,B,under,e.band,e.tiles])
   for(let k=0;k<n;k++)b.frame(0,0,0,360*k/n+num(e.turn0,0),()=>b.same(key,()=>{
@@ -200,7 +200,7 @@ K('skirt','r OUTER, r0 INNER (0 = to a point), h, sides 8, curve 0..1, mat, trim
     {const v=[],f=[];xs.forEach((x,i)=>{v.push(...P(x,0).map((q,a)=>a===1?q-.42:q),...P(x*.98,Math.min(.75,(R-r0*.96)/(R-r0||1)*.8)).map((q,a)=>a===1?Math.min(q,H*.2)-.5:q));if(i){const o=i*2;f.push(o-2,o-1,o+1,o-2,o+1,o)}});b.mesh({v,f},under||t,{tone:0})}
     const L=8;if(e.band!==0)for(let i=0;i<L;i++)b.bar(P(-1+2*i/L,0).map((q,a)=>a===1?q-.12:q+(a===2?.03:0)),P(-1+2*(i+1)/L,0).map((q,a)=>a===1?q-.12:q+(a===2?.03:0)),[.42,.5],t,{tone:0})
     const w0=R*sn
-    if(e.tiles!==0){const q=Math.max(4,Math.round(w0*2/Math.max(.95,w0/9))),z=b.solid?2:us.length-1;for(let i=1;i<q;i++){const x=-1+2*i/q,own=B&&Math.abs(x)>1-B*1.3?t:m;for(let s=0;s<z;s++){const u=b.solid?s/2:us[s],w=b.solid?(s+1)/2:us[s+1],a=P(x,u),d=P(x,w);b.bar([a[0],a[1]+.1,a[2]],[d[0],d[1]+.1,d[2]],[.3,.26],B&&(b.solid?false:s===0)?t:own,{tone:.05})}if(!b.solid){const a=P(x,0);b.cyl(.2,.16,[a[0],a[1]-.06,a[2]+.1],t,{rx:90,tone:0})}}}
+    if(e.tiles!==0){const q=Math.max(4,Math.round(w0*2/Math.max(.95,w0/9))),z=b.solid?2:us.length-1;for(let i=1;i<q;i++){const x=-1+2*i/q,own=B&&Math.abs(x)>1-B*.6?t:m;for(let s=0;s<z;s++){const u=b.solid?s/2:us[s],w=b.solid?(s+1)/2:us[s+1],a=P(x,u),d=P(x,w);b.bar([a[0],a[1]+.1,a[2]],[d[0],d[1]+.1,d[2]],[.3,.26],B&&(b.solid?false:s===0)?t:own,{tone:.05})}if(!b.solid){const a=P(x,0);b.cyl(.2,.16,[a[0],a[1]-.06,a[2]+.1],t,{rx:90,tone:0})}}}
     for(let s=0;s<us.length-1;s++){const a=P(1,us[s]),d=P(1,us[s+1]);b.rod([a[0],a[1]+.18,a[2]],[d[0],d[1]+.18,d[2]],Math.max(.24,R*.02),t,{tone:0})}
     // Small figures near the end of the hip, and the raised tip.
     if(lift>.3){const a=P(1,0),q=Math.max(.2,R*.016);b.rod([a[0],a[1]+.16,a[2]],[a[0]*1.05,a[1]+.95,a[2]*1.05],q,t,{tone:0});if(!b.solid)for(const u of [.1,.18,.26]){const d=P(1,u);b.box([q*1.3,q*3.4,q*1.3],[d[0],d[1]+.3,d[2]],t,{tone:0,ry:half/rad})}}

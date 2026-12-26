@@ -38,7 +38,9 @@ function recolor(scene,id,photo,drawn,use,w){
     for(let k=0;k<4;k++){pick=q.filter(([,x])=>Math.hypot((x[0]-c[0])*.25,x[1]-c[1],x[2]-c[2])<(k?17:26));if(pick.length<l.length*.12){pick=q;break}c=[0,1,2].map(a=>middle(pick.map(x=>x[1][a])))}
     const P=[0,1,2].map(a=>middle(pick.map(x=>photo[x[0]*3+a]))),D=[0,1,2].map(a=>middle(l.map(i=>drawn[i*3+a]))),p=lab(...P),d=lab(...D),base=hex(scene.mats[m].hex),glow=scene.mats[m].mat==='Neon'
     const fix=code(base.map((b,a)=>srgb(Math.min(1,glow?LIN[P[a]]:b*Math.max(.2,Math.min(4,(LIN[P[a]]+.004)/(LIN[D[a]]+.004)))))))
-    out.push({m,n:l.length,photo:code(P),drawn:code(D),off:Math.hypot((p[0]-d[0])*.8,p[1]-d[1],p[2]-d[2]),fix})
+    // A dark spot of the picture under a colored piece is a shadow or a gap. The piece keeps most of its color and light.
+    const was=[1,3,5].map(a=>parseInt(scene.mats[m].hex.slice(a,a+2),16)),keep=()=>{const C0=Math.hypot(c0[1],c0[2]);let f=[1,3,5].map(a=>parseInt(fix.slice(a,a+2),16));for(let t=0;t<10;t++){const q=lab(...f);if(Math.hypot(q[1],q[2])>=C0*.62&&q[0]>=c0[0]*.6)break;f=f.map((x,a)=>x+(was[a]-x)*.16)}return code(f)}
+    out.push({m,n:l.length,photo:code(P),drawn:code(D),off:Math.hypot((p[0]-d[0])*.8,p[1]-d[1],p[2]-d[2]),fix:keep()})
   }
   return out.sort((a,b)=>b.off*Math.sqrt(b.n)-a.off*Math.sqrt(a.n))
 }

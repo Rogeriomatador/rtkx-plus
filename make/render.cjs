@@ -50,7 +50,7 @@ function triangles(scene,{fast=false}={}){
       for(let k=0;k<p.f.length;k+=3){const f=face[k/3];if(!f)continue;const nn=[0,1,2].map(j=>{if(!p.smooth)return f;let s=[0,0,0];for(const g of spots.get(key(p.f[k+j]))){const h=face[g];if(h[0]*f[0]+h[1]*f[1]+h[2]*f[2]>=near)for(const a of [0,1,2])s[a]+=h[a]*h[3]}const l=Math.hypot(...s)||1;return s.map(x=>x/l)});T.push(W[p.f[k]],W[p.f[k+1]],W[p.f[k+2]],nn[0],nn[1],nn[2],p.paint?hexOf(p.paint[k/3]):col,i)}
       return
     }
-    const [w,h,d]=p.size,g=p.k==='cyl'||p.k==='ball'?SHAPES[p.k+(fast||Math.max(w,h)<.6?'8':'')]:SHAPES[p.k],r=p.r
+    const [w,h,d]=p.size,g=p.k==='cyl'||p.k==='ball'?SHAPES[p.k+(fast||parts.length>400&&Math.max(w,h)<.6?'8':'')]:SHAPES[p.k],r=p.r
     if(!g)throw Error('unknown solid '+p.k)
     g.t.forEach((t,k)=>{
       const q=t.map(v=>add(p.p,app(r,[v[0]*w,v[1]*h,v[2]*d])));let nn=g.n[k]
@@ -152,7 +152,7 @@ function heaven(L,S,cover,d,rough=0,sun=true){
 // A photo studio: a dark room, a wide lamp above, a tall one at the left and a thin one at the right. Metal needs it to look like metal.
 function room(x,y,z,rough){
   const e=.05+rough*.5,box=(v,a,b)=>smooth(a-e,a+e,v)*(1-smooth(b-e,b+e,v))
-  let c=.2+.3*smooth(-.9,.9,y);c+=1.5*box(y,.62,1.2)*(1-rough*.3);c+=2*box(x,-.93,-.5)*box(y,-.75,.8)*(1-rough*.35);c+=1.15*box(x,.7,.9)*box(y,-.6,.9);c-=.16*box(x,-.3,.45)*box(y,-.5,.4);void z;return Math.max(.03,c)
+  let c=.2+.3*smooth(-.9,.9,y);c+=1.5*box(y,.62,1.2)*(1-rough*.3);c+=2*box(x,-.93,-.5)*box(y,-.75,.8)*(1-rough*.35);c+=1.15*box(x,.7,.9)*box(y,-.6,.9);c+=.62*Math.exp(-(x*x*7+(y-.06)**2*5));c-=.2*box(x,.24,.62);void z;return Math.max(.03,c)
 }
 function lookOf(L){const light=hex(L.light);return {a:hex(L.sky[0]),b:hex(L.sky[1]),light,power:L.power,high:L.power<.6?.22:Math.min(1.15,.8+L.power*.2),shade:hex(L.shade),stars:L.stars}}
 function draw(P,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
@@ -191,7 +191,7 @@ function draw(P,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
     return o[4]
   }
   const around=(x,y,z,rough)=>{ // what is seen in that direction from a shiny surface
-    if(L.plain){const a=x*R[0]+y*R[1]+z*R[2],b=x*U[0]+y*U[1]+z*U[2],c=-(x*F[0]+y*F[1]+z*F[2]),e=room(a,b,c,rough);return [e*(.4+K.b[0]*.7),e*(.4+K.b[1]*.7),e*(.42+K.b[2]*.7)]}
+    if(L.plain){const dx=q[0]-P.mid[0],dy=q[1]-P.mid[1],dz=q[2]-P.mid[2],a=x*R[0]+y*R[1]+z*R[2]+(dx*R[0]+dy*R[1]+dz*R[2])/P.R*.22,b=x*U[0]+y*U[1]+z*U[2]-(dx*U[0]+dy*U[1]+dz*U[2])/P.R*.42,c=-(x*F[0]+y*F[1]+z*F[2]),e=room(a/Math.max(1,Math.hypot(a,b)),b/Math.max(1,Math.hypot(a,b)),c,rough);return [e*(.4+K.b[0]*.7),e*(.4+K.b[1]*.7),e*(.42+K.b[2]*.7)]}
     const e=heaven(K,S,cover,[x,Math.max(0,y),z],rough,true),g=smooth(.06+rough*.5,-.1-rough*.5,y);if(g>0)for(let a=0;a<3;a++)e[a]+=(ground[a]*(lc[a]*.45+K.shade[a]*.25)-e[a])*g;return e
   }
   const shade=(view,m,s,shadow,occ,rough)=>{

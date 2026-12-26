@@ -35,15 +35,16 @@ const splice=(code,list,values)=>{let o='',p=0;list.forEach((q,i)=>{o+=code.slic
 // loss(code) gives a number, or throws for a recipe that no longer builds.
 function fit(code,loss,{seconds=30,scale=1,log}={}){
   const list=numbers(code),v=list.map(q=>q.value),start=Date.now(),left=()=>Date.now()-start<seconds*1e3
+  // A number at zero is a middle line or the point of a blade. It stays.
   // Each number has room of its own, and leaving its place costs a little: the design stays the one of the recipe.
-  const from=[...v],room=from.map(x=>Math.min(Math.max(Math.abs(x)*.3,scale*.008),scale*.04)),line=rows(code,list),off=(x,i)=>(x[i]-from[i])/room[i]
+  const from=[...v],room=from.map(x=>Math.abs(x)<scale*.004?1e-9:Math.min(Math.max(Math.abs(x)*.3,scale*.008),scale*.04)),line=rows(code,list),off=(x,i)=>(x[i]-from[i])/room[i]
   // A line that was even stays even: one point does not leave alone for a flaw in the picture.
   const pull=x=>x.reduce((s,q,i)=>s+((q-from[i])/room[i])**2,0)*.03+line.reduce((s,[a,b,c])=>s+(off(x,a)-2*off(x,b)+off(x,c))**2,0)*BEND
   const at=x=>{for(let i=0;i<x.length;i++)if(Math.abs(x[i]-from[i])>room[i]*1.001)return Infinity;try{const l=loss(splice(code,list,x));return Number.isFinite(l)?l+pull(x):Infinity}catch{return Infinity}}
   let best=at(v);const first=best;let tries=1,moved=0
   if(best===Infinity)throw Error('The recipe does not build, so there is nothing to fit')
   // Numbers that change nothing in the picture are left alone after one look.
-  const live=new Set(list.keys()),size=room.map(r=>r*.45)
+  const live=new Set([...list.keys()].filter(i=>room[i]>1e-6)),size=room.map(r=>r*.45)
   for(let round=0;round<9&&left()&&live.size;round++){
     let any=0
     for(const i of [...live]){

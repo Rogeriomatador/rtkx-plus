@@ -9,13 +9,13 @@ local Zone = {}
 Zone.__index = Zone
 local EVERY = 0.2
 
-local function within(p: BasePart, at: Vector3): boolean
+local function within(p: BasePart, at: Vector3, feet: number): boolean
 	local q, s = p.CFrame:PointToObjectSpace(at), p.Size / 2
 	if p:IsA("Part") and p.Shape == Enum.PartType.Ball then
 		return q.Magnitude <= math.min(s.X, s.Y, s.Z)
 	end
 	-- Feet count: someone who stands on a flat plate is in it.
-	return math.abs(q.X) <= s.X and math.abs(q.Z) <= s.Z and math.abs(q.Y) <= s.Y + 3.2
+	return math.abs(q.X) <= s.X and math.abs(q.Z) <= s.Z and math.abs(q.Y) <= s.Y + feet
 end
 
 function Zone.on(where: any, options: any)
@@ -31,8 +31,10 @@ function Zone.on(where: any, options: any)
 				local c = player.Character
 				local h, root = c and c:FindFirstChildOfClass("Humanoid"), c and c:FindFirstChild("HumanoidRootPart")
 				if h and root and h.Health > 0 then
+					-- From the middle of the body to the ground, for tall and short avatars.
+					local feet = math.max(3, h.HipHeight + root.Size.Y / 2) + 0.4
 					for _, p in list do
-						if p.Parent and within(p, root.Position) then
+						if p.Parent and within(p, root.Position, feet) then
 							now2[player] = p
 							break
 						end

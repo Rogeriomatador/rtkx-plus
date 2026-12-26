@@ -26,6 +26,26 @@ local function alive(character: Model?): (Humanoid?, BasePart?)
 	return nil, nil
 end
 
+-- A wall between the two stops the blow. Bodies do not.
+local function covered(from: Vector3, to: Vector3, attacker: Model, target: Model): boolean
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip: { Instance } = { attacker, target }
+	for _ = 1, 6 do
+		params.FilterDescendantsInstances = skip
+		local hit = workspace:Raycast(from, to - from, params)
+		if not hit then
+			return false
+		end
+		local body = hit.Instance:FindFirstAncestorOfClass("Model")
+		if hit.Instance.CanCollide and not (body and body:FindFirstChildOfClass("Humanoid")) then
+			return true
+		end
+		table.insert(skip, hit.Instance)
+	end
+	return false
+end
+
 -- Everyone in front of the attacker, once per swing.
 local function cut(player: Player, character: Model, root: BasePart, tool: Instance, w: any, done: { [Humanoid]: boolean }, damage: number)
 	local params = OverlapParams.new()
@@ -47,6 +67,9 @@ local function cut(player: Player, character: Model, root: BasePart, tool: Insta
 		if victim and w.teams and player.Team and victim.Team == player.Team then
 			continue
 		end
+		if covered(root.Position, r.Position, character, other :: Model) then
+			continue
+		end
 		done[h] = true
 		local amount = damage
 		if w.hit then
@@ -65,6 +88,10 @@ local function cut(player: Player, character: Model, root: BasePart, tool: Insta
 			if victim then
 				Net.send(victim, "CombatPush", push)
 			else
+				-- Someone near may be moving this body. The server takes it back, or the push would do nothing.
+				if r:CanSetNetworkOwnership() then
+					r:SetNetworkOwner(nil)
+				end
 				r:ApplyImpulse(push)
 			end
 		end
@@ -74,6 +101,7 @@ end
 
 local function listen()
 	ready = true
+	Net.open("CombatHit", "CombatPush")
 	Net.on("CombatSwing", { function(x)
 		return typeof(x) == "Instance" and x:IsA("Tool")
 	end }, function(player, tool)

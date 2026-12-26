@@ -27,7 +27,9 @@ jobs:
           case "$RUNNER_OS" in Linux) name=ubuntu;; macOS) name=macos;; *) name=windows;; esac
           mkdir -p "$RUNNER_TEMP/luau"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/luau/luau.zip" "https://github.com/luau-lang/luau/releases/download/0.745/luau-$name.zip"
-          cd "$RUNNER_TEMP/luau" && (sha256sum luau.zip || shasum -a 256 luau.zip) && unzip -o -q luau.zip && ls
+          cd "$RUNNER_TEMP/luau" && (sha256sum luau.zip || shasum -a 256 luau.zip)
+          if [ "$RUNNER_OS" = Windows ]; then "$SYSTEMROOT/System32/tar.exe" -xf luau.zip; else unzip -o -q luau.zip; fi
+          ls
           node -e "const p=require('path').join(process.env.RUNNER_TEMP,'luau',process.platform==='win32'?'luau.exe':'luau');if(!require('fs').existsSync(p))throw Error('no '+p);require('fs').appendFileSync(process.env.GITHUB_ENV,'LUAU='+p+'\n')"
       - name: Collect independent release evidence
         if: always()
@@ -35,6 +37,10 @@ jobs:
         run: |
           export RTKX_CONTEXT_PARSER="$(node -p 'try { require.resolve("typescript") } catch { "" }')"
           npm run validation:matrix -- --out release-evidence --consumer-install
+      - name: Say what failed
+        if: failure()
+        shell: bash
+        run: grep -hE -A 14 '^(not ok|✖)|^    not ok' release-evidence/strict-suite.stdout | head -400 || true
       - name: Collect experimental simulator evidence (not policy promotion)
         if: always()
         shell: bash

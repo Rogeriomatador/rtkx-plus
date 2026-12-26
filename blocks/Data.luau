@@ -6,12 +6,14 @@
 -- and never lets two servers own the same save.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local Data = {}
 local LOCK, EVERY = 180, 90 -- seconds until the lock of a server that died is ignored; seconds between saves
 local store: any, settings: any
 local held: { [Player]: any } = {}
 local listeners = {}
+local writing = 0 -- saves on their way; a server that closes waits for them
 
 local function copy(v: any): any
 	if type(v) ~= "table" then
@@ -65,6 +67,7 @@ local function save(player: Player, h: any, leave: boolean)
 		end
 	end
 	h.saving = true
+	writing += 1
 	local data = copy(h.data)
 	local ok, why = try(leave and 5 or 2, function()
 		return store:UpdateAsync(h.key, function(old)
@@ -77,6 +80,7 @@ local function save(player: Player, h: any, leave: boolean)
 		end)
 	end)
 	h.saving = false
+	writing -= 1
 	if not ok then
 		warn("Data: could not save " .. player.Name .. ": " .. tostring(why))
 	end
@@ -139,10 +143,33 @@ local function load(player: Player)
 	end
 end
 
+-- A Studio that cannot save (the place is not published, or its access to saves is off) still plays, and keeps nothing.
+local function memory()
+	local all = {}
+	return { UpdateAsync = function(_, key: string, fn: (any) -> any)
+		local v = fn(copy(all[key]))
+		if v ~= nil then
+			all[key] = copy(v)
+		end
+		return v
+	end }
+end
+
 function Data.start(options: any)
 	assert(options and options.name and options.default, "Data.start needs {name, default}")
 	settings = options
-	store = DataStoreService:GetDataStore(options.name)
+	if RunService:IsStudio() then
+		local ok, why = pcall(function()
+			store = DataStoreService:GetDataStore(options.name)
+			store:GetAsync("test")
+		end)
+		if not ok then
+			warn("Data: this Studio cannot save, so nothing is kept. Publish the place and turn on Studio access to API services. " .. tostring(why))
+			store = memory()
+		end
+	else
+		store = DataStoreService:GetDataStore(options.name)
+	end
 	Players.PlayerAdded:Connect(load)
 	for _, p in Players:GetPlayers() do
 		task.spawn(load, p)
@@ -172,18 +199,14 @@ function Data.start(options: any)
 		end
 	end)
 	game:BindToClose(function()
-		local left = 0
 		for player, h in table.clone(held) do
 			held[player] = nil
 			if h.ready then
-				left += 1
-				task.spawn(function()
-					save(player, h, true)
-					left -= 1
-				end)
+				task.spawn(save, player, h, true)
 			end
 		end
-		while left > 0 do
+		-- Also the saves of who left a moment ago.
+		while writing > 0 do
 			task.wait()
 		end
 	end)

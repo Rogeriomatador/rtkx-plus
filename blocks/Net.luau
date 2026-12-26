@@ -27,8 +27,8 @@ local function remote(name: string): RemoteEvent
 		end
 		return r :: RemoteEvent
 	end
-	folder = folder or ReplicatedStorage:WaitForChild("Net")
-	return folder:WaitForChild(name) :: RemoteEvent
+	folder = folder or ReplicatedStorage:WaitForChild("Net", 1e9) :: Folder
+	return folder:WaitForChild(name, 1e9) :: RemoteEvent
 end
 
 function Net.number(min: number?, max: number?)
@@ -45,7 +45,8 @@ function Net.int(min: number?, max: number?)
 end
 function Net.text(longest: number?)
 	return function(x)
-		return type(x) == "string" and #x <= (longest or 100)
+		-- Broken letters would make a save fail later.
+		return type(x) == "string" and #x <= (longest or 100) and utf8.len(x) ~= nil
 	end
 end
 function Net.bool()
@@ -84,12 +85,27 @@ Net.abuse = nil :: any
 local budgets: { [Player]: { [string]: { left: number, at: number } } } = {}
 
 function Net.on(name: string, checks: any, fn: any?, options: any?)
-	local r = remote(name)
 	if not SERVER then
-		return r.OnClientEvent:Connect(checks)
+		-- The script goes on while the server gets ready.
+		local link: any = { Connected = true }
+		function link:Disconnect()
+			link.Connected = false
+			if link.real then
+				link.real:Disconnect()
+			end
+		end
+		task.spawn(function()
+			local r = remote(name)
+			if link.Connected then
+				link.real = r.OnClientEvent:Connect(checks)
+			end
+		end)
+		return link
 	end
+	local r = remote(name)
 	assert(type(checks) == "table" and type(fn) == "function", "Net.on on the server needs the checks and a function")
 	local rate = options and options.rate or 10
+	local most = math.max(1, rate)
 	return r.OnServerEvent:Connect(function(player, ...)
 		local mine = budgets[player]
 		if not mine then
@@ -98,11 +114,11 @@ function Net.on(name: string, checks: any, fn: any?, options: any?)
 		end
 		local b = mine[name]
 		if not b then
-			b = { left = rate, at = os.clock() }
+			b = { left = most, at = os.clock() }
 			mine[name] = b
 		end
 		local t = os.clock()
-		b.left = math.min(rate, b.left + (t - b.at) * rate)
+		b.left = math.min(most, b.left + (t - b.at) * rate)
 		b.at = t
 		if b.left < 1 then
 			if Net.abuse then
@@ -124,6 +140,12 @@ function Net.on(name: string, checks: any, fn: any?, options: any?)
 	end)
 end
 
+-- Makes the channels before the first message, on the server.
+function Net.open(...: string)
+	for _, name in { ... } do
+		remote(name)
+	end
+end
 function Net.send(player: Player, name: string, ...)
 	remote(name):FireClient(player, ...)
 end

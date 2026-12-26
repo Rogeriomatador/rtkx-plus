@@ -450,7 +450,7 @@ local CLASS = {
 	ParticleEmitter = { Rate = 20, Lifetime = NumberRange.new(5, 10), Speed = NumberRange.new(5), SpreadAngle = Vector2.new(0, 0), Acceleration = V3(0, 0, 0), Drag = 0, Rotation = NumberRange.new(0), RotSpeed = NumberRange.new(0), Size = NumberSequence.new(1), Squash = NumberSequence.new(0), Transparency = NumberSequence.new(0), Color = ColorSequence.new(C3(1, 1, 1)), LightEmission = 0, LightInfluence = 0, Brightness = 1, ZOffset = 0, Texture = "rbxasset://textures/particles/sparkles_main.dds", Orientation = Enum.ParticleOrientation.FacingCamera, EmissionDirection = Enum.NormalId.Top, Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward, LockedToPart = false, VelocityInheritance = 0, WindAffectsDrag = false, TimeScale = 1, Enabled = true },
 	PointLight = { Range = 8, Brightness = 1, Color = C3(1, 1, 1), Shadows = false, Enabled = true },
 	Model = { PrimaryPart = false }, Folder = {}, Tool = { RequiresHandle = true, CanBeDropped = true, ToolTip = "", Grip = CFrame.identity, Enabled = true }, ModuleScript = {}, Script = {}, LocalScript = {}, Backpack = {}, PlayerGui = {}, StarterGear = {}, Configuration = {},
-	Humanoid = { Health = 100, MaxHealth = 100, WalkSpeed = 16, JumpPower = 50, DisplayName = "" }, Animator = {}, Animation = { AnimationId = "" },
+	Humanoid = { Health = 100, MaxHealth = 100, HipHeight = 0, WalkSpeed = 16, JumpPower = 50, DisplayName = "" }, Animator = {}, Animation = { AnimationId = "" },
 	IntValue = { Value = 0 }, NumberValue = { Value = 0 }, StringValue = { Value = "" }, BoolValue = { Value = false }, ObjectValue = { Value = false },
 	Sound = { SoundId = "", Volume = 0.5, PlaybackSpeed = 1, Looped = false, Playing = false, RollOffMaxDistance = 10000 },
 	RemoteEvent = {}, UnreliableRemoteEvent = {}, RemoteFunction = { OnServerInvoke = false, OnClientInvoke = false }, BindableEvent = {},
@@ -842,6 +842,10 @@ function methods:GetMass()
 	local s = data(self).props.Size
 	return s.X * s.Y * s.Z * 0.7
 end
+function methods:CanSetNetworkOwnership()
+	return not self.Anchored
+end
+function methods:SetNetworkOwner() end
 function methods:ApplyImpulse(v)
 	data(self).props.AssemblyLinearVelocity += v / self:GetMass()
 end
@@ -1060,6 +1064,7 @@ service("Players", {
 	end,
 	RespawnTime = 5,
 })
+STUDIO = false
 service("RunService", {
 	IsClient = function()
 		return ctx.side == "client"
@@ -1068,7 +1073,7 @@ service("RunService", {
 		return ctx.side == "server"
 	end,
 	IsStudio = function()
-		return true
+		return STUDIO
 	end,
 	IsRunning = function()
 		return true
@@ -1159,9 +1164,12 @@ service("HttpService", {
 	end,
 })
 -- Saved data, with a budget and with failures on demand.
-store, FAIL = {}, 0
+store, FAIL, NOSTORE = {}, 0, false
 service("DataStoreService", {
 	GetDataStore = function(_, name)
+		if NOSTORE then
+			error("You must publish this place to the web to access DataStore.")
+		end
 		store[name] = store[name] or {}
 		local s, d = store[name], {}
 		local function call()
@@ -1352,6 +1360,23 @@ local function leave(p)
 	end
 	p:Destroy()
 end
+-- The server closes: everyone goes, then what was bound to the end runs, for 30 seconds at most. Gives the seconds it took.
+local function shutdown()
+	for _, p in table.clone(players) do
+		leave(p)
+	end
+	local open, from = #closing, now
+	for _, f in closing do
+		task.spawn(function()
+			f()
+			open -= 1
+		end)
+	end
+	while open > 0 and now - from < 30 do
+		RUN(1 / 60)
+	end
+	return now - from
+end
 -- One tick of the world: scripts, then loose parts fall and move.
 local frames, onFrame = 0, nil
 local function tickWorld(dt)
@@ -1393,6 +1418,7 @@ local function run(seconds, dt)
 	end
 end
 
+RUN = run
 -- fn runs as a script of that player (nil: the server), with all that it starts.
 local clients = {}
 local function as(player, fn, ...)

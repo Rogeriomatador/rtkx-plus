@@ -26,5 +26,9 @@ test('saves: failures are tried again, a locked or unreadable save is never writ
 test('a weapon: one swing one hit, no hit from behind, through a team, from the dead or by messages alone',{skip},()=>{
   const o=scene('espada');assert.match(o,/not in hand 100 100 100/);assert.match(o,/one swing 75 100 100/);assert.match(o,/trail after click 0\.0[0-3]/);assert.match(o,/spam 1 s (?:10|25|50) 100 100/);assert.match(o,/dead hits 0/);assert.ok(Number(/5 s of clicks: damage (\d+)/.exec(o)[1])<=300);assert.doesNotMatch(o,/ERROR/)
 })
+test('a server that closes waits for every save, and a Studio that cannot save still plays',{skip},()=>{
+  const o=scene('fecha');assert.match(o,/closed in time true 10 20 30\s*$/m);assert.doesNotMatch(o,/ERROR/);const s=scene('estudio');assert.match(s,/cannot save, so nothing is kept/);assert.match(s,/plays true 7 7/);assert.match(s,/kicked closes true|kicked nil closes true/);assert.doesNotMatch(s,/ERROR/)
+})
+test('walls stop a blow, slow limits work, broken letters stay out, and the script of the player goes on',{skip},()=>{const o=scene('parede');for(const x of [/server is ready true/,/behind a wall 100/,/through a curtain 75/,/in the open 50/,/slow messages 1\b/,/tall avatar 1\b/])assert.match(o,x);assert.doesNotMatch(o,/ERROR/)})
 test('rounds go on after a death, a player who leaves and an error of the game',{skip},()=>{const o=scene('ronda');assert.match(o,/finish last 1 Caio/);assert.match(o,/finish time 2/);assert.match(o,/bug in the game/);assert.match(o,/rounds 2/);assert.doesNotMatch(o,/ERROR/)})
 test('zones: no checkpoint is skipped, lava hurts, and a new life starts at the last one',{skip},()=>{const o=scene('zona');assert.match(o,/^LOG skip\s*$|LOG skip nil/m);assert.match(o,/reached 1[\s\S]*reached 2/);assert.match(o,/back at 40/);assert.doesNotMatch(o,/ERROR/)})

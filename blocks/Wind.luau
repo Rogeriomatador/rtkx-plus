@@ -36,11 +36,16 @@ function Wind.start(options: any?)
 	local d = o.direction or Vector3.new(1, 0, 0.35)
 	local self = setmetatable({ power = o.power or 1, direction = Vector3.new(d.X, 0, d.Z).Unit, radius = o.radius or (UserInputService.TouchEnabled and 90 or 150), list = {}, seen = {}, links = {}, clock = 0, turn = 0 }, Wind)
 	local root: Instance = o.root or workspace
-	for _, x in root:GetDescendants() do
+	local function leafy(x: Instance)
 		if x:IsA("BasePart") and x.Material == Enum.Material.LeafyGrass and x.Size.Y > 1.2 then
 			self:_add(x)
 		end
 	end
+	for _, x in root:GetDescendants() do
+		leafy(x)
+	end
+	-- With streaming, the trees far away arrive later.
+	table.insert(self.links, root.DescendantAdded:Connect(leafy))
 	for _, x in CollectionService:GetTagged("Sway") do
 		self:_add(x)
 	end

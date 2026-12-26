@@ -157,7 +157,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
   for(const s of ['extrude','inflate','lathe','loft','tube','branch'])api[s]=(a,o={})=>{
     if(s==='branch'){o=a;const {mat:_,at:__,tone:___,soft:____,...e}=a??{};a={seed:Math.floor(rng.next()*1e6),...e,...(coarse&&{levels:Math.min(2,e.levels??3)})}}
     a=a?.pts?(o={holes:a.holes,...o},a.pts):a
-    const {mat='wall',at,size,rx,ry,rz,tone,a:alpha,soft,light,paint,...rest}=o,m=shapes[s](a,coarse?{...rest,...(s==='inflate'&&{detail:(rest.detail??1)*.42}),...(s==='tube'&&{steps:Math.min(rest.steps??6,3)}),...(s==='loft'&&!rest.shape&&{sides:Math.min(rest.sides??16,8)})}:rest)
+    const {mat='wall',at,size,rx,ry,rz,tone,a:alpha,soft,light,paint,corners,...rest0}=o,rest=corners?{...rest0,soft:false}:rest0,m=shapes[s](a,coarse?{...rest,...(s==='inflate'&&{detail:(rest.detail??1)*.42}),...(s==='tube'&&{steps:Math.min(rest.steps??6,3)}),...(s==='loft'&&!rest.shape&&{sides:Math.min(rest.sides??16,8)})}:rest)
     if(size){for(let i=0;i<m.v.length;i++)m.v[i]*=size[i%3];delete m.flat;delete m.solids}
     b.mesh(m,mat,{at:place(at),rx,ry,rz,tone,a:alpha,soft,light,paint});check()
   }

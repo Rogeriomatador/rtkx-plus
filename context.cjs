@@ -41,6 +41,27 @@ function build(raw,label,scope,id) {
   })
   return {id,scope,label,type,note,header,rows,index,symbols,raw,bytes:size(raw)}
 }
+function mergeRanges(windows){
+  const ranges=[]
+  for(const [start,end] of windows.sort((a,b)=>a[0]-b[0])){
+    const last=ranges.at(-1)
+    if(last&&start<=last[1]+1)last[1]=Math.max(last[1],end)
+    else ranges.push([start,end])
+  }
+  return ranges
+}
+function parseRanges(query){
+  const bad=()=>{throw Error('Use 1..32 inclusive ranges in query, e.g. 1:3,7,10:12')}
+  if(typeof query!=='string'||query.length>512)bad()
+  const specs=query.split(',')
+  if(specs.length>32)bad()
+  return mergeRanges(specs.map(spec=>{
+    if(!/^[1-9]\d{0,5}(:[1-9]\d{0,5})?$/.test(spec))bad()
+    const [a,b=a]=spec.split(':').map(Number)
+    if(b<a||b>100000)bad()
+    return [a,b]
+  }))
+}
 class Context {
   docs=new Map()
   votes=new Map()
@@ -60,6 +81,7 @@ class Context {
     this.docs.set(d.id,d)
     return d
   }
+  id(raw,scope){return digest(scope+'\0'+raw)}
   get(id) {
     const d=this.docs.get(id)
     if(!d) throw Error('Snapshot missing or expired. Capture again.')
@@ -83,6 +105,16 @@ class Context {
     if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>d.rows.length) throw Error('Invalid inclusive range')
     return d.rows.slice(start-1,end).join(d.type==='lines'?'':'\n')
   }
+  ranges(id,query){
+    const windows=parseRanges(query)
+    const d=this.get(id)
+    if(windows.at(-1)[1]>d.rows.length)throw Error('Invalid inclusive range, rows: '+d.rows.length)
+    const ranges=windows.map(([a,b])=>[a,b,this.show(id,a,b)])
+    const reply=JSON.stringify({id,ranges,...d.type==='lines'?{}:{type:d.type,warning:
+      'Normalized records. Recall raw for original.'+(d.note?' '+d.note:'')}})
+    if(size(reply)>65536)throw Error('Ranges exceed 64 KiB. Request fewer rows or recall separately.')
+    return reply
+  }
   batch(id,queries,take,prior) {
     if(!Array.isArray(queries)||!queries.length||queries.length>8||!Number.isInteger(take)||take<1||take>100)
       throw Error('Use 1..8 literal queries and take 1..100')
@@ -101,12 +133,7 @@ class Context {
       located.push(row||null)
       if(row)windows.push([row,Math.min(d.rows.length,row+take-1)])
     }
-    const ranges=[]
-    for(const [start,end] of windows.sort((a,b)=>a[0]-b[0])) {
-      const last=ranges.at(-1)
-      if(last&&start<=last[1]+1) last[1]=Math.max(last[1],end)
-      else ranges.push([start,end])
-    }
+    const ranges=mergeRanges(windows)
     let head=id+' '+d.rows.length+' rows '+d.note+' anchors='+JSON.stringify(located)
     let requested=ranges
     if(prior!==undefined){
@@ -174,4 +201,4 @@ class Context {
       (docs.length>1?d.id+' ':'')+(i+1)+' '+cut(brief(d.type,d.rows[i]),160))].join('\n')
   }
 }
-module.exports={Context}
+module.exports={Context,parseRanges}

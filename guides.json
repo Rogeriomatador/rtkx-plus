@@ -110,5 +110,165 @@
     "method": "Associe um identificador à consulta ativa, cancele a anterior quando possível e descarte resultados atrasados.",
     "check": "Atrase a primeira resposta e confirme que a interface mantém a última seleção.",
     "source": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+  },
+  {
+    "id": "rtkx-records",
+    "tags": "json jsonl records registros número precisão colunas campos ausentes",
+    "question": "O registro mantém o valor original?",
+    "method": "Leia uma página com records. Antes de aceitar uma conversão numérica, compare a representação com o texto de origem. Em caso de ambiguidade, use recall raw.",
+    "check": "Experimente um inteiro fora do intervalo seguro, uma chave repetida, um campo ausente e outro nulo. Os dois primeiros devem interromper a conversão.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse"
+  },
+  {
+    "id": "rtkx-parity",
+    "tags": "tokens auditoria paridade roundtrip compressão exatidão orçamento comparação",
+    "question": "A resposta menor ainda resolve a mesma tarefa?",
+    "method": "Execute token-bench. Compare bytes nos pacotes reversíveis e use igualdade profunda nas listas de registros ou resultados de busca.",
+    "check": "Confira ordem, lacunas, repetições e fim da paginação. Separe o custo das chamadas da contagem dos textos.",
+    "source": "https://nodejs.org/api/assert.html#assertdeepstrictequalactual-expected-message"
+  },
+  {
+    "id": "rtkx-counter",
+    "tags": "medição tokenização contador latência cpu velocidade cronômetro benchmark node",
+    "question": "O contador ficou mais rápido na mesma entrada?",
+    "method": "Use npm run bench:counter no projeto. Aqueça as duas implementações, alterne a ordem e cronometre com performance.now().",
+    "check": "Verifique a paridade, os tempos individuais e a mediana. Compare casos comuns e sequências longas separadamente.",
+    "source": "https://nodejs.org/api/perf_hooks.html#performancenow"
+  },
+  {
+    "id": "fx-from-image",
+    "tags": "vfx fx recipe habilidade imagem referencia roblox godot blender anime orbe aura golpe explosão copiar receita",
+    "question": "Existe uma imagem do efeito que se quer?",
+    "method": "Meça antes de criar: rtkx fx look dá paleta, áreas claras e recortes ampliados. Liste as peças e as fases. Escreva a receita, rode rtkx fx shots com --ref e corrija a maior diferença por rodada.",
+    "check": "Abra compare.png a cada rodada. Os números só apontam onde olhar.",
+    "source": "https://docs.blender.org/manual/en/latest/render/eevee/index.html"
+  },
+  {
+    "id": "fx-roblox-layers",
+    "tags": "roblox vfx habilidade camada transparente brilho malha particula aditivo beam trail lightemission",
+    "question": "Uma peça precisa somar luz às que estão atrás dela?",
+    "method": "Peças de malha não têm mistura aditiva. Use LightEmission em ParticleEmitter, Beam ou Trail para essa camada, e malha Neon para as formas com borda definida.",
+    "check": "Olhe o efeito sobre fundo claro e escuro. A luz somada quase some no claro.",
+    "source": "https://create.roblox.com/docs/reference/engine/classes/ParticleEmitter"
+  },
+  {
+    "id": "fx-roblox-drive",
+    "tags": "roblox vfx habilidade tempo animar script luau prerender bulkmoveto conexão peças",
+    "question": "Várias peças do efeito se movem ao mesmo tempo?",
+    "method": "Use uma conexão só em RunService.PreRender, calcule a pose pelo tempo decorrido e mova tudo com WorldRoot:BulkMoveTo. Desconecte quando não houver efeito ativo.",
+    "check": "Rode vários efeitos juntos e confira o MicroProfiler. Ao terminar, não deve sobrar conexão nem peça visível.",
+    "source": "https://create.roblox.com/docs/reference/engine/classes/WorldRoot"
+  },
+  {
+    "id": "fx-roblox-sync",
+    "tags": "roblox vfx habilidade servidor cliente replicação getservertimenow dano unreliableremoteevent",
+    "question": "O efeito aparece para vários jogadores?",
+    "method": "O servidor valida alcance, dano e espera, e envia só o evento com posição e workspace:GetServerTimeNow(). Cada cliente desenha o efeito a partir desse instante.",
+    "check": "Teste com dois clientes e atraso simulado. O impacto deve coincidir e o dano não pode depender do efeito.",
+    "source": "https://create.roblox.com/docs/reference/engine/classes/UnreliableRemoteEvent"
+  },
+  {
+    "id": "fx-roblox-import",
+    "tags": "roblox studio importar malha fbx blender vertex color cor vértice triângulos",
+    "question": "A malha importada perdeu a cor ou o tamanho?",
+    "method": "Exporte FBX com Apply Scalings em FBX Unit Scale. No Import 3D, deixe Ignore Vertex Colors desligado e confira Scale Unit.",
+    "check": "Compare MeshPart.Size com o tamanho no Blender e olhe a peça com Color branco.",
+    "source": "https://create.roblox.com/docs/studio/importer"
+  },
+  {
+    "id": "fx-roblox-pool",
+    "tags": "roblox vfx habilidade desempenho clone destroy reutilizar pool memória celular",
+    "question": "O efeito é repetido muitas vezes?",
+    "method": "Guarde as peças usadas e reutilize em vez de clonar e destruir a cada golpe. Limite quantos efeitos rodam juntos e carregue as malhas antes com ContentProvider:PreloadAsync.",
+    "check": "Lance o golpe cem vezes. A contagem de instâncias e a memória devem parar de subir.",
+    "source": "https://create.roblox.com/docs/performance-optimization/improve"
+  },
+  {
+    "id": "fx-roblox-flipbook",
+    "tags": "roblox vfx particula flipbook sprite fumaça fogo blender textura sheet",
+    "question": "A fumaça ou o fogo precisa mudar de forma?",
+    "method": "Renderize os quadros no Blender em uma grade 2x2, 4x4 ou 8x8 com fundo transparente e use FlipbookLayout no ParticleEmitter.",
+    "check": "Confira se não há borda escura em volta de cada quadro nem pedaço do quadro vizinho.",
+    "source": "https://create.roblox.com/docs/effects/particle-emitters"
+  },
+  {
+    "id": "godot-glow",
+    "tags": "godot vfx brilho glow environment hdr threshold energia",
+    "question": "O brilho da Godot sai fraco, cinza ou em tudo?",
+    "method": "Ligue Glow no Environment e passe de 1.0 só a cor das peças que devem brilhar. Passar só o azul evita halo branco em efeito azul. O brilho vale para a cena inteira, então avise antes de mudar o Environment de um jogo.",
+    "check": "Compare com o Glow desligado: o fundo não pode clarear.",
+    "source": "https://docs.godotengine.org/en/4.7/classes/class_environment.html"
+  },
+  {
+    "id": "godot-renderer",
+    "tags": "godot celular web renderer compatibility mobile forward vfx trail",
+    "question": "O efeito precisa rodar em celular ou na web?",
+    "method": "Teste no renderer do jogo. Trails de partícula funcionam só em Forward+ e Mobile, e GeometryInstance3D.transparency só em Forward+. Para sumir aos poucos, use uma instance uniform no shader.",
+    "check": "Rode a mesma cena com --rendering-method gl_compatibility e compare as imagens.",
+    "source": "https://docs.godotengine.org/en/4.7/tutorials/rendering/renderers.html"
+  },
+  {
+    "id": "godot-shader-instance",
+    "tags": "godot shader instance uniform material cor fade vfx desempenho",
+    "question": "Muitas peças usam o mesmo shader com valores diferentes?",
+    "method": "Declare instance uniform e use set_instance_shader_parameter em vez de duplicar o material. O máximo é 16 por shader.",
+    "check": "Procure SHADER ERROR no log: a Godot pode terminar com código 0 mesmo com shader quebrado.",
+    "source": "https://docs.godotengine.org/en/4.7/tutorials/shaders/shader_reference/shading_language.html"
+  },
+  {
+    "id": "godot-mesh-lod",
+    "tags": "godot malha importar glb lod vertex color cor vértice some halo vfx",
+    "question": "Um disco ou halo importado aparece incompleto?",
+    "method": "A Godot gera versões simplificadas ao importar, e a simplificação pode apagar degradês feitos na cor dos vértices. Aumente lod_bias no nó ou desligue Generate LODs na importação.",
+    "check": "Compare a cor no centro da peça com o render do Blender.",
+    "source": "https://docs.godotengine.org/en/4.7/classes/class_geometryinstance3d.html"
+  },
+  {
+    "id": "godot-screenshot",
+    "tags": "godot captura screenshot teste automatico headless linha comando imagem",
+    "question": "É preciso tirar uma imagem da Godot por script?",
+    "method": "Não use --headless para isso: ele não desenha. Abra uma janela fora da tela com --position 4000,4000, espere frame_post_draw e salve a textura do SubViewport. Use --headless só para --import e --check-only.",
+    "check": "A imagem existe, não é vazia, e o log não tem SCRIPT ERROR nem SHADER ERROR.",
+    "source": "https://docs.godotengine.org/en/4.7/tutorials/editor/command_line_tutorial.html"
+  },
+  {
+    "id": "godot-tween",
+    "tags": "godot gdscript tempo tween animationplayer animar",
+    "question": "Tween, AnimationPlayer ou cálculo por tempo?",
+    "method": "Tween serve para um movimento curto cujo destino só se sabe na hora. AnimationPlayer serve para ajustar no editor. Para efeito com muitas peças, uma função seek(t) permite pausar, voltar e testar um instante exato.",
+    "check": "Chame seek duas vezes com o mesmo t. O resultado deve ser igual.",
+    "source": "https://docs.godotengine.org/en/4.7/classes/class_tween.html"
+  },
+  {
+    "id": "blender-background",
+    "tags": "blender python bpy automatico script background linha comando render",
+    "question": "O Blender precisa rodar sem abrir a janela?",
+    "method": "Rode com --background --factory-startup --python-exit-code 1 --python script.py -- argumentos. Sem --python-exit-code, um erro no script termina com código 0.",
+    "check": "Force um erro no script e confirme que o código de saída não é zero.",
+    "source": "https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html"
+  },
+  {
+    "id": "blender-vertex-color",
+    "tags": "blender modelagem cor vértice vertex color anime cel estilizado exportar glb fbx vfx",
+    "question": "A peça tem cores chapadas de anime?",
+    "method": "Grave cor e transparência em um atributo de cor por vértice, com os vértices colocados na borda de cada tom. A mesma malha funciona no Blender, na Godot e no Roblox, sem textura.",
+    "check": "Amplie a borda entre dois tons. Se estiver borrada, faltam vértices ali.",
+    "source": "https://docs.blender.org/manual/en/latest/modeling/meshes/properties/object_data.html"
+  },
+  {
+    "id": "blender-materials-export",
+    "tags": "blender exportar material shader godot roblox glb fbx nodes",
+    "question": "O material do Blender sumiu no jogo?",
+    "method": "Misturas aditivas, fresnel e movimentos de UV feitos em nodes não acompanham o arquivo. Asse o que for cor e refaça o resto no shader da Godot ou no script do Roblox.",
+    "check": "Compare o mesmo instante nos dois programas, com a mesma câmera.",
+    "source": "https://docs.blender.org/manual/en/5.0/addons/import_export/scene_gltf2.html"
+  },
+  {
+    "id": "script-research",
+    "tags": "roblox godot script luau gdscript api documentação pesquisar atualizada habilidade",
+    "question": "O script usa uma API que pode ter mudado?",
+    "method": "Leia primeiro o código parecido do projeto. Depois confira na documentação da versão usada o nome, os limites e o que ficou obsoleto. Anote a fonte e só então escreva.",
+    "check": "Rode o verificador e o caso real. Diga o que não foi testado.",
+    "source": "https://create.roblox.com/docs/reference/engine"
   }
 ]

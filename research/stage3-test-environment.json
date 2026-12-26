@@ -1,0 +1,33 @@
+{
+  "node": "v22.16.0",
+  "baseline": {
+    "pass": 71,
+    "fail": 54
+  },
+  "stage3": {
+    "pass": 86,
+    "fail": 56
+  },
+  "focused": {
+    "pass": 36,
+    "fail": 0
+  },
+  "python": {
+    "pass": 2,
+    "fail": 0
+  },
+  "newFailures": [
+    "real MCP context bundle compact is opt-in, restores exact rows and isolates stale revisions",
+    "real MCP context bundle standard is opt-in, restores exact rows and isolates stale revisions"
+  ],
+  "baselineFailuresUnchanged": true,
+  "tokenBenchmark": {
+    "executed": true,
+    "exit": 1,
+    "error": "Cannot find module 'js-tiktoken/ranks/o200k_base'"
+  },
+  "bytesBenchmark": {
+    "observations": 56,
+    "allExact": true
+  }
+}

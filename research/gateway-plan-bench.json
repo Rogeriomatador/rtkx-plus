@@ -1,0 +1,390 @@
+{
+  "unit": "UTF-8 bytes",
+  "scope": "12 scenarios, identical ordered synthetic outputs verified. Warm assumes tool catalog and selected scope/schema already in context; no result cache. Counts full serialized model-facing envelopes; approval form bytes separate. Excludes UI HTML, scope selection form, upstream traffic, natural language and billing. Pending poll charged only when indicated; avoid unnecessary polling.",
+  "rows": [
+    {
+      "steps": 2,
+      "warm": false,
+      "poll": false,
+      "legacy": {
+        "total": 4489,
+        "catalogAndInstructions": 1764,
+        "traffic": 2725,
+        "calls": 7,
+        "approvals": 2,
+        "formBytes": 244,
+        "upstream": 2
+      },
+      "individual": {
+        "total": 5320,
+        "catalogAndInstructions": 2562,
+        "traffic": 2758,
+        "calls": 7,
+        "approvals": 2,
+        "formBytes": 244,
+        "upstream": 2
+      },
+      "plan": {
+        "total": 5139,
+        "catalogAndInstructions": 2562,
+        "traffic": 2577,
+        "calls": 5,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 2
+      }
+    },
+    {
+      "steps": 2,
+      "warm": false,
+      "poll": true,
+      "legacy": {
+        "total": 4991,
+        "catalogAndInstructions": 1764,
+        "traffic": 3227,
+        "calls": 9,
+        "approvals": 2,
+        "formBytes": 244,
+        "upstream": 2
+      },
+      "individual": {
+        "total": 5822,
+        "catalogAndInstructions": 2562,
+        "traffic": 3260,
+        "calls": 9,
+        "approvals": 2,
+        "formBytes": 244,
+        "upstream": 2
+      },
+      "plan": {
+        "total": 5543,
+        "catalogAndInstructions": 2562,
+        "traffic": 2981,
+        "calls": 6,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 2
+      }
+    },
+    {
+      "steps": 2,
+      "warm": true,
+      "poll": false,
+      "legacy": {
+        "total": 1438,
+        "catalogAndInstructions": 0,
+        "traffic": 1438,
+        "calls": 4,
+        "approvals": 2,
+        "formBytes": 244,
+        "upstream": 2
+      },
+      "individual": {
+        "total": 1438,
+        "catalogAndInstructions": 0,
+        "traffic": 1438,
+        "calls": 4,
+        "approvals": 2,
+        "formBytes": 244,
+        "upstream": 2
+      },
+      "plan": {
+        "total": 1257,
+        "catalogAndInstructions": 0,
+        "traffic": 1257,
+        "calls": 2,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 2
+      }
+    },
+    {
+      "steps": 2,
+      "warm": true,
+      "poll": true,
+      "legacy": {
+        "total": 1940,
+        "catalogAndInstructions": 0,
+        "traffic": 1940,
+        "calls": 6,
+        "approvals": 2,
+        "formBytes": 244,
+        "upstream": 2
+      },
+      "individual": {
+        "total": 1940,
+        "catalogAndInstructions": 0,
+        "traffic": 1940,
+        "calls": 6,
+        "approvals": 2,
+        "formBytes": 244,
+        "upstream": 2
+      },
+      "plan": {
+        "total": 1661,
+        "catalogAndInstructions": 0,
+        "traffic": 1661,
+        "calls": 3,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 2
+      }
+    },
+    {
+      "steps": 4,
+      "warm": false,
+      "poll": false,
+      "legacy": {
+        "total": 5927,
+        "catalogAndInstructions": 1764,
+        "traffic": 4163,
+        "calls": 11,
+        "approvals": 4,
+        "formBytes": 488,
+        "upstream": 4
+      },
+      "individual": {
+        "total": 6758,
+        "catalogAndInstructions": 2562,
+        "traffic": 4196,
+        "calls": 11,
+        "approvals": 4,
+        "formBytes": 488,
+        "upstream": 4
+      },
+      "plan": {
+        "total": 5813,
+        "catalogAndInstructions": 2562,
+        "traffic": 3251,
+        "calls": 5,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 4
+      }
+    },
+    {
+      "steps": 4,
+      "warm": false,
+      "poll": true,
+      "legacy": {
+        "total": 6931,
+        "catalogAndInstructions": 1764,
+        "traffic": 5167,
+        "calls": 15,
+        "approvals": 4,
+        "formBytes": 488,
+        "upstream": 4
+      },
+      "individual": {
+        "total": 7762,
+        "catalogAndInstructions": 2562,
+        "traffic": 5200,
+        "calls": 15,
+        "approvals": 4,
+        "formBytes": 488,
+        "upstream": 4
+      },
+      "plan": {
+        "total": 6383,
+        "catalogAndInstructions": 2562,
+        "traffic": 3821,
+        "calls": 6,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 4
+      }
+    },
+    {
+      "steps": 4,
+      "warm": true,
+      "poll": false,
+      "legacy": {
+        "total": 2876,
+        "catalogAndInstructions": 0,
+        "traffic": 2876,
+        "calls": 8,
+        "approvals": 4,
+        "formBytes": 488,
+        "upstream": 4
+      },
+      "individual": {
+        "total": 2876,
+        "catalogAndInstructions": 0,
+        "traffic": 2876,
+        "calls": 8,
+        "approvals": 4,
+        "formBytes": 488,
+        "upstream": 4
+      },
+      "plan": {
+        "total": 1931,
+        "catalogAndInstructions": 0,
+        "traffic": 1931,
+        "calls": 2,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 4
+      }
+    },
+    {
+      "steps": 4,
+      "warm": true,
+      "poll": true,
+      "legacy": {
+        "total": 3880,
+        "catalogAndInstructions": 0,
+        "traffic": 3880,
+        "calls": 12,
+        "approvals": 4,
+        "formBytes": 488,
+        "upstream": 4
+      },
+      "individual": {
+        "total": 3880,
+        "catalogAndInstructions": 0,
+        "traffic": 3880,
+        "calls": 12,
+        "approvals": 4,
+        "formBytes": 488,
+        "upstream": 4
+      },
+      "plan": {
+        "total": 2501,
+        "catalogAndInstructions": 0,
+        "traffic": 2501,
+        "calls": 3,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 4
+      }
+    },
+    {
+      "steps": 8,
+      "warm": false,
+      "poll": false,
+      "legacy": {
+        "total": 8803,
+        "catalogAndInstructions": 1764,
+        "traffic": 7039,
+        "calls": 19,
+        "approvals": 8,
+        "formBytes": 976,
+        "upstream": 8
+      },
+      "individual": {
+        "total": 9634,
+        "catalogAndInstructions": 2562,
+        "traffic": 7072,
+        "calls": 19,
+        "approvals": 8,
+        "formBytes": 976,
+        "upstream": 8
+      },
+      "plan": {
+        "total": 7161,
+        "catalogAndInstructions": 2562,
+        "traffic": 4599,
+        "calls": 5,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 8
+      }
+    },
+    {
+      "steps": 8,
+      "warm": false,
+      "poll": true,
+      "legacy": {
+        "total": 10811,
+        "catalogAndInstructions": 1764,
+        "traffic": 9047,
+        "calls": 27,
+        "approvals": 8,
+        "formBytes": 976,
+        "upstream": 8
+      },
+      "individual": {
+        "total": 11642,
+        "catalogAndInstructions": 2562,
+        "traffic": 9080,
+        "calls": 27,
+        "approvals": 8,
+        "formBytes": 976,
+        "upstream": 8
+      },
+      "plan": {
+        "total": 8063,
+        "catalogAndInstructions": 2562,
+        "traffic": 5501,
+        "calls": 6,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 8
+      }
+    },
+    {
+      "steps": 8,
+      "warm": true,
+      "poll": false,
+      "legacy": {
+        "total": 5752,
+        "catalogAndInstructions": 0,
+        "traffic": 5752,
+        "calls": 16,
+        "approvals": 8,
+        "formBytes": 976,
+        "upstream": 8
+      },
+      "individual": {
+        "total": 5752,
+        "catalogAndInstructions": 0,
+        "traffic": 5752,
+        "calls": 16,
+        "approvals": 8,
+        "formBytes": 976,
+        "upstream": 8
+      },
+      "plan": {
+        "total": 3279,
+        "catalogAndInstructions": 0,
+        "traffic": 3279,
+        "calls": 2,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 8
+      }
+    },
+    {
+      "steps": 8,
+      "warm": true,
+      "poll": true,
+      "legacy": {
+        "total": 7760,
+        "catalogAndInstructions": 0,
+        "traffic": 7760,
+        "calls": 24,
+        "approvals": 8,
+        "formBytes": 976,
+        "upstream": 8
+      },
+      "individual": {
+        "total": 7760,
+        "catalogAndInstructions": 0,
+        "traffic": 7760,
+        "calls": 24,
+        "approvals": 8,
+        "formBytes": 976,
+        "upstream": 8
+      },
+      "plan": {
+        "total": 4181,
+        "catalogAndInstructions": 0,
+        "traffic": 4181,
+        "calls": 3,
+        "approvals": 1,
+        "formBytes": 122,
+        "upstream": 8
+      }
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "unit": "UTF-8 bytes",
+  "scope": "Synthetic; one verified fixed read, menu refresh count shown, extra scoped refresh charged, tool listing and instructions counted. Operator POST body bytes separate. Excludes HTTP/UI markup, natural language, SDK, upstream, latency, billing. Not a recommendation to refresh menus unnecessarily.",
+  "rows": [
+    {
+      "options": 2,
+      "refreshes": 0,
+      "legacy": {
+        "total": 2976,
+        "calls": 3,
+        "initialMenu": 564,
+        "refreshCost": 0,
+        "operatorFormBytes": 0,
+        "upstream": 1
+      },
+      "scoped": {
+        "total": 3625,
+        "calls": 4,
+        "initialMenu": 756,
+        "refreshCost": 457,
+        "operatorFormBytes": 24,
+        "upstream": 1
+      }
+    },
+    {
+      "options": 2,
+      "refreshes": 1,
+      "legacy": {
+        "total": 3540,
+        "calls": 4,
+        "initialMenu": 564,
+        "refreshCost": 564,
+        "operatorFormBytes": 0,
+        "upstream": 1
+      },
+      "scoped": {
+        "total": 4082,
+        "calls": 5,
+        "initialMenu": 756,
+        "refreshCost": 914,
+        "operatorFormBytes": 24,
+        "upstream": 1
+      }
+    },
+    {
+      "options": 2,
+      "refreshes": 5,
+      "legacy": {
+        "total": 5796,
+        "calls": 8,
+        "initialMenu": 564,
+        "refreshCost": 2820,
+        "operatorFormBytes": 0,
+        "upstream": 1
+      },
+      "scoped": {
+        "total": 5910,
+        "calls": 9,
+        "initialMenu": 756,
+        "refreshCost": 2742,
+        "operatorFormBytes": 24,
+        "upstream": 1
+      }
+    },
+    {
+      "options": 8,
+      "refreshes": 0,
+      "legacy": {
+        "total": 4080,
+        "calls": 3,
+        "initialMenu": 1668,
+        "refreshCost": 0,
+        "operatorFormBytes": 0,
+        "upstream": 1
+      },
+      "scoped": {
+        "total": 4579,
+        "calls": 4,
+        "initialMenu": 1710,
+        "refreshCost": 457,
+        "operatorFormBytes": 24,
+        "upstream": 1
+      }
+    },
+    {
+      "options": 8,
+      "refreshes": 1,
+      "legacy": {
+        "total": 5748,
+        "calls": 4,
+        "initialMenu": 1668,
+        "refreshCost": 1668,
+        "operatorFormBytes": 0,
+        "upstream": 1
+      },
+      "scoped": {
+        "total": 5036,
+        "calls": 5,
+        "initialMenu": 1710,
+        "refreshCost": 914,
+        "operatorFormBytes": 24,
+        "upstream": 1
+      }
+    },
+    {
+      "options": 8,
+      "refreshes": 5,
+      "legacy": {
+        "total": 12420,
+        "calls": 8,
+        "initialMenu": 1668,
+        "refreshCost": 8340,
+        "operatorFormBytes": 0,
+        "upstream": 1
+      },
+      "scoped": {
+        "total": 6864,
+        "calls": 9,
+        "initialMenu": 1710,
+        "refreshCost": 2742,
+        "operatorFormBytes": 24,
+        "upstream": 1
+      }
+    },
+    {
+      "options": 16,
+      "refreshes": 0,
+      "legacy": {
+        "total": 5570,
+        "calls": 3,
+        "initialMenu": 3158,
+        "refreshCost": 0,
+        "operatorFormBytes": 0,
+        "upstream": 1
+      },
+      "scoped": {
+        "total": 5869,
+        "calls": 4,
+        "initialMenu": 3000,
+        "refreshCost": 457,
+        "operatorFormBytes": 24,
+        "upstream": 1
+      }
+    },
+    {
+      "options": 16,
+      "refreshes": 1,
+      "legacy": {
+        "total": 8728,
+        "calls": 4,
+        "initialMenu": 3158,
+        "refreshCost": 3158,
+        "operatorFormBytes": 0,
+        "upstream": 1
+      },
+      "scoped": {
+        "total": 6326,
+        "calls": 5,
+        "initialMenu": 3000,
+        "refreshCost": 914,
+        "operatorFormBytes": 24,
+        "upstream": 1
+      }
+    },
+    {
+      "options": 16,
+      "refreshes": 5,
+      "legacy": {
+        "total": 21360,
+        "calls": 8,
+        "initialMenu": 3158,
+        "refreshCost": 15790,
+        "operatorFormBytes": 0,
+        "upstream": 1
+      },
+      "scoped": {
+        "total": 8154,
+        "calls": 9,
+        "initialMenu": 3000,
+        "refreshCost": 2742,
+        "operatorFormBytes": 24,
+        "upstream": 1
+      }
+    }
+  ]
+}

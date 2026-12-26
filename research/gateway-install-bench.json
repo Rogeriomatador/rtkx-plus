@@ -1,0 +1,23 @@
+{
+  "node": "v22.16.0",
+  "platform": "linux",
+  "scope": "Synthetic operator-local setup; no MCP process started; no model or token measurement.",
+  "results": [
+    {
+      "actions": 2,
+      "iterations": 100,
+      "planMedianMs": 0.31728100000000126,
+      "verifyMedianMs": 0.22294550000000157,
+      "configBytes": 292,
+      "modelCalls": 0
+    },
+    {
+      "actions": 32,
+      "iterations": 100,
+      "planMedianMs": 0.9307220000000029,
+      "verifyMedianMs": 0.8151904999999999,
+      "configBytes": 286,
+      "modelCalls": 0
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+# RTKX Plus — Etapa 11: preparação preditiva controlada
+
+Base: ZIP local da etapa 10, derivado de aa65d44. Decisão C do usuário, com autonomia técnica delegada. Sem Codex, publicação, instalação global, alterações remotas ou novas dependências. O ambiente MCP real continua indisponível. O projeto mantém a versão declarada em package.json e a configuração padrão.
+
+## D11-01 — Preparar não significa transmitir
+
+`predictive-index.cjs` é um módulo opt-in de sessão para o leitor `range-batch`. Não solicita fontes adicionais, não antecipa chamadas externas, não faz alterações, não injeta contexto na resposta, não modifica autorizações nem substitui o leitor autorizado. Não é um preditor semântico de intenção, nem um modelo de IA. Aprende transições de conjuntos de arquivos a partir de consultas bem-sucedidas no mesmo workspace; duas transições observadas consecutivas para o mesmo sucessor habilitam a preparação (não constituem uma probabilidade calibrada). A previsão considera apenas arquivos já lidos na consulta corrente e prováveis na seguinte. Prepara offsets físicos UTF-16, não texto; reutiliza o índice somente após leitura ordinária, validação UTF-8 e comparação SHA-256 de todo o arquivo. Em caso de mudança, recompõe o índice normalmente. O hash fresco também continua na resposta, inclusive quando a edição não toca a seleção. Uma previsão parcialmente errada pode aproveitar apenas as fontes realmente solicitadas e revalidadas.
+
+Alternativa reativa: guarda o índice dos arquivos da última consulta, sem treinamento, independentemente dos intervalos. Ambas as alternativas estão limitadas a 512 KiB de índices preparados entre chamadas; durante transição, índice anterior e próximo podem coexistir, e o limite não mede RAM total. Até 32 estados de transição, apenas metadados de caminhos e hashes, em memória, sem exportação. Uma previsão é consumida em uma única consulta posterior; descarte em caso de troca de workspace, erro ou inatividade >=30 s (verificação preguiçosa na próxima consulta, sem timer, não é promessa de exclusão imediata da RAM). As métricas de acerto referem-se aos conjuntos preparados efetivamente, não a todas as possíveis consultas. A leitura e suas proteções são herdadas de range-batch/context-bundle; não se trata de snapshot transacional e não adiciona isolamento contra processos concorrentes modificando o filesystem.
+
+Ativação local experimental (sem alterar tools/list): `RTKX_PREDICT_INDEX=1` com `--experimental next-context --root DIR` no servidor MCP existente. `RTKX_PREDICT_INDEX=reactive` testa cache simples. Ausência de variável mantém comportamento original. Nenhum novo argumento de ferramenta. A consulta deve ser range-batch, sem alterar formato, recibos, limites ou leitura final. `connect` com usage pode expor os agregados, portanto uma consulta explícita de uso pode retornar mais bytes; não é tráfego adicional nas chamadas range-batch testadas. O painel 3D recebe apenas agregados por whitelist; renderização visual não testada.
+
+## H11-02 — Comparação contra referência forte
+
+Reprodução: `node scripts/predictive-index-bench.cjs` ou `npm run bench:prediction`. 8 cenários × 3 modos × 5 rodadas × 32 chamadas = 3.840 chamadas medidas, mais 768 de aquecimento excluídas. Todas as respostas reconstruídas foram comparadas com o conteúdo esperado; hashes de pedidos/respostas idênticos entre os três modos a cada rodada, bytes de fonte lidos iguais. No caso delta, escolha de formato usa bytes UTF-8 em todos os modos devido à indisponibilidade do tokenizer. Isso não valida a decisão de compressão com tokens reais, mas isola o efeito do índice. Cold é a primeira consulta de cada sessão nova; warm são as 31 restantes. Tempos incluem renderização, treinamento, preparação, leitura, hashes, serialização e restauração; excluem escrita de fixtures, oráculo e protocolo externo. Medianas de cinco rodadas locais em Node 22.16.0. A sequência imprevisível usa intervalos variados no mesmo arquivo. Comparador reativo é por arquivo, não por consulta idêntica. Não há IA real, rede, SDK, custo de faturamento ou contexto de prompts.
+
+| Cenário | Sem índice, warm ms | Reativo, warm ms | Adaptativo, warm ms | Hits reativo/adaptativo | Índices construídos reativo/adaptativo | Bytes de pedido + resposta por rodada, iguais |
+|---|---:|---:|---:|---:|---:|---:|
+| small-repeat | 3.620 | 3.462 | 3.298 | 31/28 | 1/1 | 46464 |
+| large-repeat | 98.537 | 69.973 | 76.836 | 31/28 | 1/1 | 46464 |
+| large-alternate | 86.531 | 70.863 | 70.167 | 31/28 | 1/1 | 47872 |
+| unpredictable | 85.185 | 67.801 | 70.908 | 31/28 | 1/1 | 50424 |
+| source-edits | 91.359 | 78.960 | 83.392 | 24/21 | 8/8 | 45172 |
+| separate-files | 100.979 | 94.744 | 105.246 | 0/0 | 32/0 | 46464 |
+| mixed-overlap | 141.382 | 115.279 | 122.515 | 31/27 | 17/1 | 66048 |
+| warm-delta | 91.160 | 70.581 | 78.155 | 31/28 | 1/1 | 16515 |
+
+### Decisões e regressões
+
+- O primeiro protótipo aprendia a consulta exata (inclusive intervalos). Comparação histórica em `research/predictive-query-bench.json`: na sequência de intervalos imprevisíveis, zero hits, contra 31 do reativo. A hipótese foi revisada para aprender conjuntos de arquivos. Esse arquivo registra a execução histórica do protótipo removido; a implementação final e o benchmark acima são os reproduzíveis nesta árvore.
+- Arquivos grandes repetidamente consultados: cache reativo e adaptativo evitam recomputar offsets; reativo frequentemente vence pela ausência de treinamento e melhor taxa de hits. Em alternância de fontes disjuntas, adaptativo não constrói índices sem chance de reaproveitamento; reativo constrói 32 sem hits. Isso não provou vantagem de latência adaptativa nesse cenário. Em sobreposição de dois conjuntos, adaptativo construiu 1 índice, reativo 17, mas reativo teve menor mediana de tempo. Há resultados ruidosos, sem extrapolação para produção.
+- **Não promover** o preditor, nem mesmo o cache reativo, para o padrão nesta etapa. O módulo avalia custo computacional, não reduz tokens por si só. Não existe benefício comprovado de predição de necessidade semântica, redução de chamadas ou envio de conteúdo. A próxima hipótese útil é seleção/pacotes de contexto por cobertura de dependências, comparando com a leitura explícita e incluindo custo de erros de previsão.
+
+## Testes e limitações
+
+14 testes novos aprovados: equivalência de payloads, cache incremental, Unicode e finais de linha, mesmo tamanho/mtime, mudança de linhas, escopo, TTL/relógio, limites, previsões erradas/parciais, ausência de leitura antecipada, links simbólicos, falhas e orçamento, comparador reativo e whitelist. 26 testes direcionados (incluindo range-batch e dashboard) passaram. Suíte completa da etapa 10 reexecutada: 158 aprovados, 58 falhas, 1 ignorado. Etapa 11: 172 aprovados, 58 falhas, 1 ignorado; mesmos nomes das 58 falhas. Dois testes Python aprovados. Node 22.16.0, projeto exige Node 24+. Dependências SDK MCP e js-tiktoken continuam indisponíveis; resolução DNS do registro npm não funcionou no ambiente. Não há nova comprovação de economia de tokens, conexão real ChatGPT, MCP STDIO/HTTP ou renderização visual. Não medimos RSS incremental; o teto de offsets não é um teto de RSS. Nenhuma mudança de permissão ou versão publicada.

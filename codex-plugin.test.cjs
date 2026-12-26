@@ -1,0 +1,18 @@
+'use strict'
+const {test}=require('node:test'),assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path')
+test('local Codex draft resolves its marketplace and includes only a skill, without hooks or auto-registration',()=>{
+  const root=__dirname,market=JSON.parse(fs.readFileSync(path.join(root,'.agents/plugins/marketplace.json'),'utf8'))
+  assert.equal(market.plugins.length,1)
+  const entry=market.plugins[0],dir=path.resolve(root,entry.source.path)
+  assert.ok(dir.startsWith(root+path.sep))
+  assert.equal(entry.source.source,'local')
+  const manifest=JSON.parse(fs.readFileSync(path.join(dir,'plugin.json'),'utf8'))
+  assert.equal(manifest.name,entry.name)
+  assert.match(manifest.$schema,/agent-plugins\.org\/schemas\/1\.0\.0\/plugin\.schema\.json$/)
+  for(const file of ['mcp.json','.mcp.json','hooks','hooks.json','.app.json'])assert.ok(!fs.existsSync(path.join(dir,file)),file)
+  const skill=fs.readFileSync(path.join(dir,'skills/rtkx-context/SKILL.md'),'utf8').replaceAll('\r\n','\n')
+  assert.match(skill,/^---\nname: rtkx-context\ndescription: .+\n---\n/)
+  assert.match(skill,/authorized project root|approved project root/)
+  assert.match(skill,/previously delivered view/)
+})

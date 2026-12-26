@@ -1,5 +1,217 @@
 # Changelog
 
+## 0.7.0 · Versão estável
+
+- **`op studio` com `query`** acha o código no lugar aberto: nome da função, `Script.nome`, `Script`, `Script:10-40` ou qualquer texto. Aceita até 8 de uma vez. Cópias de backup ficam por último.
+- Com um só Studio aberto, `studio_id` e `datamodel_type` são preenchidos. Com vários, continue informando a sessão.
+- Scripts chegam sem o número antes de cada linha. Intervalos usam a numeração real do script.
+- Script grande volta como índice, busca agrupa as linhas por script, árvore volta recuada e console longo volta resumido. O original completo segue em `recall` raw.
+- Em registros locais, sem o prefixo os scripts usaram 21% menos tokens, a busca agrupada 27%, a árvore 78% e o console 32%. Cada número vale só para aquele formato, não para a sessão inteira.
+- `capture` com um nome que não é definição mostra as linhas em que ele aparece, em vez de dar erro.
+
+## 0.7.0-beta.12 · A sessão continua conectada
+
+O número beta.11 não foi publicado.
+
+### O que mudou
+- **Conectou em uma mensagem, vale para as próximas.** Até a beta.10, o Claude Code escondia a ferramenta atrás de uma busca, a resposta da conexão só trazia o estado e os subagentes não recebiam nenhuma instrução. Agora a ferramenta entra com a sessão, e a regra de continuar usando está na definição, nas instruções do servidor e na resposta do `connect`.
+- **Aviso de leituras grandes no Claude Code.** `rtkx install` acrescenta um gancho que roda depois da leitura. Se a IA ler inteiro, sem o RTKX, um arquivo de 6 KiB ou mais, ela recebe uma linha com o custo estimado e a chamada equivalente. Não bloqueia nem altera nada. `rtkx hook off` desliga, `rtkx install --no-hook` instala sem ele.
+- `rtkx hook` e `rtkx savings` mostram quantas leituras grandes passaram por fora. São totais por dia, sem nomes de arquivos.
+- **Mapa de arquivo menor.** Cada linha traz o nome e os parâmetros, em vez da linha inteira do código. Classes e tipos mantêm a palavra que os identifica.
+- **Menos chamadas perdidas.** Um `limit` acima do máximo usa o máximo. `select` e `group` sem `fields` escolhem os campos mais comuns. `guide` sem pergunta lista os assuntos. Um caminho fora da raiz explica o que fazer.
+- **Conexão mais enxuta.** Contadores zerados saíram da resposta. O espaço foi para a regra da sessão.
+- **Skill `rtkx` reescrita.** O código devolvido pelo nome é exato, então a IA edita a partir dele sem ler de novo.
+- `rtkx update` atualiza também a skill já instalada. Quem vem de uma versão anterior recebe o aviso `skill` ao conectar e roda `rtkx install` uma vez.
+- `rtkx uninstall` remove o aviso e a skill, se ela não foi modificada.
+
+### Medições
+- **O que chega à IA**, com o Claude Code 2.1.358 real e uma API de teste local, sem modelo (`node research/session/wire.cjs`):
+
+| Momento | beta.10 | beta.12 |
+|---|---|---|
+| Primeira mensagem | ferramenta escondida, sem regra | carregada, com a regra |
+| Mensagem depois de conectar | carregada pela busca, sem regra | carregada, com a regra |
+| Depois de `/compact` | escondida de novo, sem regra | carregada, com a regra |
+| Subagente | escondida, sem regra | carregada, com a regra |
+| Pedidos ao modelo para conectar | 3 | 2 |
+
+- **Mapa de arquivo:** 41.719 → 22.408 tokens (−46,3%) nos 232 arquivos de código deste repositório com até 400 símbolos. Nenhum ficou maior (`node scripts/outline-labels-bench.cjs`).
+- **Custo fixo, para comparar:** a definição foi de 393 para 402 tokens e as instruções de 83 para 89. Como a definição agora entra em toda sessão do Claude Code, uma sessão que não usa o RTKX paga cerca de 400 tokens a mais. A resposta do `connect` foi de 220 para 223.
+
+### Não testado
+- **Quanto um Claude de verdade passa a usar o RTKX.** O teste acima mostra o que chega ao modelo, não o que ele decide. `node research/session/trial.cjs --yes` mede isso e gasta tokens da sua conta.
+- O aviso no Windows e no macOS dentro do Claude Code. O script do aviso e a instalação passam nos testes automáticos desses sistemas.
+- Codex e Cursor com estas mudanças.
+
+## 0.7.0-beta.10 · Cenas, modelos e brilho que corre
+
+### Criar habilidades
+- **Cutscene na receita.** `camera` faz planos com movimento, corte, zoom, inclinação e tremor. `screen` escurece o lugar, muda as cores, faz quadros de impacto em dois tons, linhas de velocidade, clarão, faixas e título. Roda no Blender, na Godot e no Roblox.
+- Só quem usa a habilidade vê a cena. A mesma tecla pula. Quem pede menos movimento fica com a câmera do jogo. Câmera, luz e interface voltam no fim.
+- **22 formas novas:** céu e chão de um lugar próprio, engrenagem, relógio, lótus, asa, galáxia, buraco negro, aurora, cúpula, espada, ampulheta, portal, planeta, eclipse, brilho, raízes, ruína, rastro do golpe e três livres (`lathe`, `plate`, `sweep`) para montar outros objetos. Agora são 53.
+- **Brilho que corre pelas peças** com `flow`, em seis desenhos de luz.
+- **Rastro feito do movimento real** da mão ou da lâmina, e peças que giram com a mão (`hold`).
+- `rtkx fx plan` traz o ritmo de um golpe final: preparo, silêncio, impacto e volta. `check` avisa sobre câmera dentro do corpo ou do chão, cortes curtos demais e clarões seguidos.
+- Exemplo novo `eclipse-cut`: 8,6 s, 7 planos de câmera, 55.793 triângulos.
+- **Cores certas no Roblox:** o material Neon mudava os tons. Agora saem próximas das do Blender.
+- O script do Roblox guarda os movimentos compactados. O exemplo novo caiu de 190 mil para 105 mil letras. O limite do Studio é 199.999, e o RTKX avisa antes de passar.
+
+### Limites
+- No Roblox, o brilho que corre precisa de **Allow Mesh / Image APIs** ligado no jogo. Sem isso, a peça aparece com o brilho parado.
+- Sem som, reflexo real no chão ou sistema de partículas em massa. No Roblox, `dim` não escurece o céu do jogo: use a peça `sky`.
+- **Não testado:** o importador de FBX do Studio, a edição de malhas em um jogo publicado, vários jogadores, celular, Linux e macOS.
+
+## 0.7.0-beta.9 · Correção do vídeo das habilidades
+
+- `rtkx fx shots --video` falhava na beta.8 com `bpy is not defined`. Agora grava o `film.mp4`, e um teste cobre o comando.
+- `rtkx update` explica quando o GitHub limita as consultas, em vez de mostrar só `403`.
+
+## 0.7.0-beta.8 · Habilidades, definição em uma chamada e modo leve
+
+### Novo
+- **Definição pelo nome em uma chamada, em qualquer linguagem do outline.** `capture` com `view:"auto"` e `query:"nome"` devolve o código exato. `file` é opcional com `--root`: o servidor procura no projeto. `query` aceita até 8 nomes e `Classe.metodo`. No terminal: `rtkx symbol PASTA nome`. Antes isso só existia para Luau e Godot, com o arquivo informado.
+- Várias definições curtas voltam juntas. As longas viram uma lista com arquivo e linhas. Funções vêm antes de variáveis locais, e o código antes dos testes. As demais ocorrências aparecem em `Also`.
+- Definições acima de 16 KiB devolvem o mapa interno em vez do texto.
+- **Aviso de versão nova** no `connect`, no máximo uma consulta por dia ao GitHub. Quem usa a estável só é avisado de estáveis. `rtkx update --off`, `RTKX_NO_UPDATE_CHECK=1` ou `CI` desligam.
+- **`rtkx update`** confere o SHA-256 e instala. `--check` só mostra. `--to VERSÃO` volta a uma versão anterior.
+
+### Criar habilidades a partir de uma imagem ou de uma ideia
+- **`rtkx fx`** mede uma imagem, cria as peças no Blender em segundo plano, compara o resultado com a imagem e gera modelos e scripts para Roblox e Godot 4. São 31 formas, incluindo raio, chama, explosão, fumaça, feixe, círculo mágico, cristais, fios e poeira.
+- **`rtkx fx plan "raio azul"`** mostra o que decidir antes de desenhar e dá peças, cores, tempos e erros comuns de nove elementos.
+- **Scripts da habilidade prontos:** tempo de espera, alcance e dano na hora do impacto. Uma parede protege quem está atrás dela. No Roblox, o servidor confere cada pedido. Gerar de novo não substitui os seus ajustes.
+- **`rtkx fx shots --frames 12`** mostra o movimento inteiro em uma imagem, com o tempo e a fase em cada quadro. A câmera se ajusta ao efeito.
+- **O corpo inteiro do personagem se move.** A IA escreve poses próprias para cada pedido, e o RTKX resolve joelhos, cotovelos, pés plantados, quadril antes da mão e o tranco dos golpes. Roda em R15, R6 e esqueletos humanos na Godot. No Roblox, não é preciso enviar animação.
+- **O efeito acompanha o corpo:** sai da mão real, percorre braços e pernas e chega ao alvo. Raios trocam de desenho enquanto queimam.
+- **Exemplos não são modelos prontos:** se a receita ainda tiver os movimentos, os tempos ou os desenhos de um exemplo, a ferramenta avisa.
+- `rtkx fx shots --video` grava `film.mp4`. `--close` mostra só o personagem.
+- O brilho dos raios usa menos triângulos: o exemplo do raio arremessado caiu de 76.098 para 21.378, com imagem quase igual.
+- Efeitos de um lugar só, como raio e explosão, aparecem no alvo. Os que têm caminho, como o feixe, saem da mão.
+- Posição e rotação aceitam tempos, `drag` freia o que foi atirado e `stretch` leva o feixe até o alvo real.
+- Oito exemplos (raio, explosão, gelo, feixe, orbe, corte e dois com o corpo: raio arremessado e salto com golpe de fogo): `rtkx fx new` lista. Skill opcional: `rtkx skill --fx`.
+- Testado com Blender 5.3, Godot 4.7.2 e Roblox Studio no Windows. No Studio: efeito, corpo em R15 e R6, golpe e dano, com um jogador e malhas refeitas a partir do FBX. **Não testado:** o importador do Studio, vários jogadores, celular, Linux e macOS.
+- `rtkx guide` ganhou 17 fichas de Roblox, Godot, Blender e pesquisa. A busca aceita palavras sem acento e sinônimos, e não mistura fichas de outro motor.
+
+### Cofre
+- A busca encontra sinônimos comuns de criação de jogos, como `vfx` e `efeito` ou `lag` e `desempenho`. A palavra exata continua valendo mais.
+
+### Modo `lean` (opcional)
+- `--tools lean` troca a ferramenta por uma de cinco campos: `q`, `file`, `rows`, `find` e `since`. As outras operações continuam em `op`. O padrão continua sendo `compact`.
+- `q` com `find` mostra só as linhas com o texto e os blocos em volta. A resposta diz que é parcial e lista as saídas escondidas. Antes de editar, leia as linhas exatas.
+- Respostas trazem um `@id` curto. Em `since`, o servidor responde `same` se nada mudou.
+- Teste pequeno: seis tarefas, duas rodadas por modo, um modelo. As 36 respostas estavam certas. Totais com o custo fixo: `lean` 2.645 e 2.750 tokens, `compact` 2.920 e 3.672, shell 4.086 e 6.314. O shell gastou menos em listar usos e em uma leitura direta de função. Não conta o reenvio do histórico a cada chamada.
+
+### Segurança
+- No Windows, nomes alternativos como `.env::$DATA`, `credentials.json.` ou o nome curto 8.3 não abrem mais arquivos bloqueados. Vale para todos os modos.
+- Erros de leitura não mostram mais o caminho completo do computador.
+
+### Luau
+- Código dentro de comentários e textos não é mais devolvido como definição. Tipos com várias linhas voltam inteiros, e atributos como `@native` não atrapalham mais a leitura.
+- A busca pelo nome também encontra constantes, tabelas, `require` e funções dentro de tabelas (`Config`, `M.Rates`, `Config.Hero`, `onJoin`). Antes, só funções e tipos. Em 234 arquivos de um jogo real, as 2.590 constantes, tabelas e `require` de nome único no topo dos arquivos passaram de nenhuma para 2.589 no lugar certo. Na restante, um tipo tem o mesmo nome e aparece primeiro.
+- Uma linha que o parser não entende não descarta mais o arquivo: as outras funções voltam com o fim marcado com `~`.
+- Tabelas acima de 16 KiB devolvem a lista das entradas, em vez de um mapa vazio.
+
+### Corrigido
+- Em JavaScript e TypeScript, `const a=1,b=2` também encontra `b`. Em Python, os atributos de classe são encontrados.
+- O Digest não marca mais linhas como `0 errors` ou `failures: 0`. Se a mesma linha tiver outro sinal de problema, ela continua marcada.
+- Com diagnósticos no log, o Digest acrescenta só 6 linhas comuns. No log do teste, a resposta caiu de 2.338 para 880 tokens. As linhas omitidas continuam disponíveis por `offset` e `recall`.
+
+### Medições
+- [Tarefas completas com e sem o RTKX](research/task-trial/README.md), com um modelo real. Ganha ao ler código pelo nome, perdia em log, onde agora empata com `grep`, e não ajuda a listar usos.
+
+### Mudou
+- O outline ignora chaves dentro de textos, comentários, templates e regex. Em 8.056 definições únicas de JavaScript e TypeScript, 6 terminaram na linha errada em relação ao parser oficial e 11 não foram encontradas. Em 4.031 de Python, nenhuma. Tipos genéricos longos em TypeScript são o ponto fraco conhecido.
+- O texto **RTKX Plus ativado** aparece uma vez, ao conectar, e não em toda resposta. `--indicator always` restaura o anterior.
+- O link do painel só é mostrado a pedido.
+- As instruções para a IA cresceram 86 tokens no total (AGENTS, skill e prompt de conexão), por causa da busca pelo nome e do aviso de versão. A definição da ferramenta caiu de 333 para 331.
+- Nomes curtos em Luau também encontram `Modulo.nome`.
+
+## 0.7.0-beta.7 · Funciona em outros computadores
+
+- **`rtkx install`** encontra Claude Code, Codex e Cursor, troca o cadastro antigo pelo desta versão, instala a skill e testa a conexão. Não precisa dos programas `claude` ou `codex` no terminal. Guarda uma cópia do cadastro anterior e não altera arquivos que não consegue interpretar. `--dry-run` só mostra. `rtkx uninstall` remove o cadastro e mantém as notas.
+- **`rtkx setup`** usa o mesmo caminho quando não encontra o programa do cliente. Antes, falhava.
+- Aviso claro quando o Node.js é anterior ao 24. O cadastro usa o caminho do Node que sobrevive a atualizações.
+- **Busca do cofre:** palavras próximas na mesma conversa valem mais, erros de uma letra são tolerados e `query` aceita uma lista de sinônimos. No teste sintético `scripts/vault-quality.cjs`, foi de 22 para 26 acertos em 30, com cerca de 30% menos tokens por resposta.
+- Testes de instalação em computador limpo no Windows, Linux e macOS.
+
+## 0.7.0-beta.6 · Cofre
+
+- **Cofre** de notas, pessoas, conversas e decisões em arquivos `.md` em `~/.rtkx/vault-PERFIL`, que também abrem no Obsidian. As notas antigas são copiadas na primeira abertura e o JSON original fica intacto.
+- **A IA consulta o cofre:** `op:"vault"` com `query` devolve só os trechos ligados ao assunto dentro de `budgetTokens` (padrão 400), com número de linha. `title` lê a nota.
+- **A IA grava só a pedido:** cria ou acrescenta. Não substitui nem apaga. Recusa textos que pareçam ter senha ou chave e oculta esses trechos nas respostas.
+- Notas ligadas a arquivos do projeto avisam quando o arquivo mudou.
+- **Painel:** aba Cofre com leitura em balões, busca, importação de conversas do WhatsApp ou `Nome: mensagem` e página por pessoa. Excluir move para `.lixeira`.
+- Exige `--memory PERFIL`. Sem perfil, a lista de ferramentas não muda. Com perfil, custa 66 tokens a mais no início da sessão. Notas de uma linha não economizam. Meça com `node scripts/vault-bench.cjs`.
+
+## 0.7.0-beta.5 · Godot e menos desperdício
+
+- **Godot 4:** `view:"auto"` mapeia scripts `.gd` e devolve uma função, classe, sinal ou variável pelo nome. Cenas `.tscn`, recursos `.tres` e `project.godot` viram registros, com busca por caminho do nó. `graph` mostra scripts, instâncias, sinais, autoloads, `extends`, `preload` e chamadas.
+- **Correção:** o mapa genérico omitia sem aviso nós com `groups=[...]` e deixava as propriedades fora do intervalo do nó.
+- **Studio:** `script_grep` e `get_console_output` também passam pelo RTKX, com digest e recall. As instruções pedem que as leituras do Studio usem o RTKX em vez da chamada direta.
+- **`--root auto`:** o servidor usa a pasta do projeto aberto no cliente. Recusa a pasta pessoal e a raiz do disco, e `connect` informa o motivo em `rootError`.
+- Indicador **RTKX Plus ativado** em negrito no rodapé das respostas (`chatIndicator.markdown`).
+- Pastas geradas `.godot` e `.import` ficam fora de listagens, buscas e capturas.
+- Skill opcional `rtkx skill --godot` e `scripts/godot-bench.cjs`, que mede um projeto local e imprime só totais.
+- Inclui as duas entregas abaixo, antes não publicadas.
+
+## Não publicado · economia visível e skills
+
+- Opção `--budget N` para acompanhar o consumo medido por perfil e período, com saldo ou excesso em texto e JSON. O relatório distingue chamadas sem medição, períodos sem dados e ausência de fontes para comparação.
+- `rtkx connect` mostra o uso e evita exibir o endereço expirado do painel temporário.
+- `rtkx savings [PERFIL] [DIAS] [--json]`: tokens economizados, porcentagem, consumo e operações que mais gastam, com tokens por chamada. Só números agregados.
+- Painel: a economia vira o destaque (“N tokens economizados · X% abaixo das fontes”), com a nova lista **Onde os tokens vão** e economia por dia no gráfico. A lista de skills também lê `~/.claude/skills`.
+- Skill `rtkx` 8% menor (390 → 358 tokens), com regras medidas: ler direto arquivos pequenos e intervalos únicos; repetir recall depois da compactação.
+- Novas skills opcionais: `rtkx-roblox` (Studio, Luau e Blender) e `rtkx-economia`. `rtkx skill --roblox`, `--economia` ou `--all`. Só `rtkx` é instalada por padrão.
+- README: tabela da economia nas 23 tarefas sintéticas, incluindo os 3 casos em que o RTKX custa mais.
+
+## Não publicado · menos chamadas desperdiçadas
+
+Medido em 151 chamadas reais do RTKX em sessões do Claude Code (22 com erro):
+
+- `rtkx map DIR` e `rtkx read DIR` listam a pasta (600 e 1400 bytes, como antes) em vez de falhar com `Expected regular file`.
+- `-v`, `-V` e `version` mostram a versão. Antes imprimiam a ajuda inteira (~4 KB).
+- Erro de uso mostra só as linhas do comando (~60–100 bytes) em vez da ajuda inteira (~4 KB, ~1.000 tokens).
+- MCP `capture` aceita caminho absoluto dentro de `--root`, com os mesmos bloqueios de segredos, pastas vendorizadas e links que saem da raiz. Fora da raiz continua recusado, e o erro diz qual é a raiz.
+- Avaliado e recusado: não reenviar um `recall` repetido. Todas as 9 repetições encontradas vieram depois de compactação de contexto, quando o modelo realmente tinha perdido o conteúdo.
+
+## 0.7.0-beta.4
+
+- Painel 3D com carro esportivo, transições entre modelos, passeio automático e controles responsivos.
+- Modo econômico opcional em Configurações. Limita a resolução do canvas e reduz a frequência de desenho entre interações.
+
+## Não publicado · seleção de skills experimental
+
+- `skills-find ... auto` e `capture view skills-auto`, opt-in, com limite manual preservado.
+- Benchmark de seleção, custo de erros, cache frio/quente e casos de desafio, sem alegação de economia global.
+- Histórico de uso diferencia os modos `skills` e `skills-auto`.
+- Protótipo local skill-only de plugin Codex; não registra MCP automaticamente.
+- Versão do pacote mantida até validação de release.
+- Gateway separado experimental com menu de capacidades, aprovação local e transporte STDIO; candidato HTTP loopback. Nenhuma alteração no catálogo do Core.
+
+## 0.7.0-beta.3 · Leitura adaptativa
+
+- Intervalos exatos em uma chamada e revalidação de vistas com since.
+- Registros JSON e JSONL paginados, campos aninhados, coordenadas e orçamento por resposta.
+- Busca com intervalos compactos, pacotes MCP reversíveis e contador o200k_base otimizado.
+- Skill opcional rtkx-bench e [23 comparações locais](RESULTS.md).
+
+## 0.7.0-beta.2 · Busca por escopo e paginação verificada
+
+- Busca de até oito termos em uma passagem, filtros por caminho e continuação com `--offset` sem orçamento obrigatório.
+- Contagem de linhas e arquivos sem prévias com `--count` ou `countOnly:true`.
+- Verificação opcional com `stamp` para detectar mudanças entre páginas. Funciona no terminal e nos dois modos do MCP.
+- Seleção do maior prefixo que cabe no orçamento com menos tokenizações. O MCP compartilha o contador e mostra `usage.searchBudget` com os totais da sessão.
+- A busca preserva os emojis nas bordas das prévias, percorre as linhas sem criar uma lista do arquivo inteiro e aceita arquivos que completam exatamente o teto de 32 MiB.
+- O bloqueio de pastas ignora diferenças de caixa. O arquivo de controle `.git` das cópias de trabalho também fica bloqueado.
+- [Estudo sintético reproduzível](RESULTS.md) com `npm run bench:search`.
+
+## 0.7.0-beta.1 · Busca, orçamento e ferramentas externas
+
+- Busca literal no projeto, paginação por offset e cache em memória por SHA-256.
+- Orçamento de tokens com reconstrução dos hits e métricas comparáveis.
+- Benchmark comunitário sintético com submissão voluntária.
+- Catálogos MCP seletivos, descoberta stdio, codec reversível e chamadas explícitas, incluindo lotes e roteamento sequencial entre servidores.
+- Prévia pública experimental: mantém a 0.6.0 como estável. Não é proxy transparente nem sandbox. Sem telemetria automática e sem alegação de economia global de agentes.
+
 ## 0.6.0 · Consultas automáticas e registros reversíveis
 
 - O modo auto escolhe entre leitura direta, símbolos, Digest, função Luau e registros compactados. Valores comuns, sequências de nomes, propriedades, malhas, materiais e caminhos são verificados por reconstrução local.
@@ -28,3 +240,11 @@
 ### Compatibilidade
 - `connect usage:true` agora devolve o campo `usage` (antes `priorUsage`), com `savedBytes`, `savedTokens` e `lifetime`.
 - Os comandos, vistas e parâmetros da 0.4 continuam iguais.
+
+### Próxima prévia — etapa 2 experimental (não publicada)
+
+- Catálogos heterogêneos `tools-auto-v2` / `tools-v2`, expansão local e seleção de formato por custo medido.
+- Reuso de metadados `skills-verified` por recibo de sessão, com revalidação e fallback integral.
+- `strategy-audit`: auditoria pareada de custo total e qualidade, somente shadow mode.
+- Métricas agregadas no painel temporário; flag MCP `--experimental next-context` mantém a listagem padrão.
+- Testes e benchmark reproduzível, resultados de bytes e regressões documentados; integração MCP real pendente.

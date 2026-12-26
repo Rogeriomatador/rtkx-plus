@@ -1,0 +1,31 @@
+{
+  "node": "22.16.0",
+  "npm": "10.9.2",
+  "requiredNode": ">=24",
+  "baseline": {
+    "pass": 86,
+    "fail": 56
+  },
+  "stage4": {
+    "pass": 96,
+    "fail": 58
+  },
+  "targeted": {
+    "pass": 46,
+    "fail": 0
+  },
+  "python": {
+    "pass": 2,
+    "fail": 0
+  },
+  "newFailures": [
+    "real MCP range batch compact is opt-in, exact and bounded",
+    "real MCP range batch standard is opt-in, exact and bounded"
+  ],
+  "missing": [
+    "@modelcontextprotocol/sdk",
+    "js-tiktoken/ranks/o200k_base"
+  ],
+  "registry": "DNS resolution failed",
+  "benchmark": "80 local UTF-8 byte observations; tokenizer mode blocked"
+}

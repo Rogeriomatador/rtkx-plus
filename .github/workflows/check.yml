@@ -1,10 +1,11 @@
 name: Testes
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   verify:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -16,11 +17,74 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: npm test
+      # Optional parser is installed only in CI, not in the RTKX Core package.
+      - run: npm install --no-save --package-lock=false --ignore-scripts typescript@5.8.3
+      - name: Collect independent release evidence
+        if: always()
+        shell: bash
+        run: |
+          export RTKX_CONTEXT_PARSER="$(node -p 'try { require.resolve("typescript") } catch { "" }')"
+          npm run validation:matrix -- --out release-evidence --consumer-install
+      - name: Collect experimental simulator evidence (not policy promotion)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p release-evidence
+          node scripts/simulator-v2.cjs --tokens > release-evidence/simulator-v2-tokens.tmp
+          mv release-evidence/simulator-v2-tokens.tmp release-evidence/simulator-v2-tokens.json
+      - name: Collect expanded adaptive strategy evidence (not policy promotion)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p release-evidence
+          node scripts/adaptive-strategy-bench.cjs --tokens > release-evidence/adaptive-strategy-tokens.tmp
+          mv release-evidence/adaptive-strategy-tokens.tmp release-evidence/adaptive-strategy-tokens.json
+      - name: Collect experimental receipt retention evidence (not policy promotion)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p release-evidence
+          node scripts/receipt-retention-bench.cjs --tokens > release-evidence/receipt-retention-tokens.tmp
+          mv release-evidence/receipt-retention-tokens.tmp release-evidence/receipt-retention-tokens.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-validation-${{ matrix.os }}
+          path: release-evidence/
       - run: python -m unittest discover -s blender
+        if: always()
       - run: node scripts/charts.cjs
       - run: git diff --exit-code -- docs
       - run: node rtkx.cjs connect --tools compact --file example.luau
       - run: node rtkx.cjs connect --tools compact --root .
       - run: node rtkx.cjs outline example.luau
       - run: npm pack --ignore-scripts
+  # What another person does: packed release, empty home folder, no claude or codex on PATH.
+  fresh-computer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
+    # GitHub often has no free arm64 Mac. macos-15-intel still has to pass.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: node --test vault.test.cjs install.test.cjs dashboard.test.cjs symbol.test.cjs update.test.cjs session.test.cjs
+      - run: npm pack --ignore-scripts
+      - name: Install the package and register it
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g --ignore-scripts ./rtkx-plus-local-*.tgz
+          cd "$RUNNER_TEMP"
+          mkdir "pasta com espaço" && cd "pasta com espaço"
+          rtkx install claude codex cursor
+          rtkx install claude codex cursor
+          rtkx uninstall claude codex cursor

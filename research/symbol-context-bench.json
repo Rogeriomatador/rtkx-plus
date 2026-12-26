@@ -1,0 +1,1304 @@
+{
+  "unit": "UTF-8 bytes, not tokens",
+  "node": "v22.16.0",
+  "parser": "5.8.3",
+  "scope": "Local handlers with exact physical source assertions. Counts named requests, responses, fixed strategy instructions cold/lost; excludes common/extra catalog, protocol, reasoning and model outputs. Oracle gives required ranges and missing targets; no actual agent. All strategies except symbol-context direct use retained Range Batch receipts for repeated range reads. Edited changes one physical line; lost clears client receipts. No network.",
+  "observations": [
+    {
+      "scenario": "small",
+      "mode": "full",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 103,
+          "response": 486,
+          "instructions": 559,
+          "sourceBytes": 168,
+          "extraSourceBytes": 84,
+          "fallbacks": 0,
+          "elapsedMs": 3.0224659999999517,
+          "total": 1148
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 132,
+          "response": 354,
+          "instructions": 0,
+          "sourceBytes": 168,
+          "extraSourceBytes": 84,
+          "fallbacks": 0,
+          "elapsedMs": 0.6491239999999721,
+          "total": 486
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 132,
+          "response": 412,
+          "instructions": 0,
+          "sourceBytes": 195,
+          "extraSourceBytes": 84,
+          "fallbacks": 0,
+          "elapsedMs": 0.6134910000000104,
+          "total": 544
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 103,
+          "response": 515,
+          "instructions": 559,
+          "sourceBytes": 195,
+          "extraSourceBytes": 84,
+          "fallbacks": 0,
+          "elapsedMs": 0.5391099999999938,
+          "total": 1177
+        }
+      ]
+    },
+    {
+      "scenario": "small",
+      "mode": "known",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 103,
+          "response": 398,
+          "instructions": 559,
+          "sourceBytes": 168,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.39254300000004605,
+          "total": 1060
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 132,
+          "response": 398,
+          "instructions": 0,
+          "sourceBytes": 168,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.3196649999999863,
+          "total": 530
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 132,
+          "response": 427,
+          "instructions": 0,
+          "sourceBytes": 195,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.5502060000000029,
+          "total": 559
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 103,
+          "response": 427,
+          "instructions": 559,
+          "sourceBytes": 195,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.2712429999999699,
+          "total": 1089
+        }
+      ]
+    },
+    {
+      "scenario": "small",
+      "mode": "plan",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 2,
+          "request": 204,
+          "response": 907,
+          "instructions": 732,
+          "sourceBytes": 336,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 9.214076000000034,
+          "total": 1843
+        },
+        {
+          "phase": "warm",
+          "calls": 2,
+          "request": 233,
+          "response": 907,
+          "instructions": 0,
+          "sourceBytes": 336,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 1.1394510000000082,
+          "total": 1140
+        },
+        {
+          "phase": "edited",
+          "calls": 2,
+          "request": 233,
+          "response": 943,
+          "instructions": 0,
+          "sourceBytes": 390,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 1.922222999999974,
+          "total": 1176
+        },
+        {
+          "phase": "lost",
+          "calls": 2,
+          "request": 204,
+          "response": 943,
+          "instructions": 732,
+          "sourceBytes": 390,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 1.309172999999987,
+          "total": 1879
+        }
+      ]
+    },
+    {
+      "scenario": "small",
+      "mode": "symbol",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 104,
+          "response": 703,
+          "instructions": 706,
+          "sourceBytes": 168,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 1.0135950000000093,
+          "total": 1513
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 104,
+          "response": 703,
+          "instructions": 0,
+          "sourceBytes": 168,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.6077720000000113,
+          "total": 807
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 104,
+          "response": 739,
+          "instructions": 0,
+          "sourceBytes": 195,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.5991690000000176,
+          "total": 843
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 104,
+          "response": 739,
+          "instructions": 706,
+          "sourceBytes": 195,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.44592199999999593,
+          "total": 1549
+        }
+      ]
+    },
+    {
+      "scenario": "narrow",
+      "mode": "full",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 105,
+          "response": 18754,
+          "instructions": 559,
+          "sourceBytes": 18051,
+          "extraSourceBytes": 17610,
+          "fallbacks": 0,
+          "elapsedMs": 3.2042560000000435,
+          "total": 19418
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 134,
+          "response": 356,
+          "instructions": 0,
+          "sourceBytes": 18051,
+          "extraSourceBytes": 17610,
+          "fallbacks": 0,
+          "elapsedMs": 3.356242000000009,
+          "total": 490
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 134,
+          "response": 416,
+          "instructions": 0,
+          "sourceBytes": 18078,
+          "extraSourceBytes": 17610,
+          "fallbacks": 0,
+          "elapsedMs": 3.515668000000005,
+          "total": 550
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 105,
+          "response": 18783,
+          "instructions": 559,
+          "sourceBytes": 18078,
+          "extraSourceBytes": 17610,
+          "fallbacks": 0,
+          "elapsedMs": 1.8092659999999796,
+          "total": 19447
+        }
+      ]
+    },
+    {
+      "scenario": "narrow",
+      "mode": "known",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 104,
+          "response": 763,
+          "instructions": 559,
+          "sourceBytes": 18051,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.4840379999999982,
+          "total": 1426
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 133,
+          "response": 355,
+          "instructions": 0,
+          "sourceBytes": 18051,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.5975970000000075,
+          "total": 488
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 133,
+          "response": 413,
+          "instructions": 0,
+          "sourceBytes": 18078,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.7017720000000054,
+          "total": 546
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 104,
+          "response": 792,
+          "instructions": 559,
+          "sourceBytes": 18078,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.8327360000000112,
+          "total": 1455
+        }
+      ]
+    },
+    {
+      "scenario": "narrow",
+      "mode": "plan",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 2,
+          "request": 205,
+          "response": 1274,
+          "instructions": 732,
+          "sourceBytes": 36102,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 3.608795999999984,
+          "total": 2211
+        },
+        {
+          "phase": "warm",
+          "calls": 2,
+          "request": 234,
+          "response": 866,
+          "instructions": 0,
+          "sourceBytes": 36102,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 2.4990290000000073,
+          "total": 1100
+        },
+        {
+          "phase": "edited",
+          "calls": 2,
+          "request": 234,
+          "response": 931,
+          "instructions": 0,
+          "sourceBytes": 36156,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 2.583153999999979,
+          "total": 1165
+        },
+        {
+          "phase": "lost",
+          "calls": 2,
+          "request": 205,
+          "response": 1310,
+          "instructions": 732,
+          "sourceBytes": 36156,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 2.1069870000000037,
+          "total": 2247
+        }
+      ]
+    },
+    {
+      "scenario": "narrow",
+      "mode": "symbol",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 104,
+          "response": 1070,
+          "instructions": 706,
+          "sourceBytes": 18051,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 1.1172280000000114,
+          "total": 1880
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 104,
+          "response": 1070,
+          "instructions": 0,
+          "sourceBytes": 18051,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.643004000000019,
+          "total": 1174
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 104,
+          "response": 1106,
+          "instructions": 0,
+          "sourceBytes": 18078,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.7467880000000378,
+          "total": 1210
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 104,
+          "response": 1106,
+          "instructions": 706,
+          "sourceBytes": 18078,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.7309349999999881,
+          "total": 1916
+        }
+      ]
+    },
+    {
+      "scenario": "wide",
+      "mode": "full",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 105,
+          "response": 6702,
+          "instructions": 559,
+          "sourceBytes": 6252,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.5124410000000239,
+          "total": 7366
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 134,
+          "response": 356,
+          "instructions": 0,
+          "sourceBytes": 6252,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.5688749999999914,
+          "total": 490
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 134,
+          "response": 417,
+          "instructions": 0,
+          "sourceBytes": 6279,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.7709239999999795,
+          "total": 551
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 105,
+          "response": 6731,
+          "instructions": 559,
+          "sourceBytes": 6279,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.5019850000000474,
+          "total": 7395
+        }
+      ]
+    },
+    {
+      "scenario": "wide",
+      "mode": "known",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 137,
+          "response": 6702,
+          "instructions": 559,
+          "sourceBytes": 6252,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.6297340000000418,
+          "total": 7398
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 166,
+          "response": 356,
+          "instructions": 0,
+          "sourceBytes": 6252,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.5255910000000199,
+          "total": 522
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 166,
+          "response": 417,
+          "instructions": 0,
+          "sourceBytes": 6279,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 1.0993609999999876,
+          "total": 583
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 137,
+          "response": 6731,
+          "instructions": 559,
+          "sourceBytes": 6279,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.540602999999976,
+          "total": 7427
+        }
+      ]
+    },
+    {
+      "scenario": "wide",
+      "mode": "plan",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 2,
+          "request": 245,
+          "response": 7416,
+          "instructions": 732,
+          "sourceBytes": 12504,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 1.2081640000000107,
+          "total": 8393
+        },
+        {
+          "phase": "warm",
+          "calls": 2,
+          "request": 274,
+          "response": 1070,
+          "instructions": 0,
+          "sourceBytes": 12504,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 1.0605639999999994,
+          "total": 1344
+        },
+        {
+          "phase": "edited",
+          "calls": 2,
+          "request": 274,
+          "response": 1138,
+          "instructions": 0,
+          "sourceBytes": 12558,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 1.0857220000000325,
+          "total": 1412
+        },
+        {
+          "phase": "lost",
+          "calls": 2,
+          "request": 245,
+          "response": 7452,
+          "instructions": 732,
+          "sourceBytes": 12558,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.7181259999999838,
+          "total": 8429
+        }
+      ]
+    },
+    {
+      "scenario": "wide",
+      "mode": "symbol",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 143,
+          "response": 7212,
+          "instructions": 706,
+          "sourceBytes": 6252,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.5157159999999976,
+          "total": 8061
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 143,
+          "response": 7212,
+          "instructions": 0,
+          "sourceBytes": 6252,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.5436169999999834,
+          "total": 7355
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 143,
+          "response": 7248,
+          "instructions": 0,
+          "sourceBytes": 6279,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.6863589999999817,
+          "total": 7391
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 143,
+          "response": 7248,
+          "instructions": 706,
+          "sourceBytes": 6279,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.736001999999985,
+          "total": 8097
+        }
+      ]
+    },
+    {
+      "scenario": "hidden-effect",
+      "mode": "full",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 104,
+          "response": 4287,
+          "instructions": 559,
+          "sourceBytes": 3893,
+          "extraSourceBytes": 3143,
+          "fallbacks": 0,
+          "elapsedMs": 0.32184800000004543,
+          "total": 4950
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 133,
+          "response": 355,
+          "instructions": 0,
+          "sourceBytes": 3893,
+          "extraSourceBytes": 3143,
+          "fallbacks": 0,
+          "elapsedMs": 0.26777699999996685,
+          "total": 488
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 133,
+          "response": 414,
+          "instructions": 0,
+          "sourceBytes": 3920,
+          "extraSourceBytes": 3143,
+          "fallbacks": 0,
+          "elapsedMs": 0.386634000000015,
+          "total": 547
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 104,
+          "response": 4316,
+          "instructions": 559,
+          "sourceBytes": 3920,
+          "extraSourceBytes": 3143,
+          "fallbacks": 0,
+          "elapsedMs": 0.2713529999999764,
+          "total": 4979
+        }
+      ]
+    },
+    {
+      "scenario": "hidden-effect",
+      "mode": "known",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 113,
+          "response": 1081,
+          "instructions": 559,
+          "sourceBytes": 3893,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.15023300000001427,
+          "total": 1753
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 142,
+          "response": 355,
+          "instructions": 0,
+          "sourceBytes": 3893,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.618898999999999,
+          "total": 497
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 142,
+          "response": 414,
+          "instructions": 0,
+          "sourceBytes": 3920,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.23658100000000104,
+          "total": 556
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 113,
+          "response": 1110,
+          "instructions": 559,
+          "sourceBytes": 3920,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.14430400000003374,
+          "total": 1782
+        }
+      ]
+    },
+    {
+      "scenario": "hidden-effect",
+      "mode": "plan",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 3,
+          "request": 309,
+          "response": 1956,
+          "instructions": 732,
+          "sourceBytes": 11679,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.8554300000000126,
+          "total": 2997
+        },
+        {
+          "phase": "warm",
+          "calls": 3,
+          "request": 367,
+          "response": 1274,
+          "instructions": 0,
+          "sourceBytes": 11679,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.5129210000000057,
+          "total": 1641
+        },
+        {
+          "phase": "edited",
+          "calls": 3,
+          "request": 367,
+          "response": 1332,
+          "instructions": 0,
+          "sourceBytes": 11760,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.5457100000000423,
+          "total": 1699
+        },
+        {
+          "phase": "lost",
+          "calls": 3,
+          "request": 309,
+          "response": 1985,
+          "instructions": 732,
+          "sourceBytes": 11760,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.5644669999999792,
+          "total": 3026
+        }
+      ]
+    },
+    {
+      "scenario": "hidden-effect",
+      "mode": "symbol",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 2,
+          "request": 207,
+          "response": 1752,
+          "instructions": 706,
+          "sourceBytes": 7786,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.37315399999999954,
+          "total": 2665
+        },
+        {
+          "phase": "warm",
+          "calls": 2,
+          "request": 236,
+          "response": 1485,
+          "instructions": 0,
+          "sourceBytes": 7786,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.38425000000000864,
+          "total": 1721
+        },
+        {
+          "phase": "edited",
+          "calls": 2,
+          "request": 236,
+          "response": 1543,
+          "instructions": 0,
+          "sourceBytes": 7840,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.9828489999999874,
+          "total": 1779
+        },
+        {
+          "phase": "lost",
+          "calls": 2,
+          "request": 207,
+          "response": 1781,
+          "instructions": 706,
+          "sourceBytes": 7840,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.5486239999999611,
+          "total": 2694
+        }
+      ]
+    },
+    {
+      "scenario": "ambiguous",
+      "mode": "full",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 104,
+          "response": 1470,
+          "instructions": 559,
+          "sourceBytes": 1134,
+          "extraSourceBytes": 1063,
+          "fallbacks": 0,
+          "elapsedMs": 0.15079399999996213,
+          "total": 2133
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 133,
+          "response": 355,
+          "instructions": 0,
+          "sourceBytes": 1134,
+          "extraSourceBytes": 1063,
+          "fallbacks": 0,
+          "elapsedMs": 0.13330799999999954,
+          "total": 488
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 133,
+          "response": 437,
+          "instructions": 0,
+          "sourceBytes": 1161,
+          "extraSourceBytes": 1063,
+          "fallbacks": 0,
+          "elapsedMs": 0.18617599999998902,
+          "total": 570
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 104,
+          "response": 1499,
+          "instructions": 559,
+          "sourceBytes": 1161,
+          "extraSourceBytes": 1063,
+          "fallbacks": 0,
+          "elapsedMs": 0.1650549999999953,
+          "total": 2162
+        }
+      ]
+    },
+    {
+      "scenario": "ambiguous",
+      "mode": "known",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 107,
+          "response": 383,
+          "instructions": 559,
+          "sourceBytes": 1134,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.112858000000017,
+          "total": 1049
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 136,
+          "response": 383,
+          "instructions": 0,
+          "sourceBytes": 1134,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.08992299999999886,
+          "total": 519
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 136,
+          "response": 412,
+          "instructions": 0,
+          "sourceBytes": 1161,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.11444000000000187,
+          "total": 548
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 107,
+          "response": 412,
+          "instructions": 559,
+          "sourceBytes": 1161,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.11881599999998116,
+          "total": 1078
+        }
+      ]
+    },
+    {
+      "scenario": "ambiguous",
+      "mode": "plan",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 2,
+          "request": 204,
+          "response": 942,
+          "instructions": 732,
+          "sourceBytes": 2268,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 1.1901859999999829,
+          "total": 1878
+        },
+        {
+          "phase": "warm",
+          "calls": 2,
+          "request": 233,
+          "response": 942,
+          "instructions": 0,
+          "sourceBytes": 2268,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.3616260000000011,
+          "total": 1175
+        },
+        {
+          "phase": "edited",
+          "calls": 2,
+          "request": 233,
+          "response": 990,
+          "instructions": 0,
+          "sourceBytes": 2322,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.9767699999999877,
+          "total": 1223
+        },
+        {
+          "phase": "lost",
+          "calls": 2,
+          "request": 204,
+          "response": 990,
+          "instructions": 732,
+          "sourceBytes": 2322,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.4022669999999948,
+          "total": 1926
+        }
+      ]
+    },
+    {
+      "scenario": "ambiguous",
+      "mode": "symbol",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 2,
+          "request": 207,
+          "response": 988,
+          "instructions": 706,
+          "sourceBytes": 2268,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.6718669999999634,
+          "total": 1901
+        },
+        {
+          "phase": "warm",
+          "calls": 2,
+          "request": 236,
+          "response": 988,
+          "instructions": 0,
+          "sourceBytes": 2268,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.5088359999999739,
+          "total": 1224
+        },
+        {
+          "phase": "edited",
+          "calls": 2,
+          "request": 236,
+          "response": 1036,
+          "instructions": 0,
+          "sourceBytes": 2322,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.685626999999954,
+          "total": 1272
+        },
+        {
+          "phase": "lost",
+          "calls": 2,
+          "request": 207,
+          "response": 1036,
+          "instructions": 706,
+          "sourceBytes": 2322,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.42122600000004695,
+          "total": 1949
+        }
+      ]
+    },
+    {
+      "scenario": "missing",
+      "mode": "full",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 104,
+          "response": 3013,
+          "instructions": 559,
+          "sourceBytes": 2646,
+          "extraSourceBytes": 2103,
+          "fallbacks": 0,
+          "elapsedMs": 0.2158099999999763,
+          "total": 3676
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 133,
+          "response": 355,
+          "instructions": 0,
+          "sourceBytes": 2646,
+          "extraSourceBytes": 2103,
+          "fallbacks": 0,
+          "elapsedMs": 0.2343569999999886,
+          "total": 488
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 133,
+          "response": 415,
+          "instructions": 0,
+          "sourceBytes": 2673,
+          "extraSourceBytes": 2103,
+          "fallbacks": 0,
+          "elapsedMs": 0.3136559999999804,
+          "total": 548
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 104,
+          "response": 3042,
+          "instructions": 559,
+          "sourceBytes": 2673,
+          "extraSourceBytes": 2103,
+          "fallbacks": 0,
+          "elapsedMs": 0.4027479999999741,
+          "total": 3705
+        }
+      ]
+    },
+    {
+      "scenario": "missing",
+      "mode": "known",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 1,
+          "request": 104,
+          "response": 867,
+          "instructions": 559,
+          "sourceBytes": 2646,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.13934699999998656,
+          "total": 1530
+        },
+        {
+          "phase": "warm",
+          "calls": 1,
+          "request": 133,
+          "response": 355,
+          "instructions": 0,
+          "sourceBytes": 2646,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.12166100000001734,
+          "total": 488
+        },
+        {
+          "phase": "edited",
+          "calls": 1,
+          "request": 133,
+          "response": 414,
+          "instructions": 0,
+          "sourceBytes": 2673,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.3294089999999983,
+          "total": 547
+        },
+        {
+          "phase": "lost",
+          "calls": 1,
+          "request": 104,
+          "response": 896,
+          "instructions": 559,
+          "sourceBytes": 2673,
+          "extraSourceBytes": 0,
+          "fallbacks": 0,
+          "elapsedMs": 0.3879360000000247,
+          "total": 1559
+        }
+      ]
+    },
+    {
+      "scenario": "missing",
+      "mode": "plan",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 2,
+          "request": 205,
+          "response": 1341,
+          "instructions": 732,
+          "sourceBytes": 5292,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.6392089999999939,
+          "total": 2278
+        },
+        {
+          "phase": "warm",
+          "calls": 2,
+          "request": 234,
+          "response": 829,
+          "instructions": 0,
+          "sourceBytes": 5292,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.9539460000000304,
+          "total": 1063
+        },
+        {
+          "phase": "edited",
+          "calls": 2,
+          "request": 234,
+          "response": 888,
+          "instructions": 0,
+          "sourceBytes": 5346,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 1.0051619999999843,
+          "total": 1122
+        },
+        {
+          "phase": "lost",
+          "calls": 2,
+          "request": 205,
+          "response": 1370,
+          "instructions": 732,
+          "sourceBytes": 5346,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.3978000000000179,
+          "total": 2307
+        }
+      ]
+    },
+    {
+      "scenario": "missing",
+      "mode": "symbol",
+      "phases": [
+        {
+          "phase": "cold",
+          "calls": 2,
+          "request": 208,
+          "response": 1387,
+          "instructions": 706,
+          "sourceBytes": 5292,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.5077030000000491,
+          "total": 2301
+        },
+        {
+          "phase": "warm",
+          "calls": 2,
+          "request": 237,
+          "response": 875,
+          "instructions": 0,
+          "sourceBytes": 5292,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.4371590000000083,
+          "total": 1112
+        },
+        {
+          "phase": "edited",
+          "calls": 2,
+          "request": 237,
+          "response": 934,
+          "instructions": 0,
+          "sourceBytes": 5346,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 1.3737890000000448,
+          "total": 1171
+        },
+        {
+          "phase": "lost",
+          "calls": 2,
+          "request": 208,
+          "response": 1416,
+          "instructions": 706,
+          "sourceBytes": 5346,
+          "extraSourceBytes": 0,
+          "fallbacks": 1,
+          "elapsedMs": 0.5898050000000126,
+          "total": 2330
+        }
+      ]
+    }
+  ]
+}

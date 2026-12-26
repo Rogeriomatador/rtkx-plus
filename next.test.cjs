@@ -66,9 +66,26 @@ test('guide entries have a source, a check and a distinct searchable key',()=>{
   assert.equal(new Set(cards.map(c=>c.id)).size,cards.length)
   for(const card of cards){
     assert.ok(card.check && card.question.endsWith('?') && card.method)
-    assert.ok(['create.roblox.com','docs.blender.org','nodejs.org','developer.mozilla.org','docs.python.org'].includes(new URL(card.source).hostname))
+    assert.ok(['create.roblox.com','docs.blender.org','nodejs.org','developer.mozilla.org','docs.python.org','docs.godotengine.org'].includes(new URL(card.source).hostname))
     assert.ok(require('./guide.cjs').guide(card.id,1).startsWith(card.id+'\n'))
   }
+})
+test('benchmark skill installs independently and preserves a customized copy',t=>{
+  const {run}=require('./rtkx.cjs')
+  const root=tmp(t),regular=path.join(root,'rtkx'),bench=path.join(root,'rtkx-bench')
+  assert.throws(()=>run(['skill','--bad']))
+  assert.throws(()=>run(['skill','--bench',bench,'wrong']))
+  run(['skill',regular])
+  run(['skill','--bench',bench])
+  run(['skill','--bench',bench])
+  for(const name of ['rtkx','rtkx-bench']){
+    const content=fs.readFileSync(path.join(root,name,'SKILL.md'),'utf8')
+    assert.ok(content.replaceAll('\r\n','\n').startsWith('---\nname: '+name+'\n'))
+  }
+  const file=path.join(bench,'SKILL.md')
+  fs.writeFileSync(file,'custom skill')
+  assert.throws(()=>run(['skill','--bench',bench]),/differs/)
+  assert.equal(fs.readFileSync(file,'utf8'),'custom skill')
 })
 test('compact stdio client verifies connection, exact recall, refresh, stats and prompt',async t=>{
   const f=path.join(tmp(t),'demo.txt')
@@ -84,7 +101,11 @@ test('compact stdio client verifies connection, exact recall, refresh, stats and
   }
   assert.equal(JSON.parse(await call('connect')).studio,'not configured')
   assert.equal((await client.listPrompts()).prompts[0].name,'connect-rtkx')
-  assert.match((await client.getPrompt({name:'connect-rtkx'})).messages[0].content.text,/conexão/i)
+  const prompt=(await client.getPrompt({name:'connect-rtkx'})).messages[0].content.text
+  assert.match(prompt,/conexão/i)
+  assert.match(prompt,/"video":true,"usage":true/)
+  assert.doesNotMatch(prompt,/gerador compatível|16:9/)
+  assert.ok(require('./token-counter.cjs').tokenCount(prompt)<120)
   const view=await call('capture',{file:'f1',query:'B',take:2})
   assert.ok(view.endsWith('\nB\nC'))
   const id=view.split(' ')[0]
@@ -102,5 +123,8 @@ test('compact stdio client verifies connection, exact recall, refresh, stats and
   assert.equal(recheck.viewUnchanged,true)
   assert.ok((await client.callTool({name:'rtkx',arguments:{op:'capture',file:'f1',view:'trace',take:3}})).isError)
   assert.ok(usage.replyTokens>usage.sourceTokens)
+  assert.equal(usage.netTokens,usage.sourceTokens-usage.requestTokens-usage.replyTokens)
+  assert.ok(usage.netTokens<0)
+  assert.equal(usage.savedTokens,0)
   assert.ok((await client.callTool({name:'rtkx',arguments:{op:'studio',source:'execute_luau'}})).isError)
 })

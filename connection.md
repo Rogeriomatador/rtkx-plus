@@ -1,6 +1,6 @@
 # Conecte ao RTKX Plus
 
-Se a ferramenta connect estiver listada (modo normal ou cliente com MCP Apps), chame-a com {"video":true,"usage":true}: o clipe pode tocar na própria conversa. No modo compacto chame rtkx com {"op":"connect","video":true,"usage":true}. Depois, prefira outline ou digest antes de ler arquivos inteiros. Informe a versão recebida, o número de arquivos autorizados e o estado do Studio em uma frase. Se faltar o servidor, consulte o guia de instalação em https://github.com/Rogeriomatador/rtkx-plus e use o cadastro apropriado ao cliente local. Se houver erro, mostre o erro sem anunciar sucesso. Falha ou ausência do Studio não invalida uma sessão MCP local já verificada. Não exiba dados privados. Use o link do clipe somente após confirmação do MCP. Para as próximas consultas use graph, trace, group ou select quando forem adequados. Releia trechos exatos antes de editar.
+Chame connect {"video":true,"usage":true} ou rtkx com "op":"connect" e os mesmos parâmetros. Informe versão, escopo, uso e Studio separadamente. Após conexão, mostre o vídeo uma vez e chatIndicator.markdown uma vez. Mostre a URL de dashboard só a pedido. Se vier update ou skill, avise e só rode o comando a pedido. Preserve erros e privacidade. Nas mensagens seguintes, siga o campo session: continue no RTKX sem novo pedido.
 
 ## Prompt de vídeo para um gerador compatível
 

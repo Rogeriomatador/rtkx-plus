@@ -1,0 +1,156 @@
+{
+  "node": "v24.19.0",
+  "platform": "win32",
+  "arch": "x64",
+  "reference": "js-tiktoken 1.0.21",
+  "encoding": "o200k_base",
+  "rounds": 5,
+  "warmups": 1,
+  "unit": "median ms per call",
+  "cases": [
+    {
+      "name": "short",
+      "bytes": 59,
+      "tokens": 25,
+      "repeats": 1000,
+      "referenceMs": 0.02499,
+      "counterMs": 0.00528,
+      "samplesMs": {
+        "reference": [
+          0.02273,
+          0.02728,
+          0.02499,
+          0.02484,
+          0.02652
+        ],
+        "counter": [
+          0.00574,
+          0.00496,
+          0.00541,
+          0.00509,
+          0.00528
+        ]
+      }
+    },
+    {
+      "name": "source",
+      "bytes": 19300,
+      "tokens": 4800,
+      "repeats": 1,
+      "referenceMs": 2.9916,
+      "counterMs": 0.3702,
+      "samplesMs": {
+        "reference": [
+          2.9664,
+          3.0066,
+          3.2593,
+          2.9916,
+          2.9824
+        ],
+        "counter": [
+          0.4101,
+          0.3603,
+          0.3741,
+          0.3597,
+          0.3702
+        ]
+      }
+    },
+    {
+      "name": "records",
+      "bytes": 17243,
+      "tokens": 5443,
+      "repeats": 1,
+      "referenceMs": 5.5146,
+      "counterMs": 0.5357,
+      "samplesMs": {
+        "reference": [
+          5.719,
+          5.5146,
+          5.7801,
+          5.5096,
+          5.2459
+        ],
+        "counter": [
+          0.4872,
+          0.401,
+          0.5651,
+          0.7341,
+          0.5357
+        ]
+      }
+    },
+    {
+      "name": "multilingual",
+      "bytes": 13440,
+      "tokens": 3680,
+      "repeats": 1,
+      "referenceMs": 7.3498,
+      "counterMs": 0.8697,
+      "samplesMs": {
+        "reference": [
+          7.6038,
+          7.2894,
+          7.3498,
+          7.3256,
+          8.1283
+        ],
+        "counter": [
+          0.9329,
+          0.8437,
+          0.8697,
+          0.8374,
+          1.0285
+        ]
+      }
+    },
+    {
+      "name": "dense4000",
+      "bytes": 4000,
+      "tokens": 500,
+      "repeats": 1,
+      "referenceMs": 1030.7131,
+      "counterMs": 1.0523,
+      "samplesMs": {
+        "reference": [
+          1029.3597,
+          1029.7,
+          1039.8555,
+          1030.7131,
+          1041.0452
+        ],
+        "counter": [
+          1.0523,
+          1.0794,
+          1.0497,
+          1.0605,
+          1.0487
+        ]
+      }
+    },
+    {
+      "name": "dense8000",
+      "bytes": 8000,
+      "tokens": 1000,
+      "repeats": 1,
+      "referenceMs": 4127.5154,
+      "counterMs": 2.1305,
+      "samplesMs": {
+        "reference": [
+          4139.703,
+          4172.3107,
+          4123.4594,
+          4127.5154,
+          4123.7628
+        ],
+        "counter": [
+          2.1305,
+          2.1966,
+          2.1546,
+          2.1209,
+          2.1228
+        ]
+      }
+    }
+  ]
+}

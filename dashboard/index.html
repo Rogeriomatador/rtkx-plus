@@ -1,0 +1,57 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RTKX Plus · Galáxia</title><link rel="stylesheet" href="style.css"><script defer src="models.js"></script><script defer src="space.js"></script><script defer src="vault.js"></script><script defer src="app.js"></script></head>
+<body><nav>
+<b class="brand" title="RTKX Plus">X</b>
+<button id="explore" title="Explorador" data-icon="folder"></button>
+<button id="find" title="Buscar (Ctrl + K)" data-icon="search"></button>
+<button id="new" title="Nova nota" data-icon="edit"></button>
+<button id="daily" title="Nota diária" data-icon="calendar"></button>
+<button id="toggle" title="Alternar grafo" data-icon="graph"></button>
+<button id="settings" title="Configurar grafo" data-icon="sliders"></button></nav>
+<aside id="left"><header><b>RTKX <em>PLUS</em></b><button id="collapse" title="Recolher" data-icon="panel"></button></header>
+<div class="search"><input id="query" placeholder="Buscar no cofre" aria-label="Buscar no cofre"><kbd>Ctrl K</kbd></div>
+<div id="tree"></div>
+<div id="profile"></div></aside>
+<main><header id="tabs"><button id="mobile" data-icon="panel" title="Explorador"></button><button id="galaxy" class="active" data-icon="orbit">Universo</button><button id="notes" data-icon="folder">Cofre</button><button id="network" data-icon="graph">Grafo</button><button id="usage" data-icon="bars">Consumo</button><button id="inspect" data-icon="panel" title="Inspecionar"></button></header>
+<div id="stage">
+<canvas tabindex="0" id="space" aria-label="Mapa de relações. Use o explorador para navegar pelo teclado."></canvas>
+<div id="shapes"><button id="prevShape" title="Modelo anterior" aria-label="Modelo anterior">‹</button><select id="shape" aria-label="Modelo visual"><option value="galaxy">Galáxia</option><option value="energy">Esfera de energia</option><option value="car">Carro esportivo</option><option value="brain">Cérebro neural</option><option value="skeleton">Esqueleto</option><option value="body">Corpo humano</option><option value="dna">DNA</option><option value="custom" disabled>Personalizado</option></select><button id="nextShape" title="Próximo modelo" aria-label="Próximo modelo">›</button><button id="tour" title="Alternar modelos a cada 9 segundos" aria-label="Passeio automático" aria-pressed="false">▷</button><button id="import" title="Criar ou importar modelo">＋</button></div>
+<div class="toolbar"><select id="period" aria-label="Período"><option value="0">Todo o histórico</option><option value="-1">Desde que abri</option><option value="1">Hoje · UTC</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select>
+<button id="refresh" data-icon="refresh" title="Atualizar"></button><button id="expand" data-icon="expand" title="Modo foco"></button></div>
+<div id="palette" aria-label="Cor do modelo"><button title="Gelo" data-tint="#91e6ff"></button><button title="Violeta" data-tint="#bb9aff"></button><button title="Menta" data-tint="#65ffce"></button><button title="Âmbar" data-tint="#ffc27d"></button><button title="Rosa" data-tint="#ff83ba"></button></div>
+<div id="caption"><small id="label" aria-live="polite">GALÁXIA LOCAL</small><h1 id="headline"></h1><span id="sub"></span></div>
+<div class="controls"><button id="orbit" aria-pressed="true" title="Arrastar para girar em 3D">Girar</button><button id="pan" aria-pressed="false" title="Arrastar para deslocar a câmera">Mover</button><output id="magnification">1×</output><button id="play" title="Pausar movimento">Ⅱ</button><button id="minus" title="Diminuir">−</button><button id="plus" title="Ampliar">+</button><button id="home" data-icon="target" title="Recentrar"></button><button id="tune" data-icon="sliders" title="Ajustar grafo"></button></div>
+<div id="tip" hidden></div><div id="notice" role="status" hidden></div>
+<section id="config" hidden><h3>Exibição</h3>
+<label><input type="checkbox" id="labels" checked> Nomes dos nós</label>
+<label><input type="checkbox" id="dust" checked> Poeira e partículas</label>
+<label><input type="checkbox" id="dots" checked> Chamadas individuais</label>
+<label><input type="checkbox" id="skills" checked> Skills locais</label>
+<label>Energia <input id="tint" type="color" value="#91e6ff"></label>
+<label title="Limita a resolução e a cadência da animação entre interações"><input type="checkbox" id="eco"> Modo econômico</label>
+<label><input type="checkbox" id="autoSpin" checked> Rotação automática</label><label>Velocidade<input id="speed" type="range" min="0" max="3" step=".1" value="1"></label>
+<label>Inclinação<input id="tilt" type="range" min="15" max="90" value="32"></label>
+<label>Tamanho dos nós<input id="size" type="range" min="4" max="24" value="10"></label>
+<label>Força dos vínculos<input id="force" type="range" min="1" max="20" value="8"></label>
+<p>Arraste para girar, Alt para rolar e Shift ou botão direito para mover. Roda ou pinça aproxima. Clique duplo para centralizar e ampliar. No grafo, arraste um nó.</p></section>
+<section id="cofre" hidden><div id="noteSide"><div class="search"><input id="noteQuery" placeholder="Buscar em notas, pessoas e conversas" aria-label="Buscar no cofre"></div><div id="kinds"></div><div class="noteActs"><button id="addNote" class="primary">Nova nota</button><button id="addChat">Importar conversa</button></div><div id="noteList"></div><p id="folder"></p></div><article id="notePage"></article></section>
+<section id="report" hidden><h1>Economia e consumo MCP</h1><div id="cards"></div><h3>Onde os tokens vão</h3><div id="ops"></div><p id="opsNote"></p><h3>Atividade diária · UTC</h3><div id="trend"></div><p id="note"></p><button id="save">Exportar JSON ↓</button>
+<h3>O que entra na conta</h3><p>Pedidos e respostas textuais medidos com o200k_base. A economia subtrai esse consumo das fontes capturadas, inclusive releituras. Não equivale à fatura. Chamadas sem medidor também entram na contagem histórica.</p><code id="flags"></code></section>
+</div><footer><span id="status">Conectando…</span><span id="stats"></span></footer></main>
+<aside id="right" hidden><header>Detalhes<button id="close">×</button></header><div id="detail"><small id="kind"></small><h2 id="selected"></h2><strong id="value"></strong><p id="explain"></p><div id="links"></div></div></aside>
+<dialog id="editor"><form id="form"><header>Nota local<button type="button" id="cancel">×</button></header>
+<input id="title" maxlength="80" placeholder="Título" required aria-label="Título"><label>Tipo <select id="type"><option value="nota">Nota</option><option value="pessoa">Pessoa</option><option value="conversa">Conversa</option><option value="decisao">Decisão</option></select></label><textarea id="body" placeholder="Escreva aqui. Use [[outra nota]] para criar um vínculo e #tags para agrupar."></textarea>
+<p id="message"></p><div class="actions"><button id="remove" type="button">Excluir</button><button class="primary">Salvar nota</button></div></form></dialog><dialog id="chat"><form id="chatForm"><header>Importar conversa<button type="button" id="chatCancel">×</button></header>
+<input id="chatTitle" maxlength="80" placeholder="Título da conversa" required aria-label="Título da conversa">
+<p>Escolha o .txt exportado do WhatsApp (sem mídia) ou cole linhas no formato Nome: mensagem. Cada participante vira uma pessoa no cofre.</p>
+<input type="file" id="chatFile" accept=".txt,text/plain" aria-label="Arquivo da conversa"><textarea id="chatText" required aria-label="Texto da conversa"></textarea>
+<p>Fica só neste computador. Se você pedir algo à IA sobre a conversa, os trechos encontrados vão para o chat dela.</p><p id="chatMessage" role="alert"></p><div class="actions"><span></span><button class="primary">Importar</button></div></form></dialog><dialog id="designer"><header>Modelo personalizado<button id="quit">×</button></header>
+<p>Copie o pedido e use na IA de sua escolha. O painel lê apenas coordenadas. Importar um arquivo local não usa IA.</p>
+<textarea id="promptText" readonly>Desenhe uma borboleta 3D simétrica em linhas. Responda só com JSON válido no formato {"version":1,"paths":[[[-1,0,0],[0,-1,0],[1,0,0]]]}. Cada caminho é uma sequência de pelo menos dois pontos [x,y,z], cada coordenada entre -1 e 1, y positivo para baixo. Use até 120 caminhos e 3000 pontos. Sem texto, scripts ou Markdown.</textarea>
+<button id="copyPrompt">Copiar pedido</button><button id="sample">Baixar exemplo</button><p>Troque “borboleta” pelo objeto desejado. Use um arquivo de até 128 KiB. O modelo dura enquanto a aba estiver aberta.</p><input type="file" id="file" accept=".json,application/json"><p id="error" role="alert"></p></dialog>
+<dialog id="pack"><header>Contexto para IA<button id="leave">×</button></header>
+<p id="origin"></p><div class="options"><label>Orçamento <input type="number" value="800" min="16" max="32768" id="budget"></label><label>Distância <select id="depth"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label></div>
+<input id="priority" maxlength="100" placeholder="Priorizar termo ou título (opcional)" aria-label="Priorizar termo ou título"><label><input type="checkbox" id="back"> Incluir referências de volta</label>
+<button id="build">Calcular contexto</button><p id="counts" role="status"></p>
+<textarea id="preview" readonly aria-label="Contexto selecionado"></textarea><p id="omitted"></p>
+<p>Compare com todas as notas do perfil em o200k_base. Confira o texto e os vínculos omitidos. Nada é enviado à IA automaticamente.</p>
+<button id="copyText" class="primary" disabled>Copiar contexto</button></dialog></body></html>

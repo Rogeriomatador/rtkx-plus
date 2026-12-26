@@ -1,0 +1,82 @@
+{
+  "version": "0.7.0-beta.2",
+  "node": "v24.19.0",
+  "platform": "win32",
+  "encoding": "o200k_base",
+  "unit": "median ms",
+  "rounds": 7,
+  "warmups": 1,
+  "governor": [
+    {
+      "name": "tight",
+      "budget": 220,
+      "hits": 100,
+      "returned": 1,
+      "tokens": 157,
+      "ms": {
+        "exhaustive": 1812.138,
+        "optimized": 5.065
+      }
+    },
+    {
+      "name": "mixed",
+      "budget": 300,
+      "hits": 50,
+      "returned": 22,
+      "tokens": 296,
+      "ms": {
+        "exhaustive": 63.821,
+        "optimized": 25.361
+      }
+    },
+    {
+      "name": "near",
+      "budget": 10347,
+      "hits": 100,
+      "returned": 99,
+      "tokens": 10252,
+      "ms": {
+        "exhaustive": 71.34,
+        "optimized": 74.299
+      }
+    },
+    {
+      "name": "full",
+      "budget": 32768,
+      "hits": 100,
+      "returned": 100,
+      "tokens": 10348,
+      "ms": {
+        "exhaustive": 36.045,
+        "optimized": 35.986
+      }
+    }
+  ],
+  "scans": {
+    "files": 96,
+    "bytes": 1623614,
+    "ms": {
+      "plain": 56.229,
+      "warmCache": 55.889,
+      "filtered": 14.326,
+      "twoPasses": 109.935,
+      "alternatives": 55.323,
+      "firstPage": 5.608,
+      "verifiedFirst": 56.133
+    }
+  },
+  "countTaskTokens": {
+    "matchedLines": 300,
+    "matchedFiles": 12,
+    "pages": {
+      "calls": 3,
+      "request": 92,
+      "reply": 4146
+    },
+    "count": {
+      "calls": 1,
+      "request": 23,
+      "reply": 33
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "name": "ThunderThrow",
+  "note": "Character and effect together: the arm calls lightning from the sky, the current runs through the body to the floor, and the whole body throws it. The bolts leave the real hand.",
+  "duration": 2.5,
+  "path": { "from": "handR", "hit": [4.4, 0, 0], "time": [1.32, 1.36] },
+  "palette": { "white": "#ffffff", "pale": "#d6eeff", "cyan": "#6cc4ff", "sky": "#2f7dff", "blue": "#2a55f0", "deep": "#1b2a9c", "glow": "#2446d8", "background": "#0b0d18", "floor": "#161a2c", "rockLit": "#5a688f", "rockDark": "#1b2138", "bandDark": "#363e63", "band": "#525c8a", "bandLight": "#6f7bab", "bandPale": "#93a0cd" },
+  "body": {
+    "poses": [
+      { "at": 0, "footR": [-0.1, 0, 0.1, -20], "footL": [0.1, 0, -0.09, 10] },
+      { "at": 0.3, "note": "gathers: sinks and closes", "hips": [-0.03, -0.085, 0], "hipsTurn": [6, 0, -10], "chest": [20, 0, -14], "head": [10, 0, 0], "handR": [0.16, 0.4, 0.17], "handL": [0.2, 0.46, -0.1] },
+      { "at": 0.62, "note": "the arm shoots up and the body stretches", "ease": "out", "hips": [0, 0.012, 0], "hipsTurn": [-4, 0, -14], "chest": [-13, -6, -12], "head": [-26, 0, 0], "handR": [-0.02, 1.16, 0.15], "handL": [0.1, 0.42, -0.31], "heelR": 14 },
+      { "at": 0.86, "note": "the lightning presses the body down", "hips": [-0.03, -0.075, 0], "hipsTurn": [0, 0, -18], "chest": [-7, -8, -16], "head": [-12, 0, 0], "handR": [-0.04, 1.03, 0.17], "handL": [0.06, 0.5, -0.36], "tremble": 1.3, "heelR": 0, "footL": [0.1, 0, -0.09, 10] },
+      { "at": 1.12, "note": "winds up: weight on the back leg, front arm aims", "hips": [-0.1, -0.09, 0.01], "hipsTurn": [-4, 0, -42], "chest": [-17, 4, -34], "head": [2, 0, 0], "handR": [-0.3, 0.95, 0.24], "handL": [0.36, 0.84, -0.04], "footL": [0.2, 0.09, -0.08, 4], "tremble": 0.7 },
+      { "at": 1.24, "note": "the front foot lands first", "hips": [0.05, -0.085, 0], "hipsTurn": [2, 0, -2], "footL": [0.36, 0, -0.08, 2] },
+      { "at": 1.33, "note": "the hand arrives last, at full speed", "ease": "in", "hips": [0.13, -0.085, 0], "hipsTurn": [8, 0, 34], "chest": [19, 0, 26], "head": [0, 0, 0], "handR": [0.52, 0.86, 0.06], "handL": [-0.06, 0.52, -0.3], "tremble": 0, "heelR": 34 },
+      { "at": 1.56, "note": "follows through", "ease": "out", "hips": [0.18, -0.12, 0], "hipsTurn": [14, 0, 46], "chest": [30, 0, 30], "handR": [0.42, 0.4, -0.16], "handL": [-0.2, 0.56, -0.26], "heelR": 52 },
+      { "at": 1.95, "note": "holds the weight, looks at the hit", "hips": [0.15, -0.07, 0], "hipsTurn": [6, 0, 24], "chest": [14, 0, 14], "handR": [0.36, 0.46, 0.06], "handL": [0.02, 0.5, -0.25], "heelR": 38 },
+      { "at": 2.22, "note": "steps back to guard", "hips": [0.08, -0.05, 0], "footL": [0.23, 0.05, -0.08, 6] },
+      { "at": 2.5, "footL": [0.12, 0, -0.09, 10], "hips": [0.02, -0.025, 0], "hipsTurn": [0, 0, 4], "chest": [3, 0, 2], "handR": [0.2, 0.44, 0.17], "handL": [0.17, 0.45, -0.19], "heelR": 16 }
+    ],
+    "jolts": [
+      { "at": 0.7, "push": [-0.25, -1, 0], "power": 1.3, "note": "lightning hits the hand" },
+      { "at": 1.24, "push": [0.1, -1, 0], "power": 0.45, "note": "front foot lands" },
+      { "at": 1.34, "push": [-1, 0.25, 0], "power": 0.9, "note": "recoil of the throw" }
+    ]
+  },
+  "pieces": {
+    "sky": { "shape": "bolt", "bends": 11, "jag": 0.075, "width": 0.034, "forks": 4, "uneven": 0.5, "edge": 0.22, "taper_end": 0.2, "glow": 0.4, "seed": 3, "versions": 4 },
+    "current": { "shape": "bolt", "bends": 5, "jag": 0.16, "width": 0.13, "forks": 1, "uneven": 0.5, "start": 0.7, "taper_end": 0.3, "glow": 0.5, "seed": 11, "versions": 4 },
+    "throw": { "shape": "bolt", "bends": 14, "jag": 0.062, "width": 0.05, "forks": 5, "uneven": 0.55, "edge": 0.3, "start": 0.45, "taper_end": 0.12, "glow": 0.35, "seed": 21, "versions": 5 },
+    "thin": { "shape": "bolt", "bends": 13, "jag": 0.1, "width": 0.012, "forks": 4, "uneven": 0.75, "glow": 0.3, "seed": 31, "versions": 4 },
+    "scrap": { "shape": "bolt", "bends": 4, "jag": 0.17, "width": 0.075, "forks": 1, "start": 0.1, "taper_end": 0.1, "seed": 5, "versions": 3 },
+    "star": { "shape": "burst" },
+    "glint": { "shape": "flare" },
+    "light": { "shape": "halo" },
+    "ringOut": { "shape": "ring" },
+    "scar": { "shape": "cracks", "arms": 8 },
+    "sparks": { "shape": "dust", "count": 40, "tall": 0.75, "size": 0.035, "inner": 0.3 },
+    "stone": { "shape": "rock", "aspect": 0.7 },
+    "smoke": { "shape": "puff", "merge": true, "rim": 0.03, "rim_color": "sky", "variety": 0.8 },
+    "step": { "shape": "puff", "merge": true, "flat": 0.5, "lobes": 9, "variety": 0.9, "seed": 4 }
+  },
+  "actors": [
+    { "piece": "scrap", "note": "static runs up the arm while it rises", "at": [0.34, 0.7], "every": 0.045, "anchor": "elbowR", "to": "handR", "bias": 14, "scale": [1.1, 0.35, 1] },
+    { "piece": "scrap", "note": "static on the floor", "at": [0.3, 0.7], "every": 0.06, "anchor": "footR", "pos": [0, 0.03, 0.05], "rot": [-90, 0, 0], "scale": 0.35, "scatter": { "count": 4, "radius": 0.1, "size": [0.6, 1.2], "delay": [0, 0.14] } },
+    { "piece": "thin", "note": "thin leader finds the hand", "at": [0.58, 0.7], "every": 0.04, "anchor": "handR", "pos": [0.22, 2.7, -0.1], "to": "handR", "scale": [1, 2.2, 1], "alpha": [[0.58, 0.4], [0.7, 1]] },
+
+    { "piece": "sky", "note": "the strike: a new drawing every 0.045 s", "at": [0.7, 0.97], "every": 0.045, "anchor": "handR", "pos": [0.22, 2.7, -0.1], "to": "handR", "bias": 6, "scale": [[0.7, [1, 4.6, 1]], [0.8, [1, 2.8, 1]], [0.97, [1, 1.3, 1]]] },
+    { "piece": "light", "at": [0.7, 1.0], "anchor": "handR", "face": "camera", "bias": -30, "scale": [[0.7, 1.5], [1.0, 0.6]], "alpha": [[0.7, 1], [1.0, 0.25]] },
+    { "piece": "glint", "at": [0.7, 0.86], "anchor": "handR", "face": "camera", "bias": 16, "rot": [0, 0, 20], "scale": [[0.7, 0.2], [0.74, 0.5, "back"], [0.86, 0.15, "in"]] },
+    { "piece": "current", "note": "through the body: arm, chest, hips, both legs, the other hand", "at": [0.71, 1.14], "every": 0.05, "anchor": "handR", "to": "elbowR", "bias": 16, "scale": [1.1, 0.24, 1] },
+    { "piece": "current", "at": [0.725, 1.12], "every": 0.045, "anchor": "elbowR", "to": "chest", "bias": 22, "scale": [1.08, 0.24, 1] },
+    { "piece": "current", "at": [0.74, 1.08], "every": 0.05, "anchor": "chest", "to": "hips", "bias": 28, "scale": [1.08, 0.24, 1] },
+    { "piece": "current", "at": [0.755, 1.04], "every": 0.055, "anchor": "hips", "to": "kneeR", "bias": 24, "scale": [1.05, 0.2, 1] },
+    { "piece": "current", "at": [0.77, 1.0], "every": 0.05, "anchor": "kneeR", "to": "footR", "bias": 18, "scale": [1.02, 0.19, 1] },
+    { "piece": "current", "at": [0.755, 0.98], "every": 0.045, "anchor": "hips", "to": "footL", "bias": 24, "scale": [1.05, 0.26, 1] },
+    { "piece": "current", "at": [0.745, 1.0], "every": 0.055, "anchor": "chest", "to": "handL", "bias": 20, "scale": [1.05, 0.26, 1] },
+    { "piece": "scar", "note": "it leaves through the feet", "at": [0.76, 1.5], "anchor": "footR", "pos": [0.05, 0.012, -0.03], "scale": [[0.76, 0.2], [0.84, 0.6, "out"]], "alpha": [[0.76, 1], [1.2, 0.8], [1.5, 0]] },
+    { "piece": "ringOut", "at": [0.76, 1.1], "anchor": "footR", "pos": [0.05, 0.02, -0.03], "scale": [[0.76, 0.2], [1.1, 1.15, "out"]], "alpha": [[0.76, 0.9], [1.1, 0]] },
+    { "piece": "step", "at": [0.76, 1.15], "anchor": "footR", "pos": [0.02, 0.05, 0], "vel": [0, 0.12, 0], "scale": [[0.76, 0.08], [0.9, 0.24, "out"], [1.15, 0.27]], "alpha": [[0.76, 0.6], [1.15, 0]], "bias": -20 },
+    { "piece": "stone", "at": [0.77, 1.35], "anchor": "footR", "gravity": 3.2, "vel": [0, 0.9, 0], "spin": [200, 90, 150], "scatter": { "count": 6, "radius": [0.12, 0.3], "size": [0.018, 0.045], "speed": [0.1, 0.5], "depth": [-0.6, 0.6] }, "scale": [[0.77, 1], [1.25, 1], [1.35, 0]] },
+
+    { "piece": "glint", "note": "the power gathers in the hand", "at": [0.9, 1.33], "anchor": "handR", "face": "camera", "bias": 20, "scale": [[0.9, 0.15], [1.12, 0.34], [1.33, 0.46]], "rot": [[0.9, [0, 0, 0]], [1.33, [0, 0, 50]]] },
+    { "piece": "light", "at": [0.97, 1.36], "anchor": "handR", "face": "camera", "bias": -10, "scale": [[0.97, 0.5], [1.33, 0.95]], "alpha": 0.8 },
+    { "piece": "scrap", "at": [0.88, 1.34], "every": 0.04, "anchor": "handR", "face": "camera", "bias": 18, "scale": 0.3, "scatter": { "count": 5, "radius": 0.02, "size": [0.7, 1.3], "delay": [0, 0.06] } },
+    { "piece": "scrap", "at": [1.1, 1.33], "every": 0.04, "anchor": "handR", "to": "shoulderR", "bias": 22, "scale": [1.1, 0.42, 1] },
+    { "piece": "step", "note": "front foot", "at": [1.24, 1.75], "anchor": "footL", "pos": [0.02, 0.04, 0.03], "vel": [0.05, 0.06, 0], "scale": [[1.24, 0.06], [1.4, 0.17, "out"], [1.75, 0.2]], "alpha": [[1.24, 0.55], [1.75, 0]] },
+
+    { "piece": "glint", "note": "release", "at": [1.33, 1.45], "anchor": "cast", "face": "camera", "bias": 24, "rot": [0, 0, 12], "scale": [[1.33, 0.3], [1.36, 0.6, "back"], [1.45, 0.12, "in"]] },
+    { "piece": "throw", "note": "thick broken bolts, redrawn while they burn", "at": [1.33, 1.56], "every": 0.046, "anchor": "cast", "to": "hit", "bias": 10, "wipe": [[1.33, 0], [1.365, 1]], "scale": [[1.33, [1, 3.4, 1]], [1.42, [1, 2.7, 1]], [1.56, [1, 1.5, 1]]] },
+    { "piece": "thin", "note": "strands that wander round it", "at": [1.34, 1.72], "every": 0.05, "anchor": "cast", "to": "hit", "bias": 8, "wipe": [[1.34, 0], [1.38, 1]], "erase": [[1.56, 0], [1.72, 1, "in"]], "scale": [[1.34, [1, 1.6, 1]], [1.72, [1, 2.9, 1]]] },
+    { "piece": "thin", "at": [1.36, 1.66], "every": 0.043, "anchor": "handR", "to": "hit", "bias": 6, "scale": [1, -2, 1], "alpha": [[1.36, 1], [1.66, 0.4]] },
+    { "piece": "current", "note": "last charge leaves the arm", "at": [1.34, 1.6], "every": 0.05, "anchor": "shoulderR", "to": "handR", "bias": 18, "scale": [1.1, 0.28, 1], "alpha": [[1.34, 1], [1.6, 0.3]] },
+
+    { "piece": "light", "note": "the hit", "at": [1.365, 1.8], "anchor": "hit", "pos": [0, 0.35, -0.3], "face": "camera", "scale": [[1.365, 2.6], [1.8, 1.4]], "alpha": [[1.365, 1], [1.8, 0]] },
+    { "piece": "star", "at": [1.365, 1.7], "anchor": "hit", "pos": [0, 0.02, 0.1], "face": "y", "bias": 12, "scale": [[1.365, 0.3], [1.44, [1.35, 1.15, 1], "back"], [1.7, [1.5, 0.1, 1], "in"]] },
+    { "piece": "ringOut", "at": [1.375, 1.85], "anchor": "hit", "pos": [0, 0.03, 0], "scale": [[1.375, 0.4], [1.85, 2.2, "out"]], "alpha": [[1.375, 1], [1.65, 0.8], [1.85, 0]] },
+    { "piece": "scar", "at": [1.38, 2.5], "anchor": "hit", "pos": [0, 0.02, 0], "scale": [[1.38, 0.4], [1.46, 1.25, "out"]], "alpha": [[1.38, 1], [2.1, 1], [2.5, 0]] },
+    { "piece": "stone", "at": [1.38, 2.3], "anchor": "hit", "gravity": 4.2, "vel": [0.25, 1.9, 0], "spin": [260, 120, 200], "scatter": { "count": 11, "radius": [0.1, 0.4], "size": [0.03, 0.085], "speed": [0.2, 1], "depth": [-0.7, 0.7] }, "scale": [[1.38, 1], [2.15, 1], [2.3, 0]] },
+    { "piece": "sparks", "at": [1.38, 1.95], "anchor": "hit", "face": "y", "bias": 14, "scale": [[1.38, 0.3], [1.95, 1.6, "out"]], "alpha": [[1.38, 1], [1.7, 1], [1.95, 0]] },
+    { "piece": "smoke", "at": [1.42, 2.4], "anchor": "hit", "pos": [0, 0.22, -0.2], "vel": [0, 0.22, 0], "drag": 1, "scale": [[1.42, 0.2], [1.66, 0.6, "out"], [2.4, 0.72]], "alpha": [[1.42, 0.8], [1.8, 0.55], [2.4, 0]] },
+    { "piece": "scrap", "note": "arcs crawl over the floor", "at": [1.44, 2.2], "every": 0.06, "anchor": "hit", "pos": [0, 0.03, 0], "rot": [-90, 0, 0], "scale": 0.6, "scatter": { "count": 6, "radius": [0.15, 0.6], "size": [0.6, 1.2], "delay": [0, 0.35], "life": [0.3, 0.7] } }
+  ],
+  "cues": [ { "at": 0.7, "name": "SkyStrike", "shake": 0.5 }, { "at": 1.33, "name": "Throw", "shake": 0.35 }, { "at": 1.37, "name": "Impact", "shake": 1 } ],
+  "shots": [
+    { "name": "raise", "time": 0.66, "look": [0.1, 0.75, 0], "height": 1.9, "size": [500, 500], "floor": true },
+    { "name": "strike", "time": 0.8, "look": [0.1, 0.75, 0], "height": 1.9, "size": [500, 500], "floor": true },
+    { "name": "windup", "time": 1.12, "look": [0.1, 0.65, 0], "height": 1.6, "size": [500, 500], "floor": true },
+    { "name": "release", "time": 1.42, "look": [2.1, 0.7, 0], "height": 2.6, "size": [900, 450], "floor": true, "pitch": 6 },
+    { "name": "follow", "time": 1.6, "look": [2.1, 0.7, 0], "height": 2.6, "size": [900, 450], "floor": true, "pitch": 6 }
+  ]
+}

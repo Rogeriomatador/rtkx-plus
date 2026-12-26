@@ -1,0 +1,32 @@
+{
+ "console": {
+  "before": 5744,
+  "after": 449,
+  "exactRowsKept": true
+ },
+ "parts": {
+  "before": 3899,
+  "after": 1808,
+  "exactRowsKept": true
+ },
+ "positions": {
+  "before": 4320,
+  "after": 3393,
+  "exactRowsKept": true
+ },
+ "tree": {
+  "before": 5042,
+  "after": 181,
+  "exactRowsKept": true
+ },
+ "prose": {
+  "before": 1319,
+  "after": 1319,
+  "exactRowsKept": true
+ },
+ "total": {
+  "before": 20324,
+  "after": 7150,
+  "less": "64.8%"
+ }
+}

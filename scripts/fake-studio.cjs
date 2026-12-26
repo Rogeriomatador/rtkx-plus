@@ -1,7 +1,7 @@
 'use strict'
 // Synthetic stand-in for the official Roblox Studio MCP, for tests and benchmarks. It copies the reply
 // shapes of the read-only tools. No Studio, network or real project is involved.
-// node scripts/fake-studio.cjs PLACE.json    PLACE: {"studios":[...],"scripts":{"Path.Name":"source"},"log":"text"}
+// node scripts/fake-studio.cjs PLACE.json    PLACE: {"studios":[...],"scripts":{"Path.Name":"source"},"log":"text","classes":{"Path.Name":"LocalScript"}}
 const fs=require('node:fs'),path=require('node:path')
 const str={type:'string'},num={type:'number'},base={studio_id:str,datamodel_type:{type:'string',enum:['Edit','Client','Server']}}
 const tool=(name,properties,required=[])=>({name,description:name,inputSchema:{type:'object',properties,required}})
@@ -53,11 +53,11 @@ function handlers(place){
         const parts=p.split('.')
         parts.forEach((name,i)=>{
           const fullPath=parts.slice(0,i+1).join('.'),leaf=i===parts.length-1
-          if(leaf||!rows.has(fullPath))rows.set(fullPath,{name,className:leaf?'ModuleScript':'Folder',fullPath,parentName:i?parts[i-1]:'Place1'})
+          if(leaf||!rows.has(fullPath))rows.set(fullPath,{name,className:leaf?place.classes?.[p]??'ModuleScript':'Folder',fullPath,parentName:i?parts[i-1]:'Place1'})
         })
       }
       const shown=[...rows.values()].filter(r=>(!a.path||r.fullPath===a.path||r.fullPath.startsWith(a.path+'.'))&&
-        (!a.instance_type||/Lua|Script/.test(a.instance_type)&&r.className==='ModuleScript')&&
+        (!a.instance_type||/Lua|Script/.test(a.instance_type)&&/Script$/.test(r.className))&&
         (!words.length||words.some(w=>r.name.toLowerCase().includes(w))))
       return JSON.stringify(shown.slice(0,a.head_limit??200))
     },

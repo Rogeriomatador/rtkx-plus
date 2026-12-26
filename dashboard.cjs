@@ -38,17 +38,19 @@ async function start(args=[],root=path.join(require('node:os').homedir(),'.rtkx'
     const notes=store.load().map(({title,type,body,project,created,updated,by,files,rev})=>({title,type,body,project,created,updated,by,files:files.map(f=>f.path),rev,stale:check?.({project,files})??[]}))
     return {revision:store.revision,notes,skipped:store.skipped,folder:store.dir||null}
   }
-  const routes=new Map([['context','application/json'],['models.js','text/javascript'],['vault.js','text/javascript'],['note','application/json'],['import','application/json'],['revision','application/json'],['vault','application/json'],['skills','application/json'],['space.js','text/javascript'],['','text/html'],['app.js','text/javascript'],['style.css','text/css'],['usage','application/json']])
+  const live=require('./make/live.cjs'),home=path.dirname(root)
+  const routes=new Map([['criacao','text/html'],['criacao.js','text/javascript'],['criacao.css','text/css'],['criacao-painel.js','text/javascript'],['texturas.js','text/javascript'],['ao-vivo','application/json'],['ao-vivo-cena','application/json'],['context','application/json'],['models.js','text/javascript'],['vault.js','text/javascript'],['note','application/json'],['import','application/json'],['revision','application/json'],['vault','application/json'],['skills','application/json'],['space.js','text/javascript'],['','text/html'],['app.js','text/javascript'],['style.css','text/css'],['usage','application/json']])
   const posts=new Set(['context','note','import'])
   const server=http.createServer(async(req,res)=>{
     const host='127.0.0.1:'+server.address().port
-    const key=req.url.startsWith(prefix)?req.url.slice(prefix.length):null
+    const [address,ask='']=req.url.split('?'),key=address.startsWith(prefix)?address.slice(prefix.length):null,want=/^id=([0-9a-f]{0,12})$/.exec(ask)?.[1]??''
+    const known=ask===''||key==='ao-vivo'||key==='ao-vivo-cena'
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Referrer-Policy','no-referrer')
     res.setHeader('X-Content-Type-Options','nosniff')
     res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
     const write=posts.has(key)&&req.method==='POST'&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'
-    if((posts.has(key)&&!write)||(req.method!=='GET'&&!write)||req.headers.host!==host||!routes.has(key)||
+    if(!known||(posts.has(key)&&!write)||(req.method!=='GET'&&!write)||req.headers.host!==host||!routes.has(key)||
       (req.headers.origin&&req.headers.origin!=='http://'+host)||req.headers['sec-fetch-site']==='cross-site'&&!(key===''&&req.headers['sec-fetch-mode']==='navigate')){
       res.writeHead(404);res.end();return
     }
@@ -96,7 +98,7 @@ async function start(args=[],root=path.join(require('node:os').homedir(),'.rtkx'
         res.setHeader('Content-Type','application/json')
         res.end(JSON.stringify([...names].sort()));return
       }
-      const body=key==='revision'?JSON.stringify(store.revision):key==='vault'?JSON.stringify(load()):key==='usage'?JSON.stringify(session?sessionUsage(session()):snapshot(profile,root)):fs.readFileSync(path.join(__dirname,'dashboard',key||'index.html'))
+      const body=key==='ao-vivo'?JSON.stringify(live.state(home,want)):key==='ao-vivo-cena'?live.scene(home,want):key==='revision'?JSON.stringify(store.revision):key==='vault'?JSON.stringify(load()):key==='usage'?JSON.stringify(session?sessionUsage(session()):snapshot(profile,root)):fs.readFileSync(key==='texturas.js'?path.join(__dirname,'make','surface.cjs'):path.join(__dirname,'dashboard',key==='criacao'?'criacao.html':key||'index.html'))
       res.setHeader('Content-Type',routes.get(key)+'; charset=utf-8')
       res.end(body)
     }catch{res.writeHead(503);res.end('Profile unavailable')}

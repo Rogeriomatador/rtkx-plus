@@ -14,7 +14,7 @@ const usage={
   project_find:'project_find {query,include?,exclude?,limit?,offset?,countOnly?,budgetTokens?,stamp?}: totals and filters. Who uses a name: find',
   search:'search {id,query,take?}: ranked rows of a snapshot',
   recall:'recall {id,start,end | format raw}: exact text',
-  studio:'studio {source,params,view?}: list_roblox_studios first; then search_game_tree, inspect_instance, script_read, script_grep, get_console_output with params.studio_id. The returned id works as file',
+  studio:'studio {}: map of all scripts; {view:"check"}: their errors; {query}: code by name; {source,params,view?}: list_roblox_studios first; then search_game_tree, inspect_instance, script_read, script_grep, get_console_output with params.studio_id. The returned id works as file',
   vault:'vault {query | title | note}: user notes; save note only on user request',
   guide:'guide {query}: hints',
   feedback:'feedback {id,row,query,vote}: only on user request',

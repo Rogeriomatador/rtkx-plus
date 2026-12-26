@@ -1,8 +1,10 @@
 'use strict'
-// Optional reminder for Claude Code (PostToolUse). After a large native read, it adds one line that says what
-// the read cost and which RTKX call answers the same question. It never blocks, changes or hides a result.
-// Any problem here ends in silence: the native read has already worked.
-// Runs once per Read or shell call, so it loads nothing but Node itself.
+// Optional help inside Claude Code (PostToolUse), so saving does not depend on the model remembering a tool.
+// 1. After a large native file read it adds one line: what the read cost and which RTKX call answers the same.
+// 2. A whole Luau script that arrives from Roblox Studio is folded: signatures stay, long bodies open by name.
+//    The console, lists of objects and tables of numbers lose only what repeats.
+// Any problem here ends in silence and the original result stays.
+// Runs once per call, so it loads nothing but Node itself until there is something to fold.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const MIN=6144 // Below this, a native read is the cheaper choice.
 const known=/\.(?:[cm]?[jt]sx?|py|luau?|rs|go|java|kt|cs|c|h|cc|cpp|hpp|swift|rb|php|scala|dart|gd|tscn|tres|vue|svelte|json|jsonl|log|css|scss|sql)$/i
@@ -80,14 +82,43 @@ function totals({home=os.homedir(),days=0,now=Date.now()}={}){
   const from=days?day(now-(days-1)*86400000):''
   return Object.entries(load(home).days).filter(([k])=>k>=from).reduce((t,[,v])=>({reads:t.reads+v.reads,tokens:t.tokens+v.tokens}),{reads:0,tokens:0})
 }
+const STUDIO=/^mcp__.+__(?:script_read|execute_luau|get_console_output|search_game_tree|inspect_instance)$/
+// The new content for the same tool result, or null to leave it alone.
+async function studio(input,{home=os.homedir(),now=Date.now()}={}){
+  const list=input.tool_response
+  if(!STUDIO.test(input.tool_name)||!Array.isArray(list))return null
+  const at=list.findIndex(c=>c?.type==='text'&&c.text?.length>=4000)
+  if(at<0||list.filter(c=>c?.type==='text').length!==1)return null
+  const fold=require('./fold.cjs'),store=require('./fold-store.cjs'),text=list[at].text
+  let about=fold.about,f=await fold.shorten(text)
+  if(!f){const s=require('./squeeze.cjs');f=s.squeeze(text);about=s.about}
+  if(!f)return null
+  const id=store.put(f.rows.join('\n'),{home,now})
+  if(store.seen({session:input.session_id,agent:input.agent_id},id,{home}))return null
+  const said=about(id,f)+f.text
+  store.count(text.length,said.length,{home,now})
+  return list.map((c,i)=>i===at?{...c,text:said}:c)
+}
+async function answer(input,{mode='compact',...o}={}){
+  if(input.hook_event_name==='SessionStart'){
+    if(['compact','clear'].includes(input.source))require('./fold-store.cjs').forget({session:input.session_id},o)
+    return null
+  }
+  if(STUDIO.test(input.tool_name)){
+    const updated=await studio(input,o)
+    return updated&&{hookEventName:'PostToolUse',updatedToolOutput:updated}
+  }
+  const said=react(input,{mode,...o})
+  return said&&{hookEventName:'PostToolUse',additionalContext:said}
+}
 function main(mode){
   let text=''
-  process.stdin.setEncoding('utf8').on('data',s=>text+=s).on('end',()=>{
+  process.stdin.setEncoding('utf8').on('data',s=>text+=s).on('end',async()=>{
     try{
-      const said=process.env.RTKX_NO_HOOK?null:react(JSON.parse(text),{mode})
-      if(said)process.stdout.write(JSON.stringify({hookSpecificOutput:{hookEventName:'PostToolUse',additionalContext:said}}))
+      const said=process.env.RTKX_NO_HOOK?null:await answer(JSON.parse(text),{mode})
+      if(said)process.stdout.write(JSON.stringify({hookSpecificOutput:said}))
     }catch{}
   }).on('error',()=>{})
 }
 if(require.main===module)main(process.argv[2]==='lean'?'lean':'compact')
-module.exports={react,native,shellRead,totals,message,file,MIN}
+module.exports={react,studio,answer,STUDIO,native,shellRead,totals,message,file,MIN}

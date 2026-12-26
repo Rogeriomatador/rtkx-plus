@@ -38,18 +38,26 @@ function setJson(text,entry,extra){
 }
 const MARK='rtkx-aviso'
 const ours=h=>h?.type==='command'&&Array.isArray(h.args)&&h.args.at(-1)===MARK
-// The reminder of large native reads in the Claude Code settings. hook null removes it and leaves no empty group behind.
+// The help inside Claude Code: after reads, and after a compaction. hook null removes it and leaves no empty group behind.
+const EVENTS={
+  PostToolUse:{matcher:'^(?:Read|Bash|PowerShell|mcp__.+__(?:script_read|execute_luau|get_console_output|search_game_tree|inspect_instance))$',timeout:10},
+  SessionStart:{matcher:'compact|clear',timeout:5}
+}
 function setHook(text,hook){
   let data
   try{data=text.trim()?JSON.parse(text.replace(/^\uFEFF/,'')):{}}catch{throw Error('JSON inválido ou com comentários')}
   const plain=x=>x&&typeof x==='object'&&!Array.isArray(x)
-  if(!plain(data)||data.hooks!==undefined&&!plain(data.hooks)||data.hooks?.PostToolUse!==undefined&&!Array.isArray(data.hooks.PostToolUse))throw Error('Formato inesperado')
-  const had=data.hooks?.PostToolUse??[]
-  const kept=had.map(g=>Array.isArray(g?.hooks)&&g.hooks.some(ours)?{...g,hooks:g.hooks.filter(h=>!ours(h))}:g).filter(g=>!Array.isArray(g?.hooks)||g.hooks.length||had.includes(g))
-  if(hook)kept.push({matcher:'Read|Bash|PowerShell',hooks:[{type:'command',command:hook.command,args:hook.args,timeout:5}]})
-  if(!hook&&!had.some(g=>Array.isArray(g?.hooks)&&g.hooks.some(ours)))return text
-  data.hooks={...data.hooks,PostToolUse:kept}
-  if(!kept.length)delete data.hooks.PostToolUse
+  if(!plain(data)||data.hooks!==undefined&&!plain(data.hooks)||Object.keys(EVENTS).some(e=>data.hooks?.[e]!==undefined&&!Array.isArray(data.hooks[e])))throw Error('Formato inesperado')
+  const mine=g=>Array.isArray(g?.hooks)&&g.hooks.some(ours)
+  if(!hook&&!Object.keys(EVENTS).some(e=>(data.hooks?.[e]??[]).some(mine)))return text
+  data.hooks={...data.hooks}
+  for(const [event,o] of Object.entries(EVENTS)){
+    const had=data.hooks[event]??[]
+    const kept=had.map(g=>mine(g)?{...g,hooks:g.hooks.filter(h=>!ours(h))}:g).filter(g=>!Array.isArray(g?.hooks)||g.hooks.length||had.includes(g))
+    if(hook)kept.push({matcher:o.matcher,hooks:[{type:'command',command:hook.command,args:hook.args,timeout:o.timeout}]})
+    data.hooks[event]=kept
+    if(!kept.length)delete data.hooks[event]
+  }
   if(!Object.keys(data.hooks).length)delete data.hooks
   return JSON.stringify(data,null,2)+'\n'
 }
@@ -142,7 +150,7 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
       const text=c.toml?setToml(before,entry):setJson(before,entry,c.extra)
       const changed=dry?text!==before:save(c.file,text,home)
       if(!dry&&!remove&&c.skills){
-        save(path.join(c.skills,'rtkx','SKILL.md'),fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),'utf8'),home) // A changed copy goes to the backups first.
+        for(const k of SKILLS)save(path.join(c.skills,k,'SKILL.md'),skillText(k),home) // A changed copy goes to the backups first.
       }
       done.push(key)
       log((dry?'[simulação] ':'')+c.name+': '+(remove?'cadastro removido':changed?'cadastrado':'já estava em dia')+' · '+c.file)
@@ -151,36 +159,64 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
   }
   return {done,failed,flags:used,dry}
 }
+// Reading in fewer tokens, and making things. The other skills are installed only by name.
+const SKILLS=['rtkx','rtkx-make'],skillText=k=>fs.readFileSync(path.join(__dirname,'skills',k,'SKILL.md'),'utf8')
 // A settings file that cannot be read never stops the registration: the reminder is optional.
 function hook(c,entry,{home,dry,log}){
   try{
     const before=fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):'',text=setHook(before,entry)
     if(text===before)return
     if(!dry)save(c.hooks,text,home)
-    log((dry?'[simulação] ':'')+c.name+': aviso de leituras grandes '+(entry?'ligado. Para desligar: rtkx hook off':'desligado')+' · '+c.hooks)
-  }catch(e){log(c.name+': aviso de leituras grandes não alterado. '+e.message+'. Arquivo: '+c.hooks)}
+    log((dry?'[simulação] ':'')+c.name+': economia automática '+(entry?'ligado. Para desligar: rtkx hook off':'desligado')+' · '+c.hooks)
+  }catch(e){log(c.name+': economia automática não alterado. '+e.message+'. Arquivo: '+c.hooks)}
 }
 // Uninstall takes back the reminder and the skill, when the skill is still the copy that came with this version.
 function clean(c,o){
   if(c.hooks)hook(c,null,o)
   if(!c.skills)return
-  const dir=path.join(c.skills,'rtkx'),file=path.join(dir,'SKILL.md')
-  try{
-    if(!fs.readFileSync(file).equals(fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'))))return
-    if(!o.dry){fs.rmSync(file);if(!fs.readdirSync(dir).length)fs.rmdirSync(dir)}
-    o.log((o.dry?'[simulação] ':'')+c.name+': skill removida · '+file)
-  }catch{}
+  for(const k of SKILLS){
+    const dir=path.join(c.skills,k),file=path.join(dir,'SKILL.md')
+    try{
+      if(fs.readFileSync(file,'utf8')!==skillText(k))continue
+      if(!o.dry){fs.rmSync(file);if(!fs.readdirSync(dir).length)fs.rmdirSync(dir)}
+      o.log((o.dry?'[simulação] ':'')+c.name+': skill removida · '+file)
+    }catch{}
+  }
 }
 // After rtkx update: only where the skill is already installed.
 function refreshSkills({home=os.homedir()}={}){
   const done=[]
   for(const c of Object.values(clients(home)))if(c.skills){
     const target=path.join(c.skills,'rtkx','SKILL.md')
-    if(fs.existsSync(target)){if(save(target,fs.readFileSync(path.join(__dirname,'skills','rtkx','SKILL.md'),'utf8'),home))done.push(c.name)}
+    // A hook that is already on learns the matchers of this version. One that is off stays off.
+    try{
+      const text=c.hooks&&fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):''
+      if(text.includes('"'+MARK+'"')){
+        const next=setHook(text,{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),/"--tools",\s*"lean"/.test(fs.existsSync(c.file)?fs.readFileSync(c.file,'utf8'):'')?'lean':'compact',MARK]})
+        if(next!==text)save(c.hooks,next,home)
+      }
+    }catch{}
+    if(fs.existsSync(target)&&SKILLS.map(k=>save(path.join(c.skills,k,'SKILL.md'),skillText(k),home)).some(Boolean))done.push(c.name)
   }
   return done
 }
 // rtkx hook [on|off]: without a word, only tells the state.
+// An older version is about to take this place. It would leave alone, and even break on, what only this version knows: the
+// reminder after a compaction, the Studio names of the hook and the second skill. Called before, it gives the work for after.
+function stepBack({home=os.homedir()}={}){
+  const make=skillText('rtkx-make')
+  return ()=>{for(const c of Object.values(clients(home))){
+    try{
+      const text=c.hooks&&fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):''
+      if(text.includes('"'+MARK+'"')){
+        const own=JSON.parse(text.replace(/^\uFEFF/,'')).hooks.PostToolUse?.flatMap(g=>g.hooks??[]).find(ours),data=JSON.parse(setHook(text,null))
+        if(own)data.hooks={...data.hooks,PostToolUse:[...data.hooks?.PostToolUse??[],{matcher:'Read|Bash|PowerShell',hooks:[{...own,timeout:5}]}]}
+        save(c.hooks,JSON.stringify(data,null,2)+'\n',home)
+      }
+    }catch{}
+    if(c.skills)try{const dir=path.join(c.skills,'rtkx-make'),f=path.join(dir,'SKILL.md');if(fs.readFileSync(f,'utf8')===make){fs.rmSync(f);if(!fs.readdirSync(dir).length)fs.rmdirSync(dir)}}catch{}
+  }}
+}
 function hookCommand([word,...rest],{home=os.homedir(),log=console.log}={}){
   if(rest.length||![undefined,'on','off'].includes(word))throw Error('rtkx hook [on|off]')
   const c=clients(home).claude,text=fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):''
@@ -188,12 +224,14 @@ function hookCommand([word,...rest],{home=os.homedir(),log=console.log}={}){
     const lean=/"--tools",\s*"lean"/.test(fs.existsSync(c.file)?fs.readFileSync(c.file,'utf8'):'')
     const next=setHook(text,word==='on'?{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),lean?'lean':'compact',MARK]}:null)
     if(next!==text)save(c.hooks,next,home)
-    log('Aviso de leituras grandes no Claude Code '+(word==='on'?'ligado':'desligado')+' · '+c.hooks)
+    log('Economia automática no Claude Code '+(word==='on'?'ligado':'desligado')+' · '+c.hooks)
     return
   }
   const on=text.includes('"'+MARK+'"'),t=require('./hook.cjs').totals({home,days:7})
-  log('Aviso de leituras grandes no Claude Code: '+(on?'ligado':'desligado')+' · '+c.hooks)
-  log('Últimos 7 dias (UTC): '+t.reads+' leituras grandes sem o RTKX, cerca de '+t.tokens.toLocaleString('pt-BR')+' tokens.')
+  log('Economia automática no Claude Code: '+(on?'ligado':'desligado')+' · '+c.hooks)
+  log('Últimos 7 dias (UTC): '+t.reads+' leituras grandes de arquivo sem o RTKX, cerca de '+t.tokens.toLocaleString('pt-BR')+' tokens.')
+  const f=require('./fold-store.cjs').totals({home,days:7}),n=x=>Math.round(x/3.4/100)*100
+  log('Scripts do Studio encurtados: '+f.folds+(f.folds?', de cerca de '+n(f.before).toLocaleString('pt-BR')+' para '+n(f.after).toLocaleString('pt-BR')+' tokens, sem contar o que foi aberto depois':'')+'.')
 }
 async function command(argv,remove=false){
   const r=install(argv,{remove})
@@ -209,4 +247,4 @@ async function command(argv,remove=false){
     if(r.flags.includes('auto')&&r.flags[r.flags.indexOf('--root')+1]==='auto')console.log('Ele poderá ler os arquivos de texto do projeto aberto em cada sessão. Para limitar: rtkx install --root PASTA')
   }finally{await client.close()}
 }
-module.exports={install,command,hookCommand,refreshSkills,clients,setJson,setToml,setHook,stableNode}
+module.exports={install,command,hookCommand,refreshSkills,clients,setJson,setToml,setHook,stableNode,stepBack}

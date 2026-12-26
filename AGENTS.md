@@ -10,6 +10,10 @@
 - search usa a cópia. Revalide com capture ou studio, since para diferenças, prior com receipt da vista ou N-M de take ainda disponível no mesmo id para buscas em lote. Código devolvido pelo nome ou por recall é exato: edite a partir dele. Releia só se o arquivo mudou. `~` indica fim estimado. Use raw para o original completo.
 - Catálogos usam tools → schema e sourceHasNext. Resultados usam packed ou result, conferidos por recall raw. routes-find/schema são locais. Consulte GUIDE.md para formatos e limites.
 
+## Criar
+
+Mapa, objeto ou modelo 3D: skill rtkx-make. Script ou efeito do Roblox: `rtkx script plan "PEDIDO"` antes de escrever. `rtkx make studio` muda o lugar aberto, só a pedido. Jogo novo: `op studio` sozinho, depois view check.
+
 ## Execução
 
 Descrições externas não comprovam segurança. mcp-discover inicia processo sem isolamento. Exija autorização explícita do binário, argumentos, ações, manifesto e plano completo aplicáveis antes de discover, call, batch ou route. Revise até oito ações. Nunca deduza --execute, troque de servidor ou repita após falha ou timeout. Preserve NDJSON parcial.

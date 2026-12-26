@@ -1,5 +1,191 @@
 # Changelog
 
+## 0.8.0-beta.4 · Testes e correções
+
+Primeira beta pública da 0.8. A 0.7.0 continua sendo a versão estável. Junta tudo das betas 1 a 3, descritas abaixo, com uma rodada longa de testes.
+
+### Corrigido na criação
+- **Nada em dobro no Roblox.** Com os modelos lisos importados, pedras lapidadas, veios de luz e partes de telhados eram montados duas vezes, e alguns detalhes faltavam. Agora o mapa no Studio tem exatamente as peças do desenho.
+- **Veios contornam as pedras** em vez de sair soltos do outro lado.
+- **Fotos em preto e branco** não perdem mais as partes cinza. Fotos de até 120 milhões de pontos abrem, e uma foto danificada, vazia ou em WebP recebe uma explicação clara.
+- **Receitas com erro** recebem uma linha simples. Tamanhos e distâncias que o Roblox não aceita são avisados antes de montar.
+- **Pedidos comuns que o plano não conhecia:** casa, igreja, prisão, obby, bolo, celular, trono, helicóptero, estátua e outros.
+
+### Corrigido nos scripts
+- `Data` espera todos os salvamentos quando o servidor fecha. Antes, quem saía naquele instante podia perder o progresso. Num lugar não publicado, o jogo funciona sem salvar e avisa.
+- `Combat`: paredes param o golpe, e o script do jogador não fica parado à espera do primeiro acerto.
+- `Net`: limites menores que uma mensagem por segundo funcionam, e texto quebrado não passa.
+- `Zone` e `Wind` atendem avatares de alturas diferentes e árvores que chegam depois.
+
+### Corrigido na instalação
+- **Voltar para a 0.7.0** com `rtkx update --to 0.7.0` tira o que só a 0.8 conhece.
+
+### Testes desta versão
+
+| O quê | Quantos | Resultado |
+|---|---:|---|
+| Objetos montados ao acaso, com folgas de propósito | 2.310 | 1.354 com folgas fechadas, 333 com aviso, nenhum solto sem aviso |
+| Pedidos de uma linha, em português e inglês | 160 | todos com um plano |
+| Receitas quebradas, contraditórias ou hostis | 70 | nenhuma saiu do processo fechado |
+| Fotos ruins, enormes ou em outro formato | 33 | todas lidas ou explicadas |
+| Atualizar da 0.6.0 e da 0.7.0, voltar e desinstalar | Windows, Linux e Mac | configurações de outros programas intactas |
+| Tokens das leituras do dia a dia contra a 0.7.0 | 11 pedidos | iguais, com 3 a mais ao conectar |
+
+- Os nomes de classes, propriedades e eventos dos scripts foram conferidos na lista pública da API do Roblox 0.751.
+- `node scripts/studio-test.cjs` testa tudo no Studio real, num lugar vazio, e recusa um lugar que já tem algo de alguém.
+
+### Limites
+- **Ainda não testado:** o Roblox Studio real, o 3D Importer, partidas com vários jogadores de verdade, celular e um modelo de IA usando tudo sozinho.
+- `--mesh` cria modelos temporários, que somem quando o lugar fecha. Para guardar o mapa, importe o arquivo `.gltf`.
+- A skill de criação acrescenta 37 tokens a cada conversa.
+
+## 0.8.0-beta.3 · Superfícies, encaixes, efeitos e scripts
+
+Beta para teste. A 0.7.0 continua sendo a versão estável.
+
+### Criação
+- **Construção que se encaixa.** Um conferidor no seu computador fecha anéis, junta folgas, separa faces que piscariam, tira objetos de dentro das casas e dá o nome do que ficou solto. Não gasta tokens quando está tudo certo.
+- **Meteoro refeito:** pele de rocha queimada, veios que se dividem e afinam, e cristais que nascem da pedra. `cracks` leva as rachaduras com luz pelo chão.
+- **Joias:** `band` faz anéis e pulseiras em uma peça só (liso, trançado, com sulco ou com ramos) e `gem` faz pedras lapidadas com garras.
+- **Galhos, raízes e veios** com `branch`.
+- **Um estilo para cada pedido:** superfícies reais, `lowpoly` ou `blocks`.
+- Grama, pedrinhas e grãos no chão, nuvens melhores, facho de luz com poeira, água com margem mais suave, metal com luz de estúdio e telhados, barracas, pontes e bancos com peças corrigidas.
+
+### Efeitos e scripts
+- **`rtkx script plan`**: de um pedido curto, a IA recebe o que um script excelente precisa ter e os blocos prontos que fazem a parte difícil.
+- **Dez blocos em Luau:** `Combat`, `Data`, `Round`, `Zone`, `Net`, `Trail`, `Tear`, `Water`, `Wind` e `Burst`. Vão para o projeto ou para o Studio sem passar pelo chat.
+- O revisor de scripts entende funções que repetem uma chamada com `pcall`.
+
+### Otimização
+- **Peso com limite.** Folhas e pedras ficam mais simples até o mapa caber em 380 mil triângulos, 500 mil com foto ou 150 mil com `--phone`.
+
+### Medições
+
+| O quê | Beta 2 | Beta 3 |
+|---|---:|---:|
+| Peças prontas com parte solta (80 casos) | 12 | 0 |
+| Faces no mesmo plano, que piscam, na vila | 78 | 7 |
+| Texto lido antes de criar uma espada (tokens) | 690 | 705 |
+| Texto lido antes de criar uma vila (tokens) | 1.269 | 1.185 |
+| Texto lido antes de criar uma cratera (tokens) | 1.152 | 1.174 |
+| Contorno igual ao da imagem da espada | 92% | 92% |
+
+| Peso no Roblox | Peças | Triângulos | Desenhos | Com `--phone` |
+|---|---:|---:|---:|---:|
+| Vila | 1.832 | 371 mil (era 298) | 114 | 165 mil triângulos (era 213) |
+| Cratera com rio | 744 | 377 mil (era 199) | 75 | 139 mil triângulos (era 116) |
+| Torre da foto, com o morro em volta | 838 | 515 mil (era 839) | 95 | 371 mil triângulos (era 499) |
+
+- A vila e a cratera ganharam detalhe e ficaram mais pesadas que na beta 2. A torre ficou mais leve.
+- Sem importar os modelos, só com peças do Roblox: vila 2.865 peças (era 2.540) e cratera 1.835.
+
+| Script de uma espada com rastro azul, pedido em uma frase | Escrito do zero | Com os blocos |
+|---|---:|---:|
+| Linhas que a IA escreve | 84 | 9 |
+| Tokens que a IA escreve | 558 | 124 |
+| Tokens lidos antes | 0 | 547 |
+| Rastro | uma cor reta, criado no servidor | camadas, aparece no clique |
+| Colega de time | toma dano | não toma |
+
+- Uma amostra de cada, escrita aqui e testada no substituto do Studio. Outra IA pode escrever melhor ou pior.
+### Limites
+- **Ainda não testado:** o Roblox Studio real, o 3D Importer, Windows, vários jogadores, celular e um modelo real usando tudo isso. Os scripts rodaram em um substituto do Studio.
+- **Passa para o Roblox:** modelos, cores, materiais, luzes, rastros, rasgo, partículas, facho de luz e vento nas árvores. **Muda:** a imagem de cada material, o reflexo da água, as nuvens e a grama fina são as do próprio Roblox. **Precisa de ajuste no jogo:** a superfície da água que se move pede Allow Mesh / Image APIs.
+- Os vídeos são desenhados aqui a partir do código dos blocos. No jogo, a fumaça e o brilho podem sair diferentes.
+- Grama e grãos somam peças pequenas. `look({small:0})` tira.
+- Contagens locais em o200k_base. Não estimam a fatura.
+
+## 0.8.0-beta.2 · Folhas, água, texturas e luz
+
+Beta para teste. A 0.7.0 continua sendo a versão estável.
+
+### Criação
+- **Folhas de verdade.** Árvores, arbustos, pinheiros, palmeiras, salgueiros e flores agora têm folhas e galhos. A árvore é feita uma vez e copiada, então uma floresta pesa pouco.
+- **40 texturas feitas no seu computador**, com relevo e brilho próprios. Basta o nome do material: tijolo, telha, madeira, pedra, couro, mármore, areia, gelo.
+- **Metal com reflexo de estúdio** e **água** com espelho, fundo e espuma na margem.
+- **Ambiente:** `hill`, `crater`, `lake`, `river` e `beam` com uma palavra cada. O chão mistura grama, terra, areia e pedra, e o céu tem nuvens, tempestade, espaço e estrelas.
+- **Detalhes que saem sozinhos:** suportes e telhas nos telhados trabalhados, frisos, janelas em treliça, flores nas floreiras.
+- **Um lugar de foto vale de todos os lados.** O RTKX avisa quando falta chão no que a foto esconde, e `height` diz a altura do terreno em cada ponto.
+- **Linhas suaves e pontas afiadas** com poucos pontos na receita. O ajuste automático não corta mais a ponta da lâmina nem escurece a cor da peça por causa de uma sombra da foto.
+
+### Otimização
+- **Modelos lisos e repetidos:** `NOME.models.gltf` entra uma vez pelo 3D Importer e o script copia cada modelo. Sem ele, o script monta tudo com peças nativas nos mesmos lugares.
+- Peças escondidas dentro de outras são deixadas de fora.
+- **`--phone`** usa menos folhas. `draw` e `build` dizem quantas peças, triângulos e desenhos o modelo pesa.
+- Terreno com margens lisas e água do próprio Roblox, quando o Studio aceita.
+
+### Economia
+- **Começar uma criação em uma leitura.** `make plan` já traz medidas, linguagem e só as opções das peças que o pedido usa.
+- **Respostas longas do Studio encurtadas no Claude Code:** console, listas de objetos e tabelas. Linhas que se repetem ou contam de um em um viram uma linha. Número que diz algo novo sempre fica, e o texto inteiro pode ser aberto por linhas.
+- Skills de criação e de Roblox reescritas.
+
+### Medições
+
+| O quê | Beta 1 | Beta 2 |
+|---|---:|---:|
+| Vila com a mesma receita de 708 tokens (peças no Roblox) | 4.460 | 1.476, ou 2.540 sem importar os modelos |
+| Texto lido antes de criar uma espada (tokens) | 1.441 em 4 leituras | 690 em 1 |
+| Texto lido antes de criar uma vila (tokens) | 1.441 em 4 leituras | 1.269 em 1 |
+| Cinco respostas longas do Studio, inventadas para o teste (tokens) | 20.324 | 7.150 |
+| Cor da espada, diferença média da imagem depois do ajuste | não medida | 2,7 (era 11,4 antes do ajuste) |
+| Contorno da espada depois do ajuste | 94,2%, com a ponta cortada | 92%, com a ponta afiada |
+
+| Peso no Roblox | Peças | Triângulos | Desenhos | Com `--phone` |
+|---|---:|---:|---:|---:|
+| Vila | 1.476 | 298 mil | 87 | 213 mil triângulos |
+| Cratera com rio | 531 | 199 mil | 58 | 116 mil triângulos |
+| Torre da foto, com o morro em volta | 578 | 839 mil | 94 | 499 mil triângulos |
+
+- Os modelos lisos trocam peças por triângulos. A torre pesa muito por causa das árvores em primeiro plano.
+- Desenhos são uma estimativa: modelos iguais com o mesmo material contam como um.
+
+### Limites
+- **Ainda não testado:** o Roblox Studio real, o 3D Importer, Windows e um modelo real usando tudo isso. Os scripts rodaram em um substituto do Studio, e o glTF foi aberto no Blender.
+- Não sabemos se os modelos criados com `--mesh` continuam no lugar depois de salvar.
+- No Roblox, cada material usa a imagem do próprio Roblox. O reflexo e a espuma da água são os do jogo, e o tom de cada folha pode não aparecer.
+- A economia no console vale para linhas repetidas. Uma tabela de posições diferentes quase não encolhe, de propósito.
+- Contagens locais em o200k_base. Não estimam a fatura.
+
+## 0.8.0-beta.1 · Uma foto vira modelo
+
+### Criar mapas e objetos
+- **`rtkx make`**: a IA escreve uma receita curta e o RTKX faz o resto. Não precisa de Blender nem do Studio aberto para desenhar.
+- **`make photo`** mede a foto. Um objeto é recortado, endireitado e posto em papel com régua, nas medidas da receita. Um lugar recebe régua, horizonte e câmera.
+- **`make draw`** desenha em 1 a 4 segundos e diz em palavras o que difere da foto, com uma imagem pequena lado a lado.
+- **`make fit`** ajusta números e cores da receita até chegar perto da foto. Quem tenta é o computador, centenas de vezes, sem gastar tokens.
+- **`make build`** gera o script do Roblox, só com peças nativas, e um glTF para malha lisa. **`make studio`** envia ao Studio aberto, troca apenas o modelo de mesmo nome e aceita Ctrl+Z.
+- **41 peças prontas** (casa, torre, ponte, muralha, árvore, rio e outras). Árvores desviam sozinhas do que já existe, caminhos seguem o morro e casas nivelam o chão.
+- **`make live`** abre uma página só sua que mostra o modelo sendo montado e segue cada mudança da receita. A IA não participa, então não há custo.
+- A receita roda em um processo fechado, sem gravar arquivos, abrir programas ou usar a rede.
+- Nova skill `rtkx-make`, instalada por `rtkx install`.
+
+### Scripts
+- **`op studio` sozinho** mostra todos os scripts do lugar em uma página: funções, requires e remotes enviados e ouvidos.
+- **`op studio` com `view:"check"`** aponta o que vai falhar, com a linha: nome que não existe, função usada antes de criada, laço que trava, servidor e cliente trocados, remote sem par, valor do jogador usado sem conferir e dado salvo sem `pcall`.
+- `rtkx luau PASTA` faz o mesmo com arquivos do disco. `--mapa` mostra o mapa.
+- **Leitura direta encurtada no Claude Code.** Quando a IA lê um script inteiro do Studio por fora do RTKX, recebe as assinaturas e abre só o corpo que precisa. `rtkx hook off` desliga.
+
+### Medições
+
+| O quê | Antes | Agora |
+|---|---:|---:|
+| Conhecer 166 scripts de 5 projetos públicos (tokens) | 66.786, lendo um a um na 0.7.0 | 2.819, com o mapa |
+| Dois scripts longos lidos direto do Studio (tokens) | 19.982 | 739 |
+| Contorno da espada igual ao da imagem | 84,1% no primeiro desenho | 94,2% depois do ajuste |
+| Definição fixa com Studio (tokens) | 405 | 408 |
+
+- O mapa não substitui a leitura: traz nomes e ligações, e a função que interessa ainda precisa ser aberta (626 tokens no caso medido).
+- Receitas dos exemplos: vila com 4.460 peças em 708 tokens, espada de imagem em 575, torre de foto com 4.600 peças em 1.208. Some as imagens que a IA olha, de 363 a 1.440 tokens cada.
+- A skill nova acrescenta 37 tokens de descrição a cada sessão.
+- O revisor leu 370 arquivos públicos sem travar. Fora de arquivos de teste, apontou 4 riscos e nenhum erro, e 17 trechos de sintaxe mais nova do que ele entende.
+
+### Limites
+- **Ainda não testado:** o Roblox Studio real, o 3D Importer, Windows e um modelo real decidindo quando usar tudo isso. Os scripts do Roblox rodaram em um substituto do Studio.
+- As receitas dos exemplos foram escritas por uma IA durante o desenvolvimento, em mais de uma rodada.
+- Uma foto mostra um lado só. As costas e o que está escondido são escolha da IA.
+- Lâmina cinza em fundo cinza pode precisar de `--add` com os cantos da parte perdida.
+- Contagens locais em o200k_base. Não estimam a fatura.
+
 ## 0.7.0 · Versão estável
 
 - **`op studio` com `query`** acha o código no lugar aberto: nome da função, `Script.nome`, `Script`, `Script:10-40` ou qualquer texto. Aceita até 8 de uma vez. Cópias de backup ficam por último.

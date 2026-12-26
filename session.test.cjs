@@ -82,7 +82,7 @@ test('hook settings keep everything else, repeat without copies and leave no tra
   const mine={theme:'dark',hooks:{Stop:[{hooks:[{type:'command',command:'a'}]}],PostToolUse:[{matcher:'Edit',hooks:[{type:'command',command:'lint'}]}]}}
   const hook={command:'C:\\Program Files\\nodejs\\node.exe',args:['C:\\x y\\hook.cjs','compact','rtkx-aviso']},before=JSON.stringify(mine,null,2)+'\n'
   const on=setHook(before,hook),data=JSON.parse(on)
-  assert.equal(data.hooks.PostToolUse.length,2);assert.deepEqual(data.hooks.PostToolUse[1].hooks[0],{type:'command',...hook,timeout:5})
+  assert.equal(data.hooks.PostToolUse.length,2);assert.deepEqual(data.hooks.PostToolUse[1].hooks[0],{type:'command',...hook,timeout:10});assert.equal(data.hooks.SessionStart[0].matcher,'compact|clear')
   assert.equal(setHook(on,hook),on);assert.equal(setHook(on,null),before)
   assert.equal(JSON.parse(setHook(on,{...hook,args:['/new/hook.cjs','lean','rtkx-aviso']})).hooks.PostToolUse.length,2,'a new path replaces the old one')
   assert.equal(setHook(setHook('',hook),null),'{}\n');assert.equal(setHook(before,null),before)
@@ -92,7 +92,7 @@ test('install turns the reminder on, --no-hook and uninstall take it back, a str
   assert.ok(!process.env.CLAUDE_CONFIG_DIR,'custom client folders would escape the test home')
   const home=temp(t),log=[],o={home,log:x=>log.push(x)},settings=path.join(home,'.claude','settings.json'),flags=['claude','--root','auto','--memory','t']
   const on=()=>fs.existsSync(settings)&&fs.readFileSync(settings,'utf8').includes('rtkx-aviso')
-  install([...flags,'--dry-run'],o);assert.ok(!on()&&log.some(x=>/\[simulação\].*aviso/.test(x)))
+  install([...flags,'--dry-run'],o);assert.ok(!on()&&log.some(x=>/\[simulação\].*economia/.test(x)))
   install(flags,o);assert.ok(on());assert.ok(log.at(-1).includes(settings),'the changed file is named')
   assert.equal(JSON.parse(fs.readFileSync(settings,'utf8')).hooks.PostToolUse[0].hooks[0].command,stableNode())
   hookCommand(['off'],o);assert.ok(!on());hookCommand(['on'],o);assert.ok(on())

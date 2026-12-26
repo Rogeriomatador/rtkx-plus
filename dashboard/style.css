@@ -134,3 +134,4 @@ button:active{transform:scale(.94)}
 #editor label{padding:4px 14px}#chat input{font-size:15px}#chat textarea{height:24vh}#chatMessage{color:#ffad97}
 @container(max-width:640px){#cofre{grid-template-columns:1fr}#cofre.reading #noteSide,#cofre:not(.reading) #notePage{display:none}.back{display:inline-flex}}
 @media(min-width:761px){body:has(#cofre:not([hidden])) #left{display:none}}
+#create{align-self:stretch;display:flex;align-items:center;padding:0 18px;font-size:13px;color:#b3b3bb;text-decoration:none;border-radius:7px 7px 0 0}#create:hover,#create:focus-visible{color:#fff;background:#ffffff0d}

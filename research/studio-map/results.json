@@ -1,0 +1,115 @@
+{
+ "note": "Public npm packages of the @rbxts scope, December 2026. Reading each script (0.7.0) against op studio alone (0.8). Synthetic Studio, o200k_base, requests and replies.",
+ "cases": [
+  {
+   "name": "cmdr",
+   "scripts": 78,
+   "rows": 4682,
+   "whole": 33294,
+   "before": {
+    "calls": 79,
+    "tokens": 23325
+   },
+   "map": {
+    "calls": 1,
+    "tokens": 1010
+   },
+   "mapAndCheck": {
+    "calls": 2,
+    "tokens": 1098
+   },
+   "cut": 0.9566988210075027,
+   "functionsNamed": 56,
+   "functions": 105,
+   "check": "78 scripts reviewed, 2 problems, 76 clean, 6 small hints left out (ask for one script to see them)"
+  },
+  {
+   "name": "net",
+   "scripts": 29,
+   "rows": 2650,
+   "whole": 19730,
+   "before": {
+    "calls": 30,
+    "tokens": 15660
+   },
+   "map": {
+    "calls": 1,
+    "tokens": 659
+   },
+   "mapAndCheck": {
+    "calls": 2,
+    "tokens": 695
+   },
+   "cut": 0.9579182630906768,
+   "functionsNamed": 16,
+   "functions": 37,
+   "check": "29 scripts reviewed, 0 problems, 29 clean, 1 small hints left out (ask for one script to see them)"
+  },
+  {
+   "name": "zone-plus",
+   "scripts": 13,
+   "rows": 2500,
+   "whole": 19445,
+   "before": {
+    "calls": 14,
+    "tokens": 4031
+   },
+   "map": {
+    "calls": 1,
+    "tokens": 319
+   },
+   "mapAndCheck": {
+    "calls": 2,
+    "tokens": 339
+   },
+   "cut": 0.920863309352518,
+   "functionsNamed": 38,
+   "functions": 83,
+   "check": "12 scripts reviewed, 0 problems, 12 clean"
+  },
+  {
+   "name": "matter",
+   "scripts": 36,
+   "rows": 5377,
+   "whole": 33821,
+   "before": {
+    "calls": 37,
+    "tokens": 20180
+   },
+   "map": {
+    "calls": 1,
+    "tokens": 670
+   },
+   "mapAndCheck": {
+    "calls": 2,
+    "tokens": 727
+   },
+   "cut": 0.966798810703667,
+   "functionsNamed": 75,
+   "functions": 110,
+   "check": "36 scripts reviewed, 1 problem, 35 clean, 3 small hints left out (ask for one script to see them)"
+  },
+  {
+   "name": "rodux",
+   "scripts": 10,
+   "rows": 527,
+   "whole": 3056,
+   "before": {
+    "calls": 11,
+    "tokens": 3590
+   },
+   "map": {
+    "calls": 1,
+    "tokens": 161
+   },
+   "mapAndCheck": {
+    "calls": 2,
+    "tokens": 181
+   },
+   "cut": 0.9551532033426184,
+   "functionsNamed": 15,
+   "functions": 17,
+   "check": "10 scripts reviewed, 0 problems, 10 clean"
+  }
+ ]
+}

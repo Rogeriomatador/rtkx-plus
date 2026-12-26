@@ -24,6 +24,32 @@ A 0.7.0 é a versão estável. As seções marcadas como experimentais ainda pod
 
 Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e uma função Luau, a economia foi de **82,4%** frente à 0.5.0. Em seis consultas pontuais a diferença foi de **2,1%**. Os dados compactados são verificados localmente. O teste mede tokens de ferramentas e dados, sem inferir qualidade do modelo ou gasto da conversa.
 
+## Criar mapas e objetos (beta 0.8)
+
+[**Baixar a beta 0.8.0-beta.4**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.8.0-beta.4) · Para voltar à estável, `rtkx update --to 0.7.0`.
+
+Mande uma foto ou uma frase. A IA escreve uma receita curta, e o seu computador desenha, compara com a foto e ajusta as medidas sem gastar tokens.
+
+![Vila medieval com rio, feita só com palavras](docs/criar-vila.jpg)
+
+![Cratera de meteoro com um facho de luz e um rio](docs/criar-cratera.jpg)
+
+![Uma espada pedida por imagem e o modelo criado](docs/criar-espada.jpg)
+
+![Foto de uma torre à beira de um lago e o modelo criado a partir dela](docs/criar-torre.jpg)
+
+Folhas, texturas, água com reflexo e entalhes vêm prontos: a IA só escreve o nome da peça e do material. Um conferidor fecha anéis, junta folgas e avisa o que ficou solto.
+
+![Três anéis com pedras lapidadas](docs/criar-anel.jpg)
+
+**Efeitos e scripts:** `rtkx script plan "espada com rastro azul"` dá à IA o que um bom script precisa ter e dez blocos prontos: arma, progresso salvo, partidas, checkpoints, rastro, rasgo no ar, água que reage, vento e impacto. [Ver os blocos](GUIDE.md#pedir-pouco-e-receber-um-script-bom)
+
+![Quadros do rasgo no ar, da mão na água e do rastro de uma espada](docs/efeitos.jpg)
+
+No fim, sai um script do Roblox e um arquivo de modelos lisos, importado uma vez. `rtkx make live --open` mostra o modelo crescendo em uma página do seu computador. **Ainda não testado no Roblox Studio real.** [Como usar](GUIDE.md#criar-mapas-e-objetos) · [Medições e limites](CHANGELOG.md)
+
+Foto da torre: danielbuechele, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), com marcas de comparação.
+
 ## Godot 4
 
 Peça uma função pelo nome, leia cenas como registros e siga sinais, scripts e autoloads. Em um projeto real com 28 scripts, o mapa usou **6.592 tokens** contra **34.971** dos arquivos inteiros (**81% a menos**), e buscar uma função custou em média 196 tokens contra 1.854 para reler o arquivo. As 5 cenas desse projeto são pequenas e **não tiveram economia** (1.619 contra 1.560). Em uma cena sintética com 81 nós, foram 1.619 contra 2.797 (42% a menos). [Como usar](GUIDE.md#godot-4)

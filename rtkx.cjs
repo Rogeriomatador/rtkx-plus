@@ -10,7 +10,9 @@ const bytes = Buffer.byteLength
 const digest = data => crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
 const help = `rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--no-hook] [--root DIR]  register this version and check it
 rtkx uninstall [CLIENT]...     remove the registration, reminder and skill; notes stay
-rtkx hook [on|off]             Claude Code reminder after large native reads
+rtkx hook [on|off]             automatic saving in Claude Code: folded Studio scripts, reminder after large reads
+rtkx make plan|photo|kit|draw|fit|build|studio|live ...  objects and maps from a photo or a few words; rtkx make shows how
+rtkx luau FILE|DIR [--mapa]    what will fail in Luau scripts, or a one-page map of them
 rtkx update [--check | --to VERSION | --on | --off]  install a newer release, or turn the daily check on/off
 rtkx symbol DIR|FILE NAME [NAME ...]  exact definitions by name in one call
 rtkx read FILE [BYTES]         full up to 6 KiB, otherwise 1400-byte preview
@@ -53,7 +55,7 @@ rtkx query FILE [TEXT] [LIMIT]  ranked text, Blender or Studio snapshot
 rtkx focus FILE QUERY [ROWS] | rtkx audit FILE [LIMIT]
 rtkx skills-find ROOT [QUERY] [LIMIT|auto] [OFFSET]  project skill headers only
 rtkx fx look|new|check|shapes|shots|build|godot ...   ability effects from a reference image: Blender, Roblox, Godot
-rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--bench|--roblox|--godot|--economia|--fx|--all] [DIR]  (default ~/.claude/skills/NAME)
+rtkx guide TEXT | rtkx forget-profile NAME | rtkx skill [--make|--bench|--roblox|--godot|--economia|--fx|--all] [DIR]  (default ~/.claude/skills/NAME)
 rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
 rtkx dashboard [PROFILE]             local usage graph (default local)
@@ -299,9 +301,9 @@ function run([cmd,file,arg,opt,...extra]) {
   }
   if(cmd==='savings') return require('./savings.cjs').command([file,arg,opt,...extra].filter(x=>x!==undefined))
   if(cmd==='skill') {
-    // Only rtkx is installed by default: every extra skill adds its description to each session.
+    // rtkx install brings rtkx and rtkx-make. The others come by name: every extra skill adds its description to each session.
     const path=require('node:path')
-    const extra={'--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia','--fx':'rtkx-fx'}
+    const extra={'--make':'rtkx-make','--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia','--fx':'rtkx-fx'}
     const flag=file?.startsWith('--')?file:undefined,dir=flag?arg:file
     check((flag===undefined||flag==='--all'||extra[flag])&&!dir?.startsWith('--')&&opt===undefined&&(flag||arg===undefined))
     const install=(name,target)=>{
@@ -451,6 +453,8 @@ if(require.main===module && ['auto','records','graph','trace','imports','measure
   require('./mcp-gateway.cjs').gateway(process.argv.slice(3),{compact:process.argv[2]==='mcp-call-compact'}).then(raw=>console.log(raw)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='mcp-discover') {
   require('./mcp-discovery.cjs').discover(process.argv.slice(3)).then(result=>console.log(JSON.stringify(result))).catch(e=>{console.error(e.message);process.exitCode=1})
+} else if(require.main===module && ['make','luau','script'].includes(process.argv[2])) {
+  require({make:'./make.cjs',luau:'./studio-map.cjs',script:'./script.cjs'}[process.argv[2]]).command(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='dashboard') {
   require('./dashboard.cjs').start(process.argv.slice(3)).then(({url})=>console.log(url)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='token-bench') {

@@ -121,6 +121,8 @@ async function command(argv,{home=os.homedir(),get=fetch,run=npm,log=console.log
   if(flag!=='--to'&&(!target||compare(target,installed)<=0))return log('RTKX Plus '+installed+' já é a versão mais nova do seu canal.')
   if(flag==='--check')return log('Versão instalada: '+installed+'. Versão nova: '+target+'. Para atualizar: rtkx update')
   if(!isGlobal(run))throw Error('Esta cópia não é a instalação global do npm. Atualize com:\n'+manual(target))
+  // Read now: these files are gone once an older version is in place.
+  const back=compare(target,installed)<0&&compare(target,'0.8.0-beta.1')<0?require('./install.cjs').stepBack({home}):null
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-update-'))
   try{
     const pack=await fetchPackage(target,dir,get)
@@ -133,6 +135,7 @@ async function command(argv,{home=os.homedir(),get=fetch,run=npm,log=console.log
     if(got!==target)throw Error('A instalação terminou, mas a versão ativa é '+(got||'desconhecida')+'. Rode:\n'+manual(target))
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
   try{write(home,{...read(home),checked:0})}catch{}
+  if(back){try{back()}catch{}delete require.cache[require.resolve('./install.cjs')]}
   // Loaded only now, so it is the installer of the version that was just installed.
   try{const names=require('./install.cjs').refreshSkills?.({home});if(names?.length)log('Skill atualizada: '+names.join(', '))}catch{}
   log('RTKX Plus '+target+' instalado. Feche e abra o cliente de IA.\nPara voltar: rtkx update --to '+installed)

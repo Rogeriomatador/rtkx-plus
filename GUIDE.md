@@ -1,4 +1,4 @@
-# RTKX Plus 0.7.0
+# RTKX Plus 0.8.0 beta
 
 ## Godot 4
 
@@ -18,6 +18,91 @@ O RTKX lê os arquivos de texto do projeto no disco. Ele não se conecta ao edit
 - A análise lê o texto. Nós, sinais e chamadas criados em tempo de execução ficam de fora.
 - Cenas pequenas voltam inteiras, pois compactá-las custaria mais.
 - Para medir o seu projeto: `node scripts/godot-bench.cjs PASTA`. O resultado contém só totais.
+
+## Criar mapas e objetos
+
+Peça no chat, com a foto ou só com palavras: “faz uma espada igual a esta”, “uma vila medieval com rio”. A skill `rtkx-make` faz a IA seguir estes passos:
+
+~~~text
+rtkx make plan "espada lendária"        tudo o que a IA lê antes de começar
+rtkx make photo espada.jpg --tall 7     mede a foto (altura em studs)
+rtkx make draw espada.js                desenha e compara com a foto
+rtkx make fit espada.js                 o computador ajusta números e cores
+rtkx make build espada.js               script do Roblox e os modelos lisos
+rtkx make studio espada.js              envia ao Studio aberto, só quando você pedir
+rtkx make live --open                   página que mostra o modelo sendo montado
+~~~
+
+A receita é um arquivo curto que você pode guardar e mudar. Este é um exemplo completo:
+
+~~~js
+title('Praça')
+look('golden')
+land({size:[160,120],h:(x,z)=>noise(x/20,z/20)*3})
+path({pts:[[0,50],[0,0]],w:8})
+fountain({at:[0,-8]})
+for(const x of [-28,28])house({at:[x,-20],turn:-x/2,style:'timber',floors:2,chimney:1})
+scatter({n:30,area:[150,110],gap:8},(x,z)=>tree({at:[x,z],h:rand(12,20)}))
+~~~
+
+`rtkx make` lista a linguagem, e `rtkx make kit house tree` mostra as opções de cada peça. Há exemplos em `make/examples`.
+
+- **Folhas, telhas e entalhes de verdade no Roblox:** importe `NOME.models.gltf` uma vez pelo 3D Importer e rode o script de novo. Ele copia os modelos em vez de montar com peças. Sem a importação, o mapa também funciona, só com peças nativas.
+- **Sem importar nada:** `--mesh` gera scripts que criam os modelos dentro do Studio, para ver na hora. O Roblox trata esses modelos como temporários, então para guardar o mapa importe o arquivo `.gltf`.
+- **Peças que se encaixam:** um anel feito de blocos fecha sozinho, folgas pequenas somem, duas faces no mesmo plano são separadas para não piscar, e uma árvore ou banco dentro de uma casa sai para o lado. O que só a receita resolve aparece em uma linha com `!`, como `Poste: wood box is 4.1 away from the rest`. Sem problema, nenhuma linha.
+- **Estilo:** `look({style:'real'})` é o normal, com a superfície própria de cada material. `'lowpoly'` tem faces grandes, e `'blocks'` usa só peças simples do Roblox.
+- **Peso com limite:** acima de 380 mil triângulos (500 mil quando há foto, 150 mil com `--phone`), folhas e pedras ficam mais simples até caber. Nada sai do lugar. Se paredes e telhados já pesam mais que isso, o mapa passa do limite.
+- **Grama e grãos:** tufos, pedrinhas e folhas soltas aparecem sozinhos no chão. `look({small:0})` tira. A grama fina do desenho é a do Terrain no Roblox, que o script liga.
+- **Celular fraco:** `--phone` usa bem menos folhas. O comando diz quantas peças, triângulos e desenhos o modelo pesa.
+- **Relevo com uma palavra:** `hill`, `crater`, `lake` e `river` cortam o chão feito com `land`. No Roblox viram Terrain, com a água própria do jogo.
+- **No Roblox muda um pouco:** cada material usa a imagem do próprio Roblox, parecida com a do desenho. O reflexo e a espuma da água são os do jogo, e o tom de cada folha pode não aparecer.
+- **Blender e outros programas:** `--gltf` gera a cena inteira com as texturas.
+- **Terreno e luz** do lugar só mudam com `--terrain` e `--light`.
+- **Fotos:** PNG ou JPEG de até 120 milhões de pontos. WebP, GIF e HEIC precisam ser salvos em um desses formatos antes.
+- O recorte da foto errou? `--add x,y,x,y,x,y` marca o que é objeto e `--drop` o que é fundo, em pixels.
+- A receita roda sem acesso à rede, a programas e à gravação de arquivos, e lê apenas a própria pasta.
+
+## Scripts do jogo
+
+~~~json
+{"op":"studio"}
+{"op":"studio","view":"check"}
+{"op":"studio","view":"check","query":"Loja"}
+~~~
+
+A primeira chamada mostra todos os scripts em uma página, com funções, requires e remotes. A segunda aponta só o que vai falhar. Para arquivos do disco: `rtkx luau PASTA` e `rtkx luau PASTA --mapa`.
+
+O revisor não executa o código. Ele não encontra erro de regra do jogo, e um script sem avisos ainda precisa ser testado.
+
+### Pedir pouco e receber um script bom
+
+~~~text
+rtkx script plan "espada com rastro azul"   o que um script excelente tem, e os blocos prontos para isso
+rtkx script add Combat                      põe o bloco no projeto (Rojo ou pasta), com o que ele precisa
+rtkx script studio Combat                   o mesmo no Studio aberto, só quando você pedir
+rtkx script show Water                      o manual de um bloco
+~~~
+
+Os blocos são módulos em Luau, em `ReplicatedStorage.Blocks`. A IA escreve só as poucas linhas que usam cada um, e o código deles não passa pelo chat.
+
+| Bloco | O que faz |
+|---|---|
+| `Combat` | Arma com golpe, rastro na hora, acerto conferido no servidor, tempo de descanso, times e paredes que param o golpe |
+| `Data` | Salva o progresso com novas tentativas e trava, sem gravar por cima quando o Roblox falha |
+| `Round` | Lobby, contagem, partida, vencedor e recomeço |
+| `Zone` | Checkpoints em ordem, lava, áreas que curam ou dão algo |
+| `Net` | Mensagens entre jogador e servidor com tipo, limite e quantidade conferidos |
+| `Trail` | Rastro em camadas: seda, fogo, raio, vento ou estrela |
+| `Tear` | Rasgo no ar que abre, puxa poeira e fecha |
+| `Water` | Água que reage a mãos, pés e barcos, com ondas, respingos e bolhas |
+| `Wind` | Rajadas que passam pelo mapa e dobram as árvores |
+| `Burst` | Impacto com clarão, anéis, faíscas, fumaça e pedaços do chão |
+
+- Um bloco que você mudou não é trocado por outro.
+- A superfície de `Water` que se move usa EditableMesh e precisa de **Allow Mesh / Image APIs** nas configurações do jogo. Sem isso, ficam a espuma, os anéis, os respingos e as bolhas.
+- Sem ids em `animations`, o golpe usa o movimento comum de espada do Roblox. Com os seus, usa os seus.
+- `Data` num lugar não publicado funciona sem salvar e avisa no console.
+- **Testado** em um substituto do Studio, com cheats, falhas do DataStore, servidor que fecha e saída no meio da partida. **Não testado** no Studio real, com vários jogadores de verdade ou no celular. Para testar no seu Studio, abra um Baseplate novo e rode `node scripts/studio-test.cjs` no checkout do projeto.
 
 ## Criar habilidades
 

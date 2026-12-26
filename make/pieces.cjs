@@ -346,7 +346,7 @@ K('lamp','h 11, style post|lantern|torch|modern|stone, mat, glow MAT',(b,e)=>{
   if(s==='lantern'){b.box([2.6,.3,.3],[1.1,h-.42,0],m);b.box([1.2,1.75,1.2],[2,h-2.42,0],g,{light});b.box([1.5,.3,1.5],[2,h-.7,0],m);b.box([1.5,.25,1.5],[2,h-2.65,0],m);return}
   b.box([1.5,.3,1.5],[0,h,0],m);b.box([1.15,1.8,1.15],[0,h+.3,0],g,{light});b.box([1.9,.35,1.9],[0,h+2.1,0],m);b.box([1.1,.4,1.1],[0,h+2.45,0],m);b.ball(.28,[0,h+3.1,0],m)
 },{same:1})
-K('beam','r 3, h 60, mat, range 40  (a soft shaft of light, with dust in it)',(b,e)=>{const r=num(e.r,3),h=num(e.h,60),m=e.mat??'light';b.cyl(r*1.6,h,[0,0,0],m,{a:.75,soft:1,tone:0}).ray=1;b.ball(r*.22,[0,.4,0],m,{soft:1,tone:0,light:[num(e.range,40),2.5]})},{air:1})
+K('beam','r 3, h 60, top 1 (width up there, 1 is the same as below), mat, range 40  (a soft shaft of light, with dust in it)',(b,e)=>{const r=num(e.r,3),h=num(e.h,60),m=e.mat??'light';b.cyl(r*1.6,h,[0,0,0],m,{a:.75,soft:1,tone:0});Object.assign(b.parts.at(-1),{ray:1,top:Math.max(0,Math.min(2,num(e.top,1)))});b.ball(r*.22,[0,.4,0],m,{a:1,soft:1,tone:0,light:[num(e.range,40),2.5]})},{air:1})
 K('banner','h 14, w 3, mat, pole MAT',(b,e)=>{
   const h=num(e.h,14),w=num(e.w,3),m=e.mat??'accent',L=h*.55
   b.cyl(.8,.6,[0,0,0],'stone');b.cyl(.25,h,[0,.6,0],e.pole??'metal');b.ball(.45,[0,h+.9,0],'gold');b.box([w+1,.28,.28],[w/2-.3,h-.8,0],e.pole??'metal')
@@ -372,6 +372,8 @@ const LEAVES={round:'round',blossom:'round',cypress:'tall',poplar:'tall',acacia:
 const amount=(b,r,d)=>{const far=b.lens?Math.hypot(b.f.p[0],b.f.p[2]):0,k=(b.fine??1)**(b.lens?Math.max(.2,Math.min(1.7,far/70)):1)*(b.phone?.3:1)*(b.lens?Math.max(.2,Math.min(1.3,60/(far||1))):1);return [500,1400,3000,5200].reduce((a,n,i)=>r*d*k>=[.7,2.2,4.6,9][i]?n:a,220)}
 // The leaves of a tree: r and h in studs, from the bottom of the leaves.
 function leaves(b,r,h,m,d,kind='round'){
+  // A crown much taller than wide is a pile of crowns: one stretched crown has leaves as long as those of a willow.
+  if(b.piled!==false&&kind!=='flat'&&h>r*(kind==='tall'?4:2)){const n=Math.ceil(h/(r*(kind==='tall'?2.6:1.35))),H=h/(1+(n-1)*.68);b.piled=false;try{for(let i=0;i<n;i++){const a=b.rng.range(0,6.28),o=r*(i?.16:0),k=b.rng.range(.84,1.04);b.frame(Math.sin(a)*o,H*.68*i,Math.cos(a)*o,0,()=>leaves(b,r*k,H,m,d,kind))}}finally{delete b.piled}return}
   const v=Math.floor(b.rng.next()*3),turn=b.rng.range(0,360),shift=b.rng.range(-.03,.03)
   if(!b.solid){b.copy(form(kind,v,amount(b,Math.min(r,h),d)),[r*b.rng.range(.94,1.06),h,r*b.rng.range(.94,1.06)],[0,0,0],m,{ry:turn,soft:1,shift});return}
   b.frame(0,0,0,turn,()=>puffs(kind,b.rng).forEach(([x,y,z,a,c],i)=>{b.part('ball',[a*r*2.06,c*h*2.06,a*r*2.06],[x*r,(y-c)*h,z*r],m,{tone:0,soft:1}).tone=shift+(y-.5)*.14-(i?0:.04)}))
@@ -393,7 +395,7 @@ K('tree','style round|pine|palm|blossom|willow|cypress|acacia|bare, h 16, wide .
   if(s==='willow'){if(b.solid)b.cyl(h*.045+.15,h*.62,[0,0,0],t);else{wood(b,'trunk',h,t);b.copy(form('willow',Math.floor(b.rng.next()*3),amount(b,w*1.3,d)),[w,h*.92,w],[0,h*.08,0],m,{ry:b.rng.range(0,360),soft:1,shift:b.rng.range(-.03,.03)});return}}
   const kind=LEAVES[s]??'round',from=s==='cypress'?.06:s==='acacia'?.62:.36,high=s==='cypress'?.94:s==='acacia'?.34:.66
   if(b.solid){if(s!=='willow'){b.cyl(h*.036+.15,h*(from+high*.45),[0,0,0],t);b.cyl(h*.055+.2,h*.04,[0,0,0],t)}}else wood(b,s==='cypress'?'stub':'trunk',h,t)
-  b.frame(0,h*from,0,0,()=>leaves(b,w,h*high,m,d,s==='willow'?'flat':kind))
+  b.piled=false;try{b.frame(0,h*from,0,0,()=>leaves(b,w,h*high,m,d,s==='willow'?'flat':kind))}finally{delete b.piled}
   if(s==='blossom')for(let i=0;i<9;i++)b.box([.5,.07,.4],[b.rng.range(-h*.4,h*.4),.02+i*.004,b.rng.range(-h*.4,h*.4)],m,{ry:b.rng.range(0,90),soft:1})
 },{nature:1})
 K('crown','r 6, h 8, mat, detail 1, style round|tall|flat  (only the leaves; at gives their bottom)',(b,e)=>leaves(b,num(e.r,6),num(e.h,num(e.r,6)*1.3),e.mat??'leaf',num(e.detail,1),e.style==='tall'?'tall':e.style==='flat'?'flat':'round'),{nature:1})

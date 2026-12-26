@@ -22,6 +22,7 @@ rtkx make draw FILE.js: a picture and what is wrong in words; with a photo, side
 rtkx make fit FILE.js: this computer moves numbers and colors until it meets the photo [--seconds 20] [--shapes]
 rtkx make build FILE.js: Roblox script and its smooth models for the 3D Importer [--out DIR] [--at x,y,z] [--light] [--terrain] ground and water as the Terrain of Roblox, not as pieces [--phone] lighter [--mesh] models with no import, gone when the place closes [--gltf] for Blender
 rtkx make studio FILE.js: the same, sent to the open Studio, only when the person asked
+rtkx make compare FILE.js: takes a picture of the open Studio from the camera of the photo and says in words where it differs [--shot IMAGE] your own picture instead [--play] during a play test
 rtkx make live [FILE.js]: a page on this computer that shows it being built, at no token cost
 ${language(true)}
 ${GROUND}
@@ -61,7 +62,7 @@ const need=f=>{const s=fs.statSync(f,{throwIfNoEntry:false});if(!s?.isFile())thr
 function named(code,dir){const out=[];for(const m of code.matchAll(/\b(?:photo|trace)\(\s*(['"])([^'"]+)\1/g)){const f=path.resolve(dir,m[2]);if(path.relative(dir,f).startsWith('..')||path.isAbsolute(m[2]))throw Error('The recipe may only read files of its own folder: '+m[2]);if(fs.existsSync(f))out.push(fs.realpathSync(f))}return out}
 function save(dir,files){fs.mkdirSync(dir,{recursive:true});for(const f of files??[])fs.writeFileSync(path.join(dir,f.name),Buffer.from(f.data,'base64'))}
 function options(args){
-  const flags={},files=[],list=['add','drop'],yes=['object','place','flip','big','shapes','light','terrain','open','phone','mesh','gltf'],values=['tall','box','view','ref','seconds','out','at','studio','add','drop']
+  const flags={},files=[],list=['add','drop'],yes=['object','place','flip','big','shapes','light','terrain','open','phone','mesh','gltf','play'],values=['shot','tall','box','view','ref','seconds','out','at','studio','add','drop']
   for(let i=0;i<args.length;i++){const a=args[i];if(!a.startsWith('--')){files.push(a);continue}const k=a.slice(2);if(yes.includes(k)){flags[k]=true;continue}if(!values.includes(k)||args[i+1]===undefined)throw Error('Unknown or incomplete option '+a+'\n'+usage);const v=args[++i];if(list.includes(k)){const n=v.split(',').map(Number);if(n.length<6||n.length%2||n.some(x=>!Number.isFinite(x)))throw Error('--'+k+' needs three points or more: x,y,x,y,x,y');(flags[k]??=[]).push(n.reduce((o,x,q)=>(q%2?o.at(-1).push(x):o.push([x]),o),[]))}else flags[k]=v}
   const numbers=(k,n)=>{if(flags[k]===undefined)return;const l=flags[k].split(',').map(Number);if(l.length!==n||l.some(x=>!Number.isFinite(x)))throw Error('--'+k+' needs '+n+' number'+(n>1?'s':'')+(n>1?' with commas':''));flags[k]=n>1?l:l[0]}
   numbers('tall',1);numbers('seconds',1);numbers('box',4);numbers('at',3)
@@ -75,12 +76,17 @@ async function command(argv,{log=s=>process.stdout.write(s+'\n'),home=os.homedir
   if(action==='plan')return log(plan(files.join(' ')).trimEnd())
   if(action==='kit')return log(kitText(files).trimEnd())
   if(action==='live')return live.command(files[0],{log,home,open:flags.open})
-  if(!['photo','draw','fit','build','studio'].includes(action))throw Error('Unknown command '+action+'\n'+usage)
+  if(!['photo','draw','fit','build','studio','compare'].includes(action))throw Error('Unknown command '+action+'\n'+usage)
   if(files.length!==1)throw Error('rtkx make '+action+' takes one file')
   const file=need(files[0]),dir=path.dirname(file),out=flags.out?path.resolve(flags.out):dir
   if(action==='photo'){const r=child({action,file,tall:flags.tall,object:flags.object,place:flags.place,box:flags.box,flip:flags.flip,add:flags.add,drop:flags.drop,big:flags.big},[file]);save(out,r.files);return log(r.text)}
   if(!/\.[cm]?js$/i.test(file))throw Error('A recipe is a .js file')
   const code=fs.readFileSync(file,'utf8'),ref=flags.ref?need(flags.ref):undefined,job={action:action==='studio'?'build':action,file,code,ref,big:flags.big,views:flags.view,seconds:flags.seconds,shapes:flags.shapes,version,at:flags.at,light:flags.light,terrain:flags.terrain,phone:flags.phone,mesh:flags.mesh,gltf:flags.gltf}
+  if(action==='compare'){
+    const reads=[...named(code,dir),...(ref?[ref]:[])];let shot=flags.shot&&need(flags.shot),temp
+    if(!shot){const c=child({...job,action:'camera'},reads),p=await require('./make/studio.cjs').shoot(c,{studio:flags.studio,play:flags.play});temp=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),'rtkx-shot-'));shot=path.join(temp,'studio.'+p.type);fs.writeFileSync(shot,p.data)}
+    try{const r=child({...job,shot},[...reads,shot]);save(out,r.files);return log(r.text)}finally{if(temp)fs.rmSync(temp,{recursive:true,force:true})}
+  }
   live.note(home,file,{state:action})
   let r;try{r=child(job,[...named(code,dir),...(ref?[ref]:[])])}catch(e){live.note(home,file,{state:'error',error:e.message});throw e}
   if(action==='fit'&&r.code!==code)fs.writeFileSync(file,r.code)

@@ -18,4 +18,4 @@ Do not ask for more detail: decide, build, show, adjust.
 - A later change is an edit of the recipe, then draw and build again. Never move parts one by one.
 - Do not open the built script or the trace file.
 - Wind, moving water, trails, weapons: `rtkx script plan "WORDS"`.
-- Say what still differs from the photo. A drawing is not a test in the game.
+- Photo and Studio: `rtkx make compare NAME.js`. Tell what differs.

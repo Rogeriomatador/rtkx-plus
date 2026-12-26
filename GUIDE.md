@@ -30,6 +30,7 @@ rtkx make draw espada.js                desenha e compara com a foto
 rtkx make fit espada.js                 o computador ajusta números e cores
 rtkx make build espada.js               script do Roblox e os modelos lisos
 rtkx make studio espada.js              envia ao Studio aberto, só quando você pedir
+rtkx make compare castelo.js            fotografa o Studio aberto e diz onde difere da foto
 rtkx make live --open                   página que mostra o modelo sendo montado
 ~~~
 

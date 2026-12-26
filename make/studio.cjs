@@ -19,4 +19,25 @@ async function send(scripts,o={}){
   const s=await open(o)
   try{let last='';for(const code of scripts)last=await s.luau(code);return last.replace(/\s+/g,' ').slice(0,300)||'sent'}finally{await s.close()}
 }
-module.exports={send,open}
+// A picture of the model from the camera of its photo. The camera of the person comes back to where it was.
+async function shoot({name,pos,dir,fov},{play,...o}={}){
+  const s=await open(o),where=play?'Client':'Edit',q='"'+name.replace(/[\\"]/g,'\\$&')+'"',v=l=>l.map(x=>Math.round(x*1e4)/1e4).join(', ')
+  try{
+    if(!s.tools.has('screen_capture'))throw Error('This Studio does not take pictures. Take one yourself and give it with --shot IMAGE')
+    const said=await s.luau(`local m = workspace:FindFirstChild(${q}) or workspace:FindFirstChild(${q} .. " RTKX")
+if not m then return "none" end
+local o = m:GetAttribute("RTKXOrigin") or Vector3.zero
+local c = workspace.CurrentCamera
+local old = { c.FieldOfView, c.CFrame:GetComponents() }
+c.FieldOfView = ${fov}
+return "at " .. table.concat({ o.X, o.Y, o.Z }, " ") .. " was " .. table.concat(old, " ")`,where),m=/at (\S+) (\S+) (\S+) was ([-\d.e ]+)/.exec(said)
+    if(!m)throw Error(/none/.test(said)?'"'+name+'" is not in the open place. First: rtkx make studio FILE.js':'Studio: '+said.slice(0,200))
+    const from=pos.map((x,i)=>x+Number(m[i+1])),[was,...frame]=m[4].trim().split(' ').map(Number)
+    try{
+      const r=await s.call('screen_capture',{capture_id:'rtkx_compare',datamodel_type:where,camera_position:from,look_at_position:from.map((x,i)=>x+dir[i]*100)}),i=(r.content??[]).find(x=>x.type==='image')
+      if(!i)throw Error('Studio gave no picture: '+(r.content??[]).map(x=>x.text??'').join(' ').slice(0,200))
+      return {data:Buffer.from(i.data,'base64'),type:/png/.test(i.mimeType)?'png':'jpg'}
+    }finally{await s.luau(`local c = workspace.CurrentCamera c.FieldOfView = ${was} c.CFrame = CFrame.new(${v(frame)}) return "ok"`,where).catch(()=>{})}
+  }finally{await s.close()}
+}
+module.exports={send,open,shoot}

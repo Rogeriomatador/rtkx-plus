@@ -181,21 +181,25 @@ for i = 0, count - 1 do
 		part.CastShadow = size.Magnitude > 1.5
 	end
 	if kind == 5 then
-		-- A shaft of light: three soft ribbons that always face the camera, and dust that rises in it.
+		-- A shaft of light: thin ribbons, one inside the other, that always face the camera, so the edge fades. Dust rises in it.
 		part.Transparency, part.CastShadow = 1, false
 		local low, high = Instance.new("Attachment"), Instance.new("Attachment")
 		low.Position, high.Position = Vector3.new(0, -size.Y / 2, 0), Vector3.new(0, size.Y / 2, 0)
 		low.Parent, high.Parent = part, part
-		for step, wide in { 0.95, 0.55, 0.22 } do
+		local top = buffer.readu8(bytes, at + 31) / 100
+		for step = 1, 9 do
 			local ray = Instance.new("Beam")
+			local wide = size.X * (1 - (step - 1) / 9.5)
 			ray.Attachment0, ray.Attachment1 = low, high
-			ray.Width0, ray.Width1 = size.X * wide * 0.8, size.X * wide
-			ray.FaceCamera, ray.Segments, ray.LightEmission, ray.LightInfluence, ray.Brightness = true, 1, 1, 0, 1.5
-			ray.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), step * 0.2))
+			ray.Width0, ray.Width1 = wide, wide * top
+			-- Roblox reads the transparency only where segments meet: with one segment, the clear ends hid the whole ray.
+			ray.FaceCamera, ray.Segments, ray.LightEmission, ray.LightInfluence, ray.Brightness = true, 24, 1, 0, 1.2
+			ray.Color = ColorSequence.new(color)
 			ray.Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(0.05, 0.93 - step * 0.16),
-				NumberSequenceKeypoint.new(1, 1),
+				NumberSequenceKeypoint.new(0.1, 0.89),
+				NumberSequenceKeypoint.new(0.5, 0.93),
+				NumberSequenceKeypoint.new(1, 0.97),
 			})
 			ray.Parent = part
 		end
@@ -281,6 +285,7 @@ if ready then
 		built += 1
 	end
 end
+root:SetAttribute("RTKXOrigin", ORIGIN)
 root.Parent = workspace
 __EXTRA__
 if recording then

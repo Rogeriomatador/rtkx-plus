@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.0-beta.6 · O jogo igual ao desenho
+
+Ajustes feitos recriando uma foto dentro do Roblox Studio e comparando as duas imagens no mesmo enquadramento.
+
+### Novo
+- **`rtkx make compare FILE.js`.** Tira uma foto do Studio com a câmera da foto original, põe as duas lado a lado e diz em palavras o que difere: luz, cor de cada área, bordas e deslocamento. `--play` faz isso com o jogo rodando e `--shot IMAGEM` usa uma captura sua. A câmera do Studio volta para onde estava.
+- **Raio de luz mais fino no alto:** `beam({top: .3})`.
+
+### Corrigido no Roblox
+- **O sol fica onde a receita manda.** Antes só a hora era definida, e as sombras caíam para outro lado. Hora e latitude agora saem da órbita medida no Studio.
+- **O raio de luz aparece.** O Roblox só lê a transparência nas emendas do feixe, e as duas pontas eram transparentes.
+- **Cenas escuras ficam escuras.** A luz ambiente segue a cor da sombra da receita, e a névoa do Roblox não põe mais azul nas sombras.
+- **Sem bolinha acesa** no pé do raio.
+- **Copas altas não esticam mais as folhas.** Agora são várias copas empilhadas.
+
 ## 0.8.0-beta.5 · Acertos feitos no Roblox Studio real
 
 Primeira rodada de testes dentro do Roblox Studio de verdade.

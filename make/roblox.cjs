@@ -52,7 +52,9 @@ function encode(parts,mats){
 }
 // Two grounds of different color cannot share one terrain material, because its color is one for the whole place.
 const NEAR={Grass:['LeafyGrass','Ground'],Rock:['Slate','Basalt','Limestone'],Ground:['Mud','Sandstone','Pavement'],Sand:['Sandstone','Salt'],Snow:['Glacier','Salt'],Slate:['Rock','Basalt'],Basalt:['Slate','Rock'],Mud:['Ground','Asphalt']}
-function grounds(scene){const taken=new Map();return scene.land.kinds.map(k=>{const {mat,hex}=scene.mats[k],first=GROUND.has(mat)?mat:'Ground';for(const m of [first,...(NEAR[first]??[])]){if(!taken.has(m)){taken.set(m,hex);return m}if(taken.get(m)===hex)return m}return first})}
+// Studio roughens these grounds by up to a stud, which hides what lies flat on them. Under paths and cracks go calmer ones.
+const CALM={Rock:'Limestone',Slate:'Pavement',Basalt:'Asphalt',CrackedLava:'Asphalt',Cobblestone:'Pavement',Ice:'Glacier'}
+function grounds(scene){const taken=new Map(),flat=scene.groups.some(g=>/(^|\/)(path|cracks)$/.test(g));return scene.land.kinds.map(k=>{const {mat,hex}=scene.mats[k],own=GROUND.has(mat)?mat:'Ground',first=flat?CALM[own]??own:own;for(const m of [first,...(NEAR[first]??[])]){if(!taken.has(m)){taken.set(m,hex);return m}if(taken.get(m)===hex)return m}return first})}
 // Real terrain from land(...), and real water from lakes, rivers and pools. It never writes over terrain that is already
 // there unless that was asked for.
 function terrain(scene,force){
@@ -110,10 +112,14 @@ if WET then
 		end
 		return nil
 	end
-	local floor = math.floor((LOW - 12 + ORIGIN.Y) / 4) * 4
+	-- Studio draws the ground 2 studs above where its cells end, and water right where they end.
+	local OVER = 2
+	local floor = math.floor((LOW - 12 - OVER + ORIGIN.Y) / 4) * 4
 	local top = math.ceil((${n(top)} + 4 + ORIGIN.Y) / 4) * 4
 	local x0, z0 = math.floor((${l.x0} + ORIGIN.X) / 4) * 4, math.floor((${l.z0} + ORIGIN.Z) / 4) * 4
-	local wide, long, tall = math.ceil(NX * SX / 4), math.ceil(NZ * SZ / 4), (top - floor) / 4
+	-- The cells of Studio start at multiples of 4, the ground of the recipe does not have to.
+	local ax, az = x0 - ORIGIN.X - (${l.x0}), z0 - ORIGIN.Z - (${l.z0})
+	local wide, long, tall = math.ceil((NX * SX - ax) / 4), math.ceil((NZ * SZ - az) / 4), (top - floor) / 4
 	for bx = 0, wide - 1, 64 do
 		for bz = 0, long - 1, 64 do
 			local w, d = math.min(64, wide - bx), math.min(64, long - bz)
@@ -124,12 +130,12 @@ if WET then
 					material[i][y], occupancy[i][y], liquid[i][y] = table.create(d, Enum.Material.Air), table.create(d, 0), table.create(d, 0)
 				end
 				for k = 1, d do
-					local x, z = (bx + i - 0.5) * 4, (bz + k - 0.5) * 4
+					local x, z = ax + (bx + i - 0.5) * 4, az + (bz + k - 0.5) * 4
 					local h, m = sample(x, z)
 					local wet = level(x + (${l.x0}), z + (${l.z0}))
 					for y = 1, tall do
 						local low = floor + (y - 1) * 4 - ORIGIN.Y
-						local fill = math.clamp((h - low) / 4, 0, 1)
+						local fill = math.clamp((h - OVER - low) / 4, 0, 1)
 						if fill > 0 then
 							material[i][y][k], occupancy[i][y][k] = m, fill
 						end
@@ -165,6 +171,36 @@ ${[...new Map(l.kinds.map((k,i)=>[kinds[i],scene.mats[k].hex]))].map(([k,h])=>'\
 		loose.Decoration = true
 		loose.GrassLength = 0.45
 	end)
+	-- The Baseplate of a new place would show inside lakes and cut the low ground. In a place with nothing else in it, it
+	-- goes under the ground. In a place with things of the person, it stays and the answer says so.
+	local plate = workspace:FindFirstChild("Baseplate")
+	if plate and plate:IsA("BasePart") then
+		local high, want = plate.Position.Y + plate.Size.Y / 2, ORIGIN.Y + LOW - 1
+		if high > want then
+			local alone, spawn = true, nil :: BasePart?
+			for _, it in workspace:GetChildren() do
+				if it:IsA("SpawnLocation") then
+					spawn = it
+				elseif it ~= plate and it ~= root and not it:IsA("Terrain") and it:GetAttribute("RTKX") == nil then
+					for _, own in { it, table.unpack(it:GetDescendants()) } do
+						if own:IsA("BasePart") and not string.match(own.Name .. (own.Parent :: Instance).Name, "rtkx_%w+") then
+							alone = false
+						end
+					end
+				end
+			end
+			if alone then
+				plate.CFrame += Vector3.new(0, want - high, 0)
+				if spawn then
+					local h = sample(spawn.Position.X - ORIGIN.X - (${l.x0}), spawn.Position.Z - ORIGIN.Z - (${l.z0}))
+					spawn.CFrame += Vector3.new(0, ORIGIN.Y + h + spawn.Size.Y / 2 - spawn.Position.Y, 0)
+				end
+				said = ". The Baseplate went under the ground"
+			else
+				said = ". ! The Baseplate covers ground below " .. math.round(high * 10) / 10
+			end
+		end
+	end
 end
 `}
 // Light and sky of the recipe.

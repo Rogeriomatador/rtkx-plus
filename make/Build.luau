@@ -276,8 +276,9 @@ if ready then
 	end
 end
 root.Parent = workspace
+local said = ""
 __EXTRA__
 if recording then
 	history:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
 end
-return NAME .. ": " .. built .. (if ready then " pieces, with smooth models" else " parts") .. (if OF > 1 then ", piece " .. PART .. " of " .. OF else "")
+return NAME .. ": " .. built .. (if ready then " pieces, with smooth models" else " parts") .. (if OF > 1 then ", piece " .. PART .. " of " .. OF else "") .. said

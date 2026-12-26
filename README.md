@@ -26,7 +26,7 @@ Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e um
 
 ## Criar mapas e objetos (beta 0.8)
 
-[**Baixar a beta 0.8.0-beta.4**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.8.0-beta.4) · Para voltar à estável, `rtkx update --to 0.7.0`.
+[**Baixar a beta 0.8.0-beta.5**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.8.0-beta.5) · Para voltar à estável, `rtkx update --to 0.7.0`.
 
 Mande uma foto ou uma frase. A IA escreve uma receita curta, e o seu computador desenha, compara com a foto e ajusta as medidas sem gastar tokens.
 
@@ -46,7 +46,7 @@ Folhas, texturas, água com reflexo e entalhes vêm prontos: a IA só escreve o 
 
 ![Quadros do rasgo no ar, da mão na água e do rastro de uma espada](docs/efeitos.jpg)
 
-No fim, sai um script do Roblox e um arquivo de modelos lisos, importado uma vez. `rtkx make live --open` mostra o modelo crescendo em uma página do seu computador. **Ainda não testado no Roblox Studio real.** [Como usar](GUIDE.md#criar-mapas-e-objetos) · [Medições e limites](CHANGELOG.md)
+No fim, sai um script do Roblox e um arquivo de modelos lisos, importado uma vez. `rtkx make live --open` mostra o modelo crescendo em uma página do seu computador. Um mapa pequeno já rodou no Roblox Studio real. **Ainda não testado:** efeitos, blocos de script e 3D Importer no Studio. [Como usar](GUIDE.md#criar-mapas-e-objetos) · [Medições e limites](CHANGELOG.md)
 
 Foto da torre: danielbuechele, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), com marcas de comparação.
 

@@ -4,8 +4,10 @@
 // node scripts/roblox-try.cjs RECIPE.js OUT.png [parts|import|mesh] [view] (needs the luau program: LUAU=/path/luau)
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawnSync}=require('node:child_process'),R=require('../make/roblox.cjs')
 const LUAU=process.env.LUAU??'/tmp/luau/luau'
-function attempt(scene,solid,{mode='parts',old=false,channels=true,...o}={}){
+function attempt(scene,solid,{mode='parts',old=false,channels=true,plate='',...o}={}){
   const L=R.luau(scene,{version:'t',solid,...o}),src=[fs.readFileSync(path.join(__dirname,'../make/mock.luau'),'utf8').replace(/\r/g,'').replace('local made','local OLD_TERRAIN, NO_CHANNELS = '+old+', '+!channels+'\nlocal made'),'local results = {}'],add=x=>src.push('table.insert(results, (function()\n'+x.replace('--!strict','')+'\nend)())')
+  // The place that File > New > Baseplate gives, alone or with a part of the person.
+  if(plate)src.push('for _, d in { { "Part", "Baseplate", 2048, 16, -8 }, { "SpawnLocation", "SpawnLocation", 12, 1, 0.5 }'+(plate==='used'?', { "Part", "Meu bloco", 4, 4, 2 }':'')+' } do local p = Instance.new(d[1]) p.Name = d[2] p.Size = Vector3.new(d[3], d[4], d[3]) p.CFrame = CFrame.new(0, d[5], 0) p.Color = Color3.fromRGB(91, 91, 91) p.Material = Enum.Material.Plastic p.Transparency = 0 p.Parent = workspace end')
   // An import that turned everything around, moved it and gave each mesh other axes.
   if(mode==='import'){const one=(n,c,s)=>src.push(`do local p = Instance.new("MeshPart") p.Name = "${n}" p.Model = "${n}" p.Size = Vector3.new(${s[2]}, ${s[1]}, ${s[0]}) p.CFrame = IMPORT * CFrame.new(${c.join(', ')}) * AXES p.Parent = box end`)
     src.push('local IMPORT = CFrame.new(40, 6, -25) * CFrame.Angles(0, math.pi, 0)\nlocal AXES = CFrame.Angles(0, math.pi / 2, 0)\nlocal box = Instance.new("Model") box.Name = "import" box.Parent = workspace')
@@ -13,8 +15,9 @@ function attempt(scene,solid,{mode='parts',old=false,channels=true,...o}={}){
   if(mode==='mesh'){R.models(L.library,scene).forEach(add);src.push('for _, p in services.ServerStorage:GetDescendants() do if p.ClassName == "MeshPart" then p.Model = p.Name end end')}
   L.files.forEach(add);if(mode==='import')src.push('box:Destroy()');src.push('report(results)')
   const f=path.join(os.tmpdir(),'rtkx-try-'+process.pid+'.luau');fs.writeFileSync(f,src.join('\n'));const q=spawnSync(LUAU,[f],{encoding:'utf8',maxBuffer:1e9});fs.rmSync(f,{force:true});if(q.error)throw Error('The Luau program did not run: '+q.error.message);if(q.status!==0)throw Error((q.stdout+q.stderr).slice(-1500))
-  const parts=[],mats={},forms={},say=[],by=new Map(L.library.items.map(x=>[x.name,x]))
+  const parts=[],mats={},forms={},say=[],ground=new Map(),by=new Map(L.library.items.map(x=>[x.name,x]))
   for(const l of q.stdout.split('\n')){
+    if(l.startsWith('GROUND')){const [,x,z,y]=l.split('\t').map(Number);ground.set(x+','+z,y);continue}
     if(!l.startsWith('PART')){if(l)say.push(l);continue}
     const [,cls,sx,sy,sz,at,turn,col,mat,tr,group]=l.split('\t'),hex='#'+col.split(',').map(v=>(+v).toString(16).padStart(2,'0')).join(''),m=hex+mat,p=at.split(',').map(Number),r=turn.split(',').map(Number);mats[m]??={hex,mat:mat.replace('Material.','')};let size=[+sx,+sy,+sz];const more={m,g:0,group,...(+tr&&{a:+tr})}
     if(cls.startsWith('MeshPart')){const x=by.get(cls.split(':').at(-1)),c=x.lo.map((a,i)=>(a+x.hi[i])/2),h=x.lo.map((a,i)=>Math.max(1e-6,x.hi[i]-a)),k=x.name+mode
@@ -22,7 +25,9 @@ function attempt(scene,solid,{mode='parts',old=false,channels=true,...o}={}){
       parts.push({k:'mesh',form:k,s:size,box:[size.map(x=>-x/2),size.map(x=>x/2)],p,r,...more});continue}
     const k=/Wedge/.test(cls)?'wedge':/Cylinder/.test(cls)?'cyl':/Ball|mesh/.test(cls)?'ball':'box';let q2=r;if(k==='cyl'){size=[size[1],size[0],size[2]];q2=[-r[1],r[0],r[2],-r[4],r[3],r[5],-r[7],r[6],r[8]]}parts.push({k,size,p,r:q2,...more})
   }
-  return {scene:{...scene,parts,mats:{...scene.mats,...mats},forms,uses:[],groups:['']},say,L}
+  // The height of the ground that Studio would show at a point, from the cells that were written.
+  const height=(x,z)=>{const i=Math.floor((x-2)/4),k=Math.floor((z-2)/4),a=(x-2)/4-i,c=(z-2)/4-k,at=(p,q)=>ground.get((p*4+2)+','+(q*4+2));return (at(i,k)*(1-a)+at(i+1,k)*a)*(1-c)+(at(i,k+1)*(1-a)+at(i+1,k+1)*a)*c}
+  return {height,scene:{...scene,parts,mats:{...scene.mats,...mats},forms,uses:[],groups:['']},say,L}
 }
 module.exports={attempt,LUAU}
 if(require.main===module){

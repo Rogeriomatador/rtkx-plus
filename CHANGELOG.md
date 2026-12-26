@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.0-beta.5 · O chão do Studio
+
+Beta para teste. A 0.7.0 continua sendo a versão estável. Corrige o que o primeiro teste no Roblox Studio real mostrou.
+
+- **O terreno ficava 2 studs mais alto que o desenho** e cobria o que é baixo. No primeiro teste, as 29 pedras de um caminho ficaram enterradas. O Studio desenha o chão 2 studs acima de onde as células dele terminam, e a água onde elas terminam. Agora o RTKX conta com isso.
+
+| Mapa de exemplo | Peças vistas no desenho e escondidas no Studio, beta 4 | Agora |
+|---|---:|---:|
+| Vila (2.856 peças sobre o chão) | 398 | 1 |
+| Cratera (1.755 peças sobre o chão) | 380 | 2 |
+
+- **O chão ficava alguns studs para o lado** quando o mapa não começava em um múltiplo de 4.
+- **O Baseplate de um lugar novo** aparecia dentro dos lagos. Em um lugar vazio, ele vai para baixo do terreno. Se houver algo da pessoa, ele fica, e a resposta avisa.
+- **Caminhos e veios** usam um chão mais liso, porque o Studio enruga pedra, ardósia, basalto e gelo.
+- `node scripts/studio-test.cjs` agora mede no Studio se o caminho aparece.
+
+**Testado:** a beta 4 montou 382 peças em um lugar vazio do Studio real, todas ancoradas, com terreno e água, e o Play rodou sem erro do RTKX. As seis alturas lidas ali batem com a conta nova, com diferença de até 0,02 stud. **Ainda não testado:** esta correção no Studio real, efeitos e blocos de script no Studio, 3D Importer, vários jogadores e celular. A tabela vem do substituto do Studio, que passou a ler o chão do mesmo jeito.
+
 ## 0.8.0-beta.4 · Testes e correções
 
 Primeira beta pública da 0.8. A 0.7.0 continua sendo a versão estável. Junta tudo das betas 1 a 3, descritas abaixo, com uma rodada longa de testes.

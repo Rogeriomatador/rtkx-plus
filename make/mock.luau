@@ -46,6 +46,9 @@ CFrame.__index = function(f, k)
 	end
 	return nil
 end
+CFrame.__add = function(a, v)
+	return frame(a.p + v, a.m)
+end
 CFrame.__mul = function(a, b)
 	local m, n, o = a.m, b.m, {}
 	for i = 0, 2 do
@@ -132,7 +135,7 @@ function methods:GetAttribute(k)
 	return self._attributes[k]
 end
 function methods:IsA(class)
-	return self.ClassName == class
+	return self.ClassName == class or (class == "BasePart" and (self.ClassName == "Terrain" or self.ClassName == "SpawnLocation" or string.match(self.ClassName, "Part$") ~= nil))
 end
 function methods:GetChildren()
 	return table.clone(self._children)
@@ -194,6 +197,7 @@ local workspace = Instance.new("Workspace")
 local voxels = { cells = 0, blocks = 0, first = nil }
 local terrain = Instance.new("Terrain")
 local water = 0
+local surface = {}
 do
 	local own = {}
 	own = {
@@ -202,6 +206,17 @@ do
 		end,
 		WriteVoxels = function(_, region, _, material, occupancy)
 			voxels.blocks += 1
+			-- Where a ray meets the ground in Studio: 2 studs over the end of the highest filled cell.
+			for i, column in occupancy do
+				for k = 1, #column[1] do
+					for y = #column, 1, -1 do
+						if column[y][k] > 0 and material[i][y][k] ~= Enum.Material.Water then
+							table.insert(surface, { region.a.X + i * 4 - 2, region.a.Z + k * 4 - 2, region.a.Y + (y - 1 + column[y][k]) * 4 + 2 })
+							break
+						end
+					end
+				end
+			end
 			for _, column in occupancy do
 				for _, row in column do
 					for _, v in row do
@@ -313,6 +328,9 @@ local function report(results)
 	end
 	for _, w in warned do
 		print("WARN", w)
+	end
+	for _, c in surface do
+		print("GROUND", c[1], c[2], c[3])
 	end
 	print("TERRAIN", voxels.blocks, voxels.cells, math.floor(water))
 	local function walk(o)

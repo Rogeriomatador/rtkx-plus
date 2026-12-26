@@ -108,6 +108,19 @@ test('the script for Studio: parts, imported models that arrive turned, and mode
   const list=x=>x.scene.parts.map(p=>{const q=require('./make/geom.cjs').bounds([p]);return [...q.lo,...q.hi].map(v=>Math.round(v*20)/20).join()}).sort();assert.deepEqual(list(a),list(m));const A=box(a),B=box(parts);for(let i=0;i<3;i++)assert.ok(Math.abs(A.lo[i]-B.lo[i])<4&&Math.abs(A.hi[i]-B.hi[i])<4)
   const water=x=>Number(/TERRAIN\t\d+\t\d+\t(\d+)/.exec(x.say.join('\n'))[1]);assert.ok(water(parts)>20);assert.match(old.say.join(),/already has terrain/);assert.equal(water(old),0);assert.ok(old.scene.parts.length>parts.scene.parts.length,'the water stays as glass');assert.match(no.say.join(),/Vila/)
 })
+// In his Studio, on December 26 2026, a ray met the ground 2.77, 2.73, 2.68 and 2.63 studs up where the recipe had 0.80,
+// 0.78, 0.70 and 0.66, and all 29 stones of a path were under it. The stand-in has read the cells the same way since then.
+test('the ground of Studio has the height of the drawing, so paths, cracks and flowers stay in sight',{skip:!fs.existsSync(require('./scripts/roblox-try.cjs').LUAU)},()=>{
+  const {attempt}=require('./scripts/roblox-try.cjs'),code="look({small:0});land({size:[110,110],h:(x,z)=>noise(x/30,z/30)*2,mat:'ground'});lake({at:[30,22],r:14});path({pts:[[-8,4],[-6,20],[0,48]],w:7});cracks({at:[-30,-20],r:12});flowers({at:[-30,20]});fence({pts:[[-40,30],[-14,30]]})"
+  const s=run(code),b=run(code,{coarse:true,spots:s.spots}),l=s.land,drawn=(x,z)=>l.H[Math.round((z-l.z0)/l.sz)*(l.nx+1)+Math.round((x-l.x0)/l.sx)]
+  for(const origin of [[0,0,0],[7,3,-9]]){
+    const r=attempt(s,b,{origin,plate:'new'});let sum=0,n=0;for(let x=-48;x<48;x+=5)for(let z=-48;z<48;z+=5){sum+=r.height(x+origin[0],z+origin[2])-origin[1]-drawn(x,z);n++}assert.ok(Math.abs(sum/n)<.08,'mean '+sum/n)
+    const flat=r.scene.parts.filter(p=>/^recipe\/(path|cracks|flowers)$/.test(p.group));assert.ok(flat.length>40);const under=flat.filter(p=>require('./make/geom.cjs').bounds([p]).hi[1]<r.height(p.p[0],p.p[2]));assert.ok(under.length<=flat.length*.02,under.length+' of '+flat.length+' under the ground')}
+  // The Baseplate of a new place goes under the lake. Next to something of the person it stays, and the answer says so.
+  const plate=r=>r.scene.parts.find(p=>p.size?.[0]===2048).p[1]+8,fresh=attempt(s,b,{plate:'new'}),used=attempt(s,b,{plate:'used'}),low=Math.min(...l.H)
+  assert.ok(plate(fresh)<low);assert.match(fresh.say.join(),/Baseplate went under/);assert.equal(plate(used),0);assert.match(used.say.join(),/! The Baseplate covers ground below 0/);assert.doesNotMatch(attempt(s,b).say.join(),/Baseplate/)
+  const rough=c=>R.luau(run(c),{version:'t'}).files.join('');assert.match(rough("land({size:[60,60],mat:'rock',h:()=>0});rock({at:[0,0]})"),/kinds = \{ Enum\.Material\.(Rock|Slate) \}/);assert.match(rough("land({size:[60,60],mat:'rock',h:()=>0});cracks({at:[0,0],r:12})"),/kinds = \{ Enum\.Material\.(Limestone|Pavement) \}/)
+})
 test('with the smooth models in the place nothing is built twice and nothing is missing',{skip:!fs.existsSync(require('./scripts/roblox-try.cjs').LUAU)},()=>{
   const {attempt}=require('./scripts/roblox-try.cjs'),land="land({size:[90,90],mat:'ground',h:()=>0});"
   for(const code of ["band({gem:'crystal',side:2})","gem({set:'gold'})",land+"cracks({at:[0,0],r:20})","house({chimney:1})","house({roof:'hip',style:'timber',floors:2})","tower({top:'cone'})","meteor({gems:'crystal'});lamp({at:[20,0]});fountain({at:[-30,0]})"]){

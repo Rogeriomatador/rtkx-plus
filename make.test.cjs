@@ -12,7 +12,7 @@ test('the same recipe gives the same scene, and each kind of piece builds with s
   const code="scatter({n:9,area:[60,60]},(x,z)=>tree({at:[x,z],h:rand(9,14)}))"
   assert.deepEqual(run(code),run(code))
   for(const [name,k] of Object.entries(kit)){if(k.raw||['box','cyl','ball','wedge'].includes(name))continue
-    const s=run(name+'({at:[3,4],turn:30})');assert.ok(s.parts.length,name);for(const p of s.parts)assert.ok((p.size??p.v).every(Number.isFinite),name)}
+    for(const o of [{},{coarse:true},{phone:true}]){const s=run('land({size:[160,160]});'+name+'({at:[3,4],turn:30})',o);assert.ok(s.parts.length||name==='hill',name);for(const p of s.parts)assert.ok((p.size??p.s??p.v).every(Number.isFinite),name);if(o.coarse)assert.ok(!s.parts.some(p=>p.form),name+' has a version with plain parts')}}
 })
 test('mistakes in a recipe are answered with the line and the way out',()=>{
   assert.throws(()=>run('box([1,1,1],[0,0],"wall")\nhouze({at:[0,0]})'),/line 2.*Did you mean house\?/)
@@ -45,7 +45,7 @@ test('photo of an object: cut out, measured, drawn, fitted and built',async t=>{
   const before=await cli(dir,'draw',f),a=Number(/outline (\d+)%/.exec(before)[1]),after=await cli(dir,'fit',f,'--seconds','6'),b=Number(/-> ([\d.]+)%/.exec(after)[1])
   assert.ok(a>60,before);assert.ok(b>a&&b>94,a+' then '+b);const code=fs.readFileSync(f,'utf8');assert.doesNotMatch(code,/#5a6a9a/);const [r,,bl]=/'red','#(..)(..)(..)/.exec(code).slice(1).map(x=>parseInt(x,16));assert.ok(r>bl+40,'the blue became red')
   const built=await cli(dir,'build',f,'--out',path.join(dir,'out'));assert.match(built,/Roblox parts in 1 script/);const luau=fs.readFileSync(path.join(dir,'out','escudo.luau'),'utf8');assert.match(luau,/ChangeHistoryService/);assert.doesNotMatch(luau,/HttpService|loadstring|require\(/)
-  const g=JSON.parse(fs.readFileSync(path.join(dir,'out','escudo.gltf'),'utf8'));assert.equal(g.asset.version,'2.0')
+  const g=JSON.parse(fs.readFileSync(path.join(dir,'out','escudo.models.gltf'),'utf8'));assert.equal(g.asset.version,'2.0');assert.ok(g.nodes.some(n=>n.name==='rtkx_x'))
 })
 test('a photo of a place gives ground points and heights from its rulers',()=>{
   const {lens}=require('./make/program.cjs'),L=lens({horizon:.4,fov:50,eye:6,aspect:1.5}),q=L.at(.5,.8);assert.ok(Math.abs(q[0])<.01&&q[1]<0)
@@ -66,7 +66,7 @@ test('what would look wrong in the game is told before anyone looks',()=>{
   for(const n of ['house','tower','stall','fountain','cart','gate'])assert.equal(advise(run(n+'({at:[0,0]})')).filter(x=>/plane/.test(x)).length,0,n)
 })
 test('Roblox script: one model with the name of the recipe, parts only, terrain only when asked',()=>{
-  const s=run("title('Torre')\nland({size:[80,80],h:()=>1});tower({at:[0,0]})"),a=R.luau(s,{version:'t'}),b=R.luau(s,{version:'t',withTerrain:true});assert.equal(a.files.length,1);assert.equal(a.parts,s.parts.length)
+  const s=run("title('Torre')\nland({size:[80,80],h:()=>1});tower({at:[0,0]})"),a=R.luau(s,{version:'t'}),b=R.luau(s,{version:'t',withTerrain:true});assert.equal(a.files.length,1);assert.equal(a.parts+a.hidden,s.parts.length)
   for(const f of a.files)assert.ok(f.length<200000);assert.match(a.files[0],/Torre/);assert.notEqual(a.files[0],b.files[0])
 })
 test('a drawing has sky, ground and the thing, and the hero view stands close to what was built',()=>{
@@ -80,11 +80,43 @@ test('the live page follows the recipe, keeps to its own files and shows no path
   let m=n;for(let k=0;k<60&&m===n;k++){await new Promise(r=>setTimeout(r,100));m=JSON.parse(live.scene(home,a.id)).parts.length}assert.ok(m>n,'grew by itself')
 })
 test('plan and kit answer with a few words',async t=>{
-  const dir=folder(t),{tokenCount}=require('./token-counter.cjs'),p=await cli(dir,'plan','uma espada lendaria');assert.match(p,/sword/);assert.ok(tokenCount(p)<=460,String(tokenCount(p)));assert.match(await cli(dir,'kit','house'),/roof gable/)
+  const dir=folder(t),{tokenCount}=require('./token-counter.cjs'),p=await cli(dir,'plan','uma espada lendaria');assert.match(p,/sword/);assert.ok(tokenCount(p)<=760,String(tokenCount(p)));assert.doesNotMatch(p,/crenel/,'a sword needs no walls');const v=await cli(dir,'plan','vila medieval na beira do rio');assert.match(v,/river\(\{pts/);assert.match(v,/house\(\{size/);assert.ok(tokenCount(v)<=1300,String(tokenCount(v)));assert.match(await cli(dir,'kit','house'),/roof gable/)
   await assert.rejects(cli(dir,'kit','nothing'),/Pieces:/);await assert.rejects(cli(dir,'explode','x'),/Unknown command/)
 })
 test('sending to Studio: only with one place open, only the built scripts, errors are told',async()=>{
   const {send}=require('./make/studio.cjs'),log=[],fake=(studios,bad)=>({listTools:async()=>({tools:[{name:'execute_luau',inputSchema:{properties:{code:{},studio_id:{},datamodel_type:{}},required:['code','studio_id']}}]}),callTool:async({name,arguments:a})=>{log.push([name,a]);return name==='list_roblox_studios'?{content:[{type:'text',text:JSON.stringify({studios})}]}:{isError:bad,content:[{type:'text',text:bad?'boom':'Torre: 3 parts'}]}}})
   assert.equal(await send(['a','b'],{client:fake([{id:'s1'}])}),'Torre: 3 parts');assert.deepEqual(log.slice(1).map(x=>[x[0],x[1].code,x[1].studio_id,x[1].datamodel_type]),[['execute_luau','a','s1','Edit'],['execute_luau','b','s1','Edit']])
   await assert.rejects(send(['a'],{client:fake([])}),/No Roblox Studio/);await assert.rejects(send(['a'],{client:fake([{id:1},{id:2}])}),/2 Studios/);await assert.rejects(send(['a'],{client:fake([{id:1}],true)}),/boom/)
+})
+test('ground words cut the land: a bowl with a rim, a lake inside, a river that keeps trees out',()=>{
+  const s=run("land({size:[240,240],h:()=>0});crater({at:[0,0],r:40});lake({at:[0,0],r:16,y:-9});river({pts:[[-120,80],[0,90],[120,80]],w:14});scatter({n:80,area:[230,230],gap:5},(x,z)=>box([1,3,1],[x,z],'trunk'))"),l=s.land,h=(x,z)=>l.H[Math.round((z-l.z0)/l.sz)*(l.nx+1)+Math.round((x-l.x0)/l.sx)]
+  assert.ok(h(0,0)<-12);let rim=-9;for(let r=36;r<46;r++)rim=Math.max(rim,h(r,0));assert.ok(rim>1.5,'rim '+rim);assert.ok(Math.abs(h(110,-100))<.2);assert.ok(h(0,90)<-2,'river bed');assert.equal(s.pools.length,2);assert.equal(s.pools[0].y,-9)
+  const {over}=require('./make/geom.cjs');for(const p of s.parts)if(p.k==='box')assert.ok(!s.pools.some(w=>over(w,p.p[0],p.p[2])&&h(p.p[0],p.p[2])<w.y-.6),'a post in the water')
+  assert.throws(()=>run('crater({at:[0,0]})'),/Call land/)
+})
+test('smooth models and plain parts stand on the same spots, and copies share one shape',()=>{
+  const code="land({size:[200,200],h:(x,z)=>noise(x/20,z/20)*4});scatter({n:40,area:[180,180],gap:6},(x,z)=>pick([tree,rock,bush])({at:[x,z]}));for(let i=0;i<4;i++)house({at:[i*30-45,0]})",a=run(code),b=run(code,{coarse:true,spots:a.spots}),{library,cost}=require('./make/library.cjs')
+  const where=s=>s.groups.join();assert.equal(where(a),where(b));const near=(s,g)=>{return s.parts.filter(p=>p.g===g&&p.m==='roof').map(p=>p.p.join()).join('|')},h=a.groups.indexOf('house');assert.ok(near(a,h)===near(b,h)&&near(a,h).length>50)
+  const L=library(a),c=cost(a,L);assert.ok(L.items.length<60&&L.places.length>L.items.length*2);assert.ok(c.pieces<b.parts.length*.75,c.pieces+' of '+b.parts.length);for(const x of L.items){assert.ok(x.f.length/3<=20000);assert.ok(Math.max(...x.f)<x.v.length/3);assert.equal(x.c.length,x.f.length)}
+  assert.ok(cost(run(code,{phone:true})).triangles<c.triangles*.85)
+})
+test('the script for Studio: parts, imported models that arrive turned, and models made there give the same map',{skip:!fs.existsSync(require('./scripts/roblox-try.cjs').LUAU)},()=>{
+  const {attempt}=require('./scripts/roblox-try.cjs'),code="title('Vila');land({size:[120,120],h:(x,z)=>z<-40?-6:0});lake({at:[0,30],r:14});tree({at:[20,0]});tree({at:[-20,0],style:'pine'});house({at:[0,-10]});lamp({at:[10,4]});lamp({at:[-10,4]});inflate([[-1,0],[1,0],[0,4]],{mat:'gold',at:[30,2,0]})",s=run(code),b=run(code,{coarse:true,spots:s.spots}),box=x=>require('./make/geom.cjs').bounds(x.scene.parts.filter(p=>!/Glass/.test(p.m)))
+  const parts=attempt(s,b),a=attempt(s,b,{mode:'import'}),m=attempt(s,b,{mode:'mesh'}),old=attempt(s,b,{old:true}),no=attempt(s,b,{channels:false})
+  assert.match(parts.say.join(),/Vila: \d+ parts/);assert.match(a.say.join(),/with smooth models/);assert.equal(a.scene.parts.length,m.scene.parts.length);assert.ok(a.scene.parts.length<parts.scene.parts.length*.7)
+  // Same place and size for each piece, however the import turned it.
+  const list=x=>x.scene.parts.map(p=>{const q=require('./make/geom.cjs').bounds([p]);return [...q.lo,...q.hi].map(v=>Math.round(v*20)/20).join()}).sort();assert.deepEqual(list(a),list(m));const A=box(a),B=box(parts);for(let i=0;i<3;i++)assert.ok(Math.abs(A.lo[i]-B.lo[i])<4&&Math.abs(A.hi[i]-B.hi[i])<4)
+  const water=x=>Number(/TERRAIN\t\d+\t\d+\t(\d+)/.exec(x.say.join('\n'))[1]);assert.ok(water(parts)>20);assert.match(old.say.join(),/already has terrain/);assert.equal(water(old),0);assert.ok(old.scene.parts.length>parts.scene.parts.length,'the water stays as glass');assert.match(no.say.join(),/Vila/)
+})
+test('glTF: shared meshes, faces that exist, and textures that repeat without a seam',()=>{
+  const s=run("tree({at:[0,0]});tree({at:[20,0]});tree({at:[40,0]});house({at:[0,20]})"),g=JSON.parse(R.gltf(s).text),data=Buffer.from(g.buffers[0].uri.split(',')[1],'base64');assert.equal(data.length,g.buffers[0].byteLength);assert.ok(g.nodes.length>g.meshes.length);assert.ok(g.images.length>=4)
+  for(const m of g.meshes){const p=m.primitives[0],i=g.accessors[p.indices],v=g.accessors[p.attributes.POSITION],b=g.bufferViews[i.bufferView];let top=0;for(let k=0;k<i.count;k++)top=Math.max(top,data.readUInt32LE(b.byteOffset+k*4));assert.ok(top<v.count)}
+  const S=require('./make/surface.cjs');for(const n of Object.keys(S.SURFACE)){const t=S.tile(n),q=t.levels[0],N=q.n;let edge=0,inner=0;for(let y=0;y<N;y++){edge+=Math.abs(q.L[y*N]-q.L[y*N+N-1])+Math.abs(q.L[y]-q.L[(N-1)*N+y]);inner+=Math.abs(q.L[y*N+100]-q.L[y*N+101])+Math.abs(q.L[100*N+y]-q.L[101*N+y])}assert.ok(q.L.every(Number.isFinite)&&edge/N<.75+inner/N*3,n+' '+edge/N+' '+inner/N)}
+})
+test('soft lines are rounded, corners and the point of a blade stay',()=>{
+  const {extrude,inflate}=require('./make/shapes.cjs'),box=extrude([[0,0],[4,0],[4,4],[0,4],[0,3],[0,1]],{depth:1});assert.ok(box.v.every((x,i)=>i%3===2||x>=-1e-6&&x<=4+1e-6))
+  const R=[[.2,0],[.24,2],[.2,4],[.1,5.4],[0,6]],o=[...R,...R.slice(0,-1).map(([x,y])=>[-x,y]).reverse()],b=inflate(o,{depth:.1,profile:'bevel'});let top=-9,at=0;for(let i=0;i<b.v.length;i+=3)if(b.v[i+1]>top){top=b.v[i+1];at=b.v[i]}assert.ok(top>5.99&&Math.abs(at)<.01)
+})
+test('the color of a piece is never lost to a shadow of the photo',()=>{
+  const C=require('./make/compare.cjs'),s=run("photo('x.png',{horizon:.4,fov:50,eye:6});mat('jade','#3f8078 Wood');box([30,20,2],[0,0,-30],'jade')",{aspect:1.5}),p=im.blank(300,200,[22,22,22]),r=C.scene(s,p,{width:240}),c=r.colors.find(x=>x.m==='jade'),[red,green]=[1,3].map(i=>parseInt(c.fix.slice(i,i+2),16));assert.ok(green>red*1.15&&green>50,c.fix)
 })

@@ -40,7 +40,7 @@ const MARK='rtkx-aviso'
 const ours=h=>h?.type==='command'&&Array.isArray(h.args)&&h.args.at(-1)===MARK
 // The help inside Claude Code: after reads, and after a compaction. hook null removes it and leaves no empty group behind.
 const EVENTS={
-  PostToolUse:{matcher:'^(?:Read|Bash|PowerShell|mcp__.+__(?:script_read|execute_luau))$',timeout:10},
+  PostToolUse:{matcher:'^(?:Read|Bash|PowerShell|mcp__.+__(?:script_read|execute_luau|get_console_output|search_game_tree|inspect_instance))$',timeout:10},
   SessionStart:{matcher:'compact|clear',timeout:5}
 }
 function setHook(text,hook){

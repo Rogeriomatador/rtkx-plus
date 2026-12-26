@@ -2,6 +2,7 @@
 // Optional help inside Claude Code (PostToolUse), so saving does not depend on the model remembering a tool.
 // 1. After a large native file read it adds one line: what the read cost and which RTKX call answers the same.
 // 2. A whole Luau script that arrives from Roblox Studio is folded: signatures stay, long bodies open by name.
+//    The console, lists of objects and tables of numbers lose only what repeats.
 // Any problem here ends in silence and the original result stays.
 // Runs once per call, so it loads nothing but Node itself until there is something to fold.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
@@ -81,14 +82,16 @@ function totals({home=os.homedir(),days=0,now=Date.now()}={}){
   const from=days?day(now-(days-1)*86400000):''
   return Object.entries(load(home).days).filter(([k])=>k>=from).reduce((t,[,v])=>({reads:t.reads+v.reads,tokens:t.tokens+v.tokens}),{reads:0,tokens:0})
 }
-const STUDIO=/^mcp__.+__(?:script_read|execute_luau)$/
+const STUDIO=/^mcp__.+__(?:script_read|execute_luau|get_console_output|search_game_tree|inspect_instance)$/
 // The new content for the same tool result, or null to leave it alone.
 async function studio(input,{home=os.homedir(),now=Date.now()}={}){
   const list=input.tool_response
   if(!STUDIO.test(input.tool_name)||!Array.isArray(list))return null
-  const at=list.findIndex(c=>c?.type==='text'&&c.text?.length>=6000)
+  const at=list.findIndex(c=>c?.type==='text'&&c.text?.length>=4000)
   if(at<0||list.filter(c=>c?.type==='text').length!==1)return null
-  const {shorten,about}=require('./fold.cjs'),store=require('./fold-store.cjs'),text=list[at].text,f=await shorten(text)
+  const fold=require('./fold.cjs'),store=require('./fold-store.cjs'),text=list[at].text
+  let about=fold.about,f=await fold.shorten(text)
+  if(!f){const s=require('./squeeze.cjs');f=s.squeeze(text);about=s.about}
   if(!f)return null
   const id=store.put(f.rows.join('\n'),{home,now})
   if(store.seen({session:input.session_id,agent:input.agent_id},id,{home}))return null

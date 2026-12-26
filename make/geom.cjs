@@ -14,7 +14,8 @@ const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 function random(seed){ // mulberry32: the same recipe always gives the same map
   let s=seed>>>0
   const next=()=>{s=s+0x6D2B79F5>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
-  return {next,range:(a,b)=>a+(b-a)*next(),pick:l=>l[Math.floor(next()*l.length)],chance:p=>next()<p}
+  // Through o, so that a piece can be given a chance of its own for a while.
+  const o={next,range:(a,b)=>a+(b-a)*o.next(),pick:l=>l[Math.floor(o.next()*l.length)],chance:p=>o.next()<p};return o
 }
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 // Collects parts inside nested frames.

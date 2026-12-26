@@ -13,20 +13,22 @@ function job(j){
   if(ref&&!/\.json$/i.test(ref)&&fs.existsSync(ref)){const p=picture(ref);shape=p.w/p.h}
   const build=(code,o={})=>program.run(code,{file:path.basename(j.file),aspect:shape,phone:j.phone,trace:(n,k)=>photo.tracing(read(n),k),...o}),scene=build(j.code)
   const traced=(j.ref&&/\.json$/i.test(j.ref)?read(path.relative(dir,j.ref)):null)??(scene.ref&&/\.json$/i.test(scene.ref)?read(scene.ref):null),tall=scene.tall??(()=>{const b=program.bounds(scene.parts);return b.hi[1]-b.lo[1]})()
-  const meshes=scene.parts.filter(p=>p.k==='mesh').length,b=scene.parts.length?program.bounds(scene.parts):{lo:[0,0,0],hi:[0,0,0]},about=scene.name+': '+scene.parts.length+' pieces'+(meshes?' ('+meshes+' free shapes)':'')+', '+b.hi.map((x,i)=>near(x-b.lo[i])).join(' x ')+' studs'+(scene.land?', with terrain':'')
-  const notes=require('./advise.cjs').advise(scene),say=[about,...notes.map(x=>'! '+x),...scene.lines.map(x=>'> '+x)],files=[],C=require('./compare.cjs')
+  const b=scene.parts.length?program.bounds(scene.parts):{lo:[0,0,0],hi:[0,0,0]},notes=require('./advise.cjs').advise(scene),k=n=>n>=1e4?Math.round(n/1e3)+' thousand':n
+  const about=scene.name+': '+b.hi.map((x,i)=>near(x-b.lo[i])).join(' x ')+' studs, '+notes.cost.pieces+' pieces, '+k(notes.cost.triangles)+' triangles, about '+notes.cost.draws+' draws'+(scene.land?', with terrain':'')
+  const say=[about,...notes.map(x=>'! '+x),...scene.lines.map(x=>'> '+x)],files=[],C=require('./compare.cjs')
   const place=scene.photo&&ref&&shape?picture(ref):null
   const compare=(sc,big)=>traced?C.object(sc,traced,tall,{height:big?820:560}):place?C.scene(sc,place,{width:big?700:448}):null
   const colors=r=>r.colors.filter(c=>c.off>7).slice(0,5).map(c=>c.m+' '+c.drawn+' should look '+c.photo)
-  if(j.action==='scene')return {text:say.join('\n'),scene}
+  const shown=()=>require('./live.cjs').light(scene)
+  if(j.action==='scene')return {text:say.join('\n'),scene:shown()}
   if(j.action==='draw'){
     const r=j.views?null:compare(scene,j.big)
-    if(r){files.push(file(stem+'.compare.png',r.picture));say.push(r.text);const c=colors(r);if(c.length)say.push('  colors: '+c.join('; '));say.push('  '+stem+'.compare.png ('+tokens(r.picture)+' tokens to look at): photo, drawing'+(traced?', difference':''));return {text:say.join('\n'),files,scene,score:traced?r.iou:r.near}}
+    if(r){files.push(file(stem+'.compare.png',r.picture));say.push(r.text);const c=colors(r);if(c.length)say.push('  colors: '+c.join('; '));say.push('  '+stem+'.compare.png ('+tokens(r.picture)+' tokens to look at): photo, drawing'+(traced?', difference':''));return {text:say.join('\n'),files,scene:shown(),score:traced?r.iou:r.near}}
     const P=render.prepare(scene),d=P.hi.map((x,i)=>x-P.lo[i]),high=d[1]>Math.max(d[0],d[2])*1.15,list=j.views??(high?['front','hero','side']:P.R<40?['hero','front','top']:['hero','low','top']),k=j.big?1.6:1,one=high?[300,560]:[440,320],n=list.length,cols=high?n:Math.min(2,n)
     const size=n===1?(high?[420,640]:[840,520]):one,[w,h]=size.map(x=>Math.round(x*k)),rows=Math.ceil(n/cols),sheet=im.blank(w*cols+(cols-1)*6,h*rows+(rows-1)*6)
     // One wide picture first when there are three views of a place.
     list.forEach((v,i)=>{const wide=!high&&n===3&&i===0,W=wide?w*2+6:w,x=high?i*(w+6):n===3?(i?(i-1)*(w+6):0):(i%2)*(w+6),y=high?0:n===3?(i?h+6:0):Math.floor(i/2)*(h+6),cam=v==='photo'?render.lensCam(scene.photo):/,/.test(v)?render.look(P,v.split(',').map(Number),v.split(',').length>2?Number(v.split(',')[2]):40,W/h):render.view(P,v,W/h),q=render.draw(P,cam,W,h);im.paste(sheet,q,x,y);if(n>1)im.label(sheet,v,x+4,y+4)})
-    files.push(file(stem+'.png',sheet));say.push('  '+stem+'.png ('+tokens(sheet)+' tokens to look at): '+list.join(', '));return {text:say.join('\n'),files,scene}
+    files.push(file(stem+'.png',sheet));say.push('  '+stem+'.png ('+tokens(sheet)+' tokens to look at): '+list.join(', '));return {text:say.join('\n'),files,scene:shown()}
   }
   if(j.action==='fit'){
     if(!traced&&!place)throw Error('fit needs a picture: photo("place.jpg", {...}) or trace("object.trace.json", height) in the recipe, or --ref FILE')
@@ -39,10 +41,10 @@ function job(j){
     files.push(file(stem+'.compare.png',best.picture))
     const score=r=>traced?Math.round(r.iou*1000)/10:Math.round(r.near*1000)/10
     say.push((traced?'outline ':'colors by area ')+score(before)+'% -> '+score(best)+'%, color error '+near(off(before))+' -> '+near(off(best))+(found?'. '+found.moved+' of '+found.numbers+' numbers moved in '+found.tries+' tries':'')+(painted?', '+painted+' colors':'')+'. The recipe has the new values',best.text.split('\n').slice(1).join('\n')||'  nothing large left','  '+stem+'.compare.png ('+tokens(best.picture)+' tokens to look at)')
-    return {text:say.filter(Boolean).join('\n'),files,code,scene:build(code),score:traced?best.iou:best.near,before:traced?before.iou:before.near}
+    return {text:say.filter(Boolean).join('\n'),files,code,scene:require('./live.cjs').light(build(code)),score:traced?best.iou:best.near,before:traced?before.iou:before.near}
   }
   if(j.action==='build'){
-    const R=require('./roblox.cjs'),solid=build(j.code,{coarse:true,spots:scene.spots}),L=R.luau(scene,{version:j.version,origin:j.at??[0,0,0],withLight:j.light,withTerrain:j.terrain,solid}),many=(l,k)=>l.map((x,i)=>({name:stem+k+(l.length>1?'.'+(i+1):'')+'.luau',data:Buffer.from(x).toString('base64')})),out=many(L.files,''),c=L.cost,k=n=>n>=1e4?Math.round(n/1e3)+' thousand':n
+    const R=require('./roblox.cjs'),solid=build(j.code,{coarse:true,spots:scene.spots}),L=R.luau(scene,{version:j.version,origin:j.at??[0,0,0],withLight:j.light,withTerrain:j.terrain,solid}),many=(l,k)=>l.map((x,i)=>({name:stem+k+(l.length>1?'.'+(i+1):'')+'.luau',data:Buffer.from(x).toString('base64')})),out=many(L.files,''),c=L.cost
     say.splice(1,0,'With parts only: '+L.parts+' Roblox parts in '+L.files.length+' script'+(L.files.length>1?'s':'')+(L.hidden?' ('+L.hidden+' hidden ones left out)':''))
     if(L.library.items.length){
       const g=R.gltf(scene,{only:'models'});out.push({name:stem+'.models.gltf',data:Buffer.from(g.text).toString('base64')})
@@ -51,7 +53,7 @@ function job(j){
     }
     if(j.gltf){const g=R.gltf(scene);out.push({name:stem+'.gltf',data:Buffer.from(g.text).toString('base64')});say.push(stem+'.gltf: the whole thing with its textures, for Blender and other programs')}
     if(scene.photo){const c=render.lensCam(scene.photo),o=j.at??[0,0,0];say.push('Same view as the photo in Studio: camera at '+c.pos.map((x,i)=>near(x+o[i])).join(', ')+' looking at '+c.pos.map((x,i)=>near(x+o[i]+c.dir[i]*100)).join(', ')+', FieldOfView '+scene.photo.fov)}
-    if((scene.land||scene.pools)&&!j.terrain)say.push('Ground and water become terrain only in a place without terrain. --terrain writes over what is there');return {text:say.join('\n'),files:out,scene,parts:L.parts}
+    if((scene.land||scene.pools)&&!j.terrain)say.push('Ground and water become terrain only in a place without terrain. --terrain writes over what is there');return {text:say.join('\n'),files:out,scene:shown(),parts:L.parts}
   }
   throw Error('unknown job')
 }

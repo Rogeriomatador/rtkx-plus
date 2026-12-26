@@ -82,12 +82,12 @@ K('crater','r 24, depth .34 (of r), rim .12 (of r), mat, dust MAT (rays around),
 // The surface sits a little under the ground around it. The shore is sand unless told.
 K('lake','r 20, depth 6, shore MAT, y (height of the water), mat',(b,e)=>{
   need(b,'lake');const r=num(e.r,20),D=num(e.depth,6),w=wobble(b),R=a=>r*(1+w(a)*.13),f=b.f.s;let low=Infinity;for(let i=0;i<24;i++){const a=i/24*6.283;low=Math.min(low,b.height(Math.sin(a)*R(a),Math.cos(a)*R(a)))}
-  const Y=num(e.y,low-.5);b.shore(b.f,Y,r*1.55,(d,a)=>d-R(a),D,e.shore??'sand',e.y!==undefined)
+  const Y=e.y===undefined?low-.5:(e.y-b.f.p[1])/b.f.s;b.shore(b.f,Y,r*1.55,(d,a)=>d-R(a),D,e.shore??'sand',e.y!==undefined)
   b.pool({k:'disc',r:r*1.2},Y,D);b.part('cyl',[r*2.4,.12,r*2.4],[0,Y-.12,0],e.mat??'water',{soft:1,tone:0});void f
 },{wild:1})
 K('river','pts [[x,z]..], w 14, depth 4, shore MAT, y (height of the water), mat',(b,e)=>{
   need(b,'river');const W=num(e.w,14),D=num(e.depth,4),line=curve((e.pts??[[-60,0],[0,6],[60,0]]).map(([x,z])=>[x,0,z]),6).map(q=>[q[0],q[2]]),w=wobble(b),far=(x,z)=>{let k=Infinity,at=0;for(let i=0;i<line.length-1;i++){const [ax,az]=line[i],dx=line[i+1][0]-ax,dz=line[i+1][1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(x-ax-dx*t,z-az-dz*t);if(d<k){k=d;at=i+t}}return [k,at]}
-  const Y=num(e.y,Math.min(...line.map(([x,z])=>b.height(x,z)))-.5),reach=Math.max(...line.map(q=>Math.hypot(...q)))+W*2.2
+  const Y=e.y===undefined?Math.min(...line.map(([x,z])=>b.height(x,z)))-.5:(e.y-b.f.p[1])/b.f.s,reach=Math.max(...line.map(q=>Math.hypot(...q)))+W*2.2
   b.shore(b.f,Y,reach,(d,a,x,z)=>{const [k,t]=far(x,z);return k-W/2*(1+w(t*.35)*.22)},D,e.shore??'sand',e.y!==undefined)
   const V=[],F=[];line.forEach(([x,z],i)=>{const a=line[Math.max(0,i-1)],c=line[Math.min(line.length-1,i+1)],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l;V.push(x+nx*W*.8,0,z+nz*W*.8,x-nx*W*.8,0,z-nz*W*.8);if(i){const k=i*2;F.push(k-2,k,k-1,k-1,k,k+1)}})
   b.pool({k:'line',pts:line,w:W*1.6},Y,D);b.mesh({v:V,f:F},e.mat??'water',{at:[0,Y,0],soft:1})

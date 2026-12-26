@@ -19,7 +19,8 @@ function advise(scene){
     if(plain.length)out.push('large plain faces: '+[...new Set(plain.map(q=>name(q.p.g)))].slice(0,4).join(', ')+'. Add windows, posts, trim or stones')
   }
   const mats=new Set(parts.map(p=>p.m)).size;if(parts.length>6&&mats<3)out.push('only '+mats+' material'+(mats>1?'s':'')+'. Three or more tones make it read better')
-  if(parts.length>9000)out.push(parts.length+' parts is a lot for a phone. Use fewer copies, detail .5 in trees, or the glTF')
+  const {cost}=require('./library.cjs'),c=cost(scene);if(c.triangles>3.5e5||c.pieces>6000||c.draws>220)out.push('heavy for a weak phone: '+c.pieces+' pieces, '+Math.round(c.triangles/1e3)+' thousand triangles, about '+c.draws+' draws. Try --phone, fewer copies or detail .5')
+  out.cost=c
   return out
 }
 module.exports={advise}

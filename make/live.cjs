@@ -15,7 +15,7 @@ function note(home,file,{state,scene,score,error}){
   try{
     const dir=folder(home),k=id(file),now=Date.now();fs.mkdirSync(dir,{recursive:true,mode:0o700})
     const put=(f,s)=>{const t=path.join(dir,f+'.'+process.pid+'.tmp');fs.writeFileSync(t,s,{mode:0o600});fs.renameSync(t,path.join(dir,f))}
-    if(scene){const s=JSON.stringify(light(scene));if(s.length<MAX)put(k+'.scene.json',s)}
+    if(scene){const s=JSON.stringify(scene);if(s.length<MAX)put(k+'.scene.json',s)}
     put(k+'.json',JSON.stringify({file:path.resolve(file),name:scene?.name??path.basename(file).replace(/\.\w+$/,''),state,score,error,at:now}))
     const old=fs.readdirSync(dir).filter(f=>/^[0-9a-f]{12}\.json$/.test(f)).map(f=>[f,fs.statSync(path.join(dir,f)).mtimeMs]).sort((a,b)=>b[1]-a[1]).slice(KEEP);for(const [f] of old)for(const x of [f,f.replace('.json','.scene.json')])fs.rmSync(path.join(dir,x),{force:true})
   }catch{}

@@ -67,7 +67,7 @@ async function fold(text){
 async function open(rows,query){
   const asked=(Array.isArray(query)?query:String(query).split(',')).map(s=>String(s).trim()).filter(Boolean)
   if(!asked.length||asked.length>24)throw Error('Use 1..24 names or rows such as 73:98')
-  const flat=[],add=f=>{flat.push(f);f.inner.forEach(add)};(await functions(rows)).forEach(add)
+  const flat=[],add=f=>{flat.push(f);f.inner.forEach(add)};if(asked.some(q=>!/^\d+(?:[:-]\d+)?$/.test(q)))(await functions(rows)).forEach(add)
   const bare=s=>s.replace(/:/g,'.'),spans=[],missing=[]
   for(const q of asked){
     const m=/^(\d+)(?:[:-](\d+))?$/.exec(q)

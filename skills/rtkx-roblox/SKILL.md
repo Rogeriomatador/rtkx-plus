@@ -1,6 +1,6 @@
 ---
 name: rtkx-roblox
-description: Read, fix or write scripts and effects of a Roblox game (weapon, coins, rounds, trail, water, wind), or inspect its objects, with far fewer tokens. Also local Luau files or a Blender scene.
+description: Read, fix or write Roblox Studio scripts and effects (weapon, coins, rounds, trail, water, wind) or inspect a place, in far fewer tokens. Also local Luau or a Blender scene.
 ---
 
 # RTKX Plus · Roblox Studio, Luau and Blender

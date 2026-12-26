@@ -21,11 +21,15 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.10/rtkx-plus-local-0.7.0-beta.10.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.7.0-beta.12/rtkx-plus-local-0.7.0-beta.12.tgz
 rtkx install
 ~~~
 
 O segundo comando encontra o Claude Code, o Codex e o Cursor, cadastra esta versão e testa a conexão. Feche e abra o cliente e diga **“Conecte ao RTKX Plus”**. A partir daí, ele pode ler os arquivos de texto do projeto aberto em cada sessão, exceto segredos e pastas geradas. Para limitar a uma pasta, use `rtkx install --root PASTA`. `rtkx install --dry-run` só mostra o que faria, e `rtkx uninstall` desfaz o cadastro.
+
+**Novo na beta.12:** conectou em uma mensagem, vale para as próximas, inclusive depois de `/compact` e nos subagentes. No Claude Code, a instalação também liga um aviso para leituras grandes feitas por fora. `rtkx hook off` desliga. [Como funciona](https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.12/GUIDE.md#sessão-contínua)
+
+Já usa uma beta? Rode `rtkx update` e depois `rtkx install`.
 
 ### Versão estável 0.6.0
 
@@ -70,7 +74,7 @@ Basta dizer “um raio em que o personagem levanta o braço e arremessa”. O co
 
 **Golpes finais com cutscene:** câmera, quadros de impacto, título, brilho que corre e um lugar próprio. Só quem usa a habilidade vê a cena, e a mesma tecla pula.
 
-Instale a prévia acima e o [Blender 5](https://www.blender.org/download/), rode `rtkx skill --fx` e peça: “crie esta habilidade para a Godot”. As imagens são exemplos incluídos, vistos no Blender. O resultado chega perto de um desenho, mas não fica idêntico. Testado no Windows com a Godot 4.7.2 e no Roblox Studio, em um lugar de teste com um jogador. **Ainda não testado:** o importador de FBX do Studio, a cena em um jogo publicado, vários jogadores e celular. [Como usar](https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.10/GUIDE.md#criar-habilidades)
+Instale a prévia acima e o [Blender 5](https://www.blender.org/download/), rode `rtkx skill --fx` e peça: “crie esta habilidade para a Godot”. As imagens são exemplos incluídos, vistos no Blender. O resultado chega perto de um desenho, mas não fica idêntico. Testado no Windows com a Godot 4.7.2 e no Roblox Studio, em um lugar de teste com um jogador. **Ainda não testado:** o importador de FBX do Studio, a cena em um jogo publicado, vários jogadores e celular. [Como usar](https://github.com/Rogeriomatador/rtkx-plus/blob/v0.7.0-beta.12/GUIDE.md#criar-habilidades)
 
 ## O que você pode perguntar
 

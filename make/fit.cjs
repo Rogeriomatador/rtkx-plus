@@ -14,13 +14,31 @@ function numbers(code){
   }
   return out
 }
+// Points that follow each other in one outline: [[x,y],[x,y],...]. Gives threes of numbers, the same coordinate in a row.
+function rows(code,list){
+  const at=new Map(list.map((q,i)=>[q.at,i])),open=[],out=[];let k=0
+  const skip=/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\/\/[^\n]*/y
+  while(k<code.length){
+    skip.lastIndex=k;const m=skip.exec(code);if(m){k+=m[0].length;continue}
+    const c=code[k]
+    if(at.has(k)){const i=at.get(k),l=open.at(-1);if(l)l.own[l.n]=i;k+=list[i].len;continue}
+    if(c==='['||c==='('||c==='{')open.push({c,n:0,own:[],kids:[]})
+    else if(c===','&&open.length)open.at(-1).n++
+    else if((c===']'||c===')'||c==='}')&&open.length){const l=open.pop(),up=open.at(-1);if(l.c==='['){if(up?.c==='[')up.kids.push(l.own);for(let j=1;j<l.kids.length-1;j++)for(let a=0;a<4;a++){const t=[l.kids[j-1][a],l.kids[j][a],l.kids[j+1][a]];if(t.every(x=>x!==undefined))out.push(t)}}}
+    k++
+  }
+  return out
+}
+const BEND=1
 const show=x=>{const s=String(Math.round(x*1e3)/1e3);return s.replace(/^0\./,'.')}
 const splice=(code,list,values)=>{let o='',p=0;list.forEach((q,i)=>{o+=code.slice(p,q.at)+(values[i]===q.value?code.slice(q.at,q.at+q.len):show(values[i]));p=q.at+q.len});return o+code.slice(p)}
 // loss(code) gives a number, or throws for a recipe that no longer builds.
 function fit(code,loss,{seconds=30,scale=1,log}={}){
   const list=numbers(code),v=list.map(q=>q.value),start=Date.now(),left=()=>Date.now()-start<seconds*1e3
   // Each number has room of its own, and leaving its place costs a little: the design stays the one of the recipe.
-  const from=[...v],room=from.map(x=>Math.min(Math.max(Math.abs(x)*.3,scale*.008),scale*.04)),pull=x=>x.reduce((s,q,i)=>s+((q-from[i])/room[i])**2,0)*.03
+  const from=[...v],room=from.map(x=>Math.min(Math.max(Math.abs(x)*.3,scale*.008),scale*.04)),line=rows(code,list),off=(x,i)=>(x[i]-from[i])/room[i]
+  // A line that was even stays even: one point does not leave alone for a flaw in the picture.
+  const pull=x=>x.reduce((s,q,i)=>s+((q-from[i])/room[i])**2,0)*.03+line.reduce((s,[a,b,c])=>s+(off(x,a)-2*off(x,b)+off(x,c))**2,0)*BEND
   const at=x=>{for(let i=0;i<x.length;i++)if(Math.abs(x[i]-from[i])>room[i]*1.001)return Infinity;try{const l=loss(splice(code,list,x));return Number.isFinite(l)?l+pull(x):Infinity}catch{return Infinity}}
   let best=at(v);const first=best;let tries=1,moved=0
   if(best===Infinity)throw Error('The recipe does not build, so there is nothing to fit')
@@ -54,4 +72,4 @@ function colors(code,list,{least=6}={}){
   }
   return {code,n}
 }
-module.exports={fit,numbers,colors,splice}
+module.exports={rows,fit,numbers,colors,splice}

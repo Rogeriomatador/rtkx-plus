@@ -45,7 +45,7 @@ function kitText(names){
 // The recipe and the picture are handled by a process that can read these folders and do nothing else.
 function child(job,reads,{timeout=170000}={}){
   const allow=[...new Set([__dirname,...reads.map(f=>path.resolve(f))])],node=process.execPath
-  const r=spawnSync(node,['--permission',...allow.map(f=>'--allow-fs-read='+f+(fs.statSync(f,{throwIfNoEntry:false})?.isDirectory()?path.sep+'*':'')),'--no-warnings','--max-old-space-size=3000',path.join(HERE,'child.cjs')],{input:JSON.stringify(job),encoding:'utf8',timeout,maxBuffer:400*1024*1024,windowsHide:true,env:{PATH:process.env.PATH??'',SystemRoot:process.env.SystemRoot??''}})
+  const r=spawnSync(node,['--permission',...allow.map(f=>'--allow-fs-read='+f+(fs.statSync(f,{throwIfNoEntry:false})?.isDirectory()?path.sep+'*':'')),'--no-warnings','--disallow-code-generation-from-strings','--max-old-space-size=3000',path.join(HERE,'child.cjs')],{input:JSON.stringify(job),encoding:'utf8',timeout,maxBuffer:400*1024*1024,windowsHide:true,env:{PATH:process.env.PATH??'',SystemRoot:process.env.SystemRoot??''}})
   if(r.error)throw Error(r.error.code==='ETIMEDOUT'?'The recipe took too long. Use fewer pieces or --seconds':r.error.message)
   let out;try{out=JSON.parse(r.stdout)}catch{throw Error('The drawing process stopped: '+(r.stderr||'').trim().split('\n').slice(-2).join(' ').slice(0,400))}
   if(out.error)throw Error(out.error);return out

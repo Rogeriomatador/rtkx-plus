@@ -29,11 +29,11 @@ function surface(L,w,h,list){
   return i=>{const t=T(i);return C.map(c=>t.reduce((s,x,j)=>s+x*c[j],0))}
 }
 // Smallest cut between background and object through the pixels in doubt (Dinic). Gives the ones that are background.
-function split(L,w,h,seen,doubt){
+function split(L,w,h,seen,doubt,own){
   const N=doubt.length+2,id=new Int32Array(w*h).fill(-1);doubt.forEach((i,k)=>id[i]=k+2)
   const head=new Int32Array(N).fill(-1),to=[],cap=[],next=[],arc=(a,b,c,d)=>{to.push(b);cap.push(c);next.push(head[a]);head[a]=to.length-1;to.push(a);cap.push(d);next.push(head[b]);head[b]=to.length-1}
   const tie=(i,j)=>{const g=(L[i*3]-L[j*3])**2+(L[i*3+1]-L[j*3+1])**2+(L[i*3+2]-L[j*3+2])**2;return Math.exp(-g/18)+.002}
-  for(const i of doubt){const x=i%w,k=id[i];for(const j of [x<w-1?i+1:-1,i+w<w*h?i+w:-1,x?i-1:-1,i-w])if(j>=0){const c=tie(i,j);if(id[j]>=0){if(j>i)arc(k,id[j],c,c)}else if(seen[j])arc(0,k,c,0);else arc(k,1,c,0)}arc(0,k,.012,0)}
+  for(const i of doubt){const x=i%w,k=id[i];for(const j of [x<w-1?i+1:-1,i+w<w*h?i+w:-1,x?i-1:-1,i-w])if(j>=0){const c=tie(i,j);if(id[j]>=0){if(j>i)arc(k,id[j],c,c)}else if(seen[j])arc(0,k,c,0);else arc(k,1,c,0)}arc(0,k,.012,0);const o=own?.(i);if(o)arc(k,1,o,0)}
   const level=new Int32Array(N),it=new Int32Array(N),path=[]
   for(let turn=0;turn<400;turn++){
     level.fill(-1);level[0]=0;const q=[0];for(let k=0;k<q.length;k++)for(let e=head[q[k]];e>=0;e=next[e])if(cap[e]>1e-6&&level[to[e]]<0){level[to[e]]=level[q[k]]+1;q.push(to[e])}
@@ -75,6 +75,18 @@ function cutout(p,forced){
   // Close slits and drop hairs.
   const r=Math.max(1,Math.round(Math.max(w,h)/300))
   const ring=Uint8Array.from(out);grow(out,r,1);grow(out,r,0);for(let i=0;i<n;i++)if(ring[i]&&!(forced&&forced[i]===2))out[i]=1
+  // Around the border once more, now with both sides known: the line goes where the color jumps. The soft shadow and the
+  // light that the object throws on the background fall outside.
+  {
+    const band=Math.max(4,Math.round(Math.max(w,h)/75)),core=Uint8Array.from(out),wide=Uint8Array.from(out);grow(core,band,0);grow(wide,3,1)
+    const again=[],far=new Uint8Array(n);for(let i=0;i<n;i++){if(forced?.[i]===2||!wide[i]&&!forced?.[i])far[i]=1;else if(!core[i]&&!forced?.[i]&&i>=w&&i<n-w&&i%w&&i%w<w-1)again.push(i)}
+    const tint=i=>{const b=back(i),dl=L[i*3]-b[0];return dl<2&&dl>-.6*b[0]&&Math.hypot(L[i*3+1]-b[1],L[i*3+2]-b[2])<16}
+    if(again.length<n*.3){
+      const was=Uint8Array.from(out);for(const i of again)out[i]=1;for(const i of split(L,w,h,far,again,i=>R[i]>T*1.4&&!tint(i)?.35:0))out[i]=0
+      // A dark line inside the object is not a way through it.
+      const slit=new Uint8Array(n);for(let i=0;i<n;i++)if(was[i]&&!out[i])slit[i]=1;for(const b of blobs(slit,w,h)){let open=0,rim=0;for(const i of b.list)for(const j of [i-1,i+1,i-w,i+w])if(!slit[j]){rim++;if(!out[j])open++}if(open<rim*.12)for(const i of b.list)out[i]=1}
+    }
+  }
   // Thin leftovers of shadow around the object: they stick out, and they look like darker background.
   const thick=Uint8Array.from(out);grow(thick,r+1,0);grow(thick,r+2,1);for(let i=0;i<n;i++)if(out[i]&&!thick[i]&&!(forced&&forced[i])&&(shade[i]||R[i]<T*1.4))out[i]=0
   return {mask:out,plain:rim.filter(i=>seen[i]).length/rim.length,back:hex(mean(p,rim)),touch:rim.filter(i=>out[i]).length/rim.length}
@@ -135,7 +147,9 @@ function object(p0,{max=900,flip=false,keep=false,areas=6,even=true,add=[],drop=
   if(even&&best>=.84&&best<.995){
     const {w,h}=p,M=(i)=>{const x=i%w,j=Math.round(2*axis-x);return j>=0&&j<w?i-x+j:-1},odd=new Uint8Array(w*h),core=new Uint8Array(w*h);for(let i=0;i<w*h;i++){const j=M(i);if(j>=0&&mask[j]&&!mask[i])odd[i]=1}
     const r=Math.max(2,Math.round((b[3]-b[1])/330));for(let y=r;y<h-r;y++)for(let x=r;x<w-r;x++){let k=1;for(let d=-r;d<=r&&k;d++)if(!odd[y*w+x+d]||!odd[(y+d)*w+x])k=0;core[y*w+x]=k}
-    const fill=new Uint8Array(w*h);for(const c of blobs(odd,w,h))if(c.list.some(i=>core[i]))for(const i of c.list)fill[i]=1
+    // A piece that only one side has is real when its border is sharp. A shadow ends softly, and goes.
+    const L=labs(p),sharp=l=>{let s=0,n=0;for(const i of l){const j=M(i);if(j<0)continue;for(const d of [-1,1,-w,w])if(mask[j]&&!mask[j+d]&&j-3*w>0&&j+3*w<w*h){const a=(j-d*2)*3,b=(j+d*3)*3;s+=Math.hypot(L[a]-L[b],L[a+1]-L[b+1],L[a+2]-L[b+2]);n++}}return n?s/n:99}
+    const fill=new Uint8Array(w*h);for(const c of blobs(odd,w,h))if(c.list.some(i=>core[i])&&sharp(c.list)>5)for(const i of c.list)fill[i]=1
     for(let i=0;i<w*h;i++)if(odd[i]){if(fill[i])mask[i]=1;else{const j=M(i);if(j>=0)mask[j]=0}}
     const big=blobs(mask,w,h)[0];mask.fill(0);for(const i of big.list)mask[i]=1
     b=box(mask,w);({best,axis}=alike())

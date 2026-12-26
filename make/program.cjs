@@ -15,7 +15,7 @@ const TIME={
   sunset:{clock:17.7,sun:[75,13],sky:['#46548f','#ffb385'],light:'#ffb37c',shade:'#8f8cc0',power:2.3,fog:[.0016,'#f0b795']},
   night:{clock:0,sun:[55,48],sky:['#070d20','#1c2c52'],light:'#9db8ff',shade:'#3a4c80',power:.5,fog:[.0014,'#131f3c']},
   overcast:{clock:12,sun:[50,60],sky:['#9aa7b4','#d3d9de'],light:'#eef1f4',shade:'#b6c0ca',power:.7,fog:[.002,'#cbd2d8']},
-  studio:{clock:14,sun:[215,48],sky:['#8d949c','#c9cdd2'],light:'#ffffff',shade:'#aeb6c2',power:.95,fog:[0,'#c9cdd2'],plain:true}
+  studio:{clock:14,sun:[-35,42],sky:['#8d949c','#c9cdd2'],light:'#ffffff',shade:'#aeb6c2',power:.95,fog:[0,'#c9cdd2'],plain:true}
 }
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
 const num=x=>typeof x==='number'&&Number.isFinite(x)

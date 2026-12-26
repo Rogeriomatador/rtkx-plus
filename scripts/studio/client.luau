@@ -51,7 +51,10 @@ end
 
 try("files that come with Roblox", function()
 	local bad = {}
-	ContentProvider:PreloadAsync({ "rbxasset://sounds/swordslash.wav", "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/sparkles_main.dds" }, function(id, status)
+	-- A sound is asked for through a Sound: as plain text Roblox takes it for a picture.
+	local slash = Instance.new("Sound")
+	slash.SoundId = "rbxasset://sounds/swordslash.wav"
+	ContentProvider:PreloadAsync({ slash :: any, "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/sparkles_main.dds" }, function(id, status)
 		if status ~= Enum.AssetFetchStatus.Success then
 			table.insert(bad, id .. " " .. tostring(status))
 		end
@@ -87,10 +90,16 @@ try("one swing takes 25", function()
 	go(HOME, HOME + Vector3.new(0, 0, -5))
 	local trail, slash
 	tool:Activate()
-	trail = blade:FindFirstChildWhichIsA("Trail", true) or blade:FindFirstChildWhichIsA("Beam", true) or blade:FindFirstChildWhichIsA("Attachment", true)
 	local animator = humanoid:FindFirstChildOfClass("Animator")
-	for _ = 1, 12 do
+	-- The Animate script of Roblox looks for the slash every 0.1 s, so this waits by the clock and not by frames.
+	local start, frame = os.clock(), 0
+	while os.clock() - start < 0.6 do
 		task.wait()
+		frame += 1
+		-- Events arrive at the end of the frame, so the first look is one frame later.
+		if frame <= 2 then
+			trail = trail or blade:FindFirstChildWhichIsA("Trail", true)
+		end
 		for _, t in animator and animator:GetPlayingAnimationTracks() or {} do
 			if string.find(string.lower(t.Name .. " " .. (t.Animation and t.Animation.Name .. " " .. t.Animation.AnimationId or "")), "slash") or string.find(t.Animation and t.Animation.AnimationId or "", "522635514") then
 				slash = true
@@ -99,7 +108,7 @@ try("one swing takes 25", function()
 	end
 	say(trail, "the trail shows at once")
 	say(slash, "the arm swings")
-	task.wait(0.8)
+	task.wait(0.4)
 	local left = health()
 	return left == 975, left
 end)

@@ -32,16 +32,19 @@ local function decode(text: string): buffer
 	return out
 end
 
--- Real ground and water only where the place has none, unless that was asked for.
-local GROUND = __LAND__
-local WET = GROUND and (__FORCE__ or workspace:GetAttribute("RTKXWriting") == NAME or workspace.Terrain:CountCells() == 0)
--- What an earlier build of this recipe wrote is still there.
-local POOLS = WET or workspace:GetAttribute("RTKXGround") == NAME
-if WET then
-	workspace:SetAttribute("RTKXWriting", if PART == OF then nil else NAME)
-	workspace:SetAttribute("RTKXGround", NAME)
-elseif GROUND and PART == OF then
-	warn("RTKX: this place already has terrain, so the ground and the water of the recipe were left out. Ask for --terrain to write them")
+-- The ground and the water are pieces of this model. Only --terrain asks for the Terrain of Roblox instead.
+local WET = __LAND__
+-- The Baseplate of a new place would cover lakes and low ground, so the whole map stands on it, unless a place was asked for.
+local lift = 0
+if __LIFT__ then
+	local plate = workspace:FindFirstChild("Baseplate")
+	if PART > 1 then
+		lift = (workspace:GetAttribute("RTKXLift") :: any) or 0
+	elseif plate and plate:IsA("BasePart") then
+		lift = math.max(0, plate.Position.Y + plate.Size.Y / 2 + 0.2 - (__LOWEST__) - ORIGIN.Y)
+	end
+	workspace:SetAttribute("RTKXLift", if PART == OF then nil else lift)
+	ORIGIN += Vector3.new(0, lift, 0)
 end
 
 -- The smooth models, by name, and how each one was turned by the import.
@@ -124,7 +127,7 @@ for i = 0, count - 1 do
 	local at = i * __SIZE__
 	local head = buffer.readu8(bytes, at)
 	-- Some parts belong only to the build without smooth models, others only to the one with them.
-	if (if ready then head // 64 % 2 == 1 else buffer.readu8(bytes, at + 3) // 128 == 1) or (POOLS and head // 128 % 2 == 1) then
+	if (if ready then head // 64 % 2 == 1 else buffer.readu8(bytes, at + 3) // 128 == 1) or (WET and head // 128 % 2 == 1) then
 		continue
 	end
 	local kind, soft, big, light = head % 8, head // 8 % 2 == 1, head // 16 % 2 == 1, head // 32 % 2 == 1
@@ -214,6 +217,9 @@ for i = 0, count - 1 do
 		lamp.Shadows = false
 		lamp.Parent = part
 	end
+	if head // 128 % 2 == 1 then
+		part:SetAttribute("RTKXWater", true)
+	end
 	part.Name = if kind == 3 then "Wedge" else "Part"
 	part.Parent = folder(group)
 	built += 1
@@ -280,4 +286,11 @@ __EXTRA__
 if recording then
 	history:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
 end
-return NAME .. ": " .. built .. (if ready then " pieces, with smooth models" else " parts") .. (if OF > 1 then ", piece " .. PART .. " of " .. OF else "")
+-- What the whole model has, whatever the number of scripts that made it.
+built = 0
+for _, it in root:GetDescendants() do
+	if it:IsA("BasePart") and it.Name ~= "Water mark" then
+		built += 1
+	end
+end
+return NAME .. ": " .. built .. (if ready then " pieces, with smooth models" else " parts") .. (if PART < OF then ", piece " .. PART .. " of " .. OF else "") .. (if lift > 0.5 then string.format(". Raised %.1f studs to stand on the Baseplate. To keep it at height 0, delete the Baseplate and build again", lift) else "")

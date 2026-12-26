@@ -132,7 +132,7 @@ function methods:GetAttribute(k)
 	return self._attributes[k]
 end
 function methods:IsA(class)
-	return self.ClassName == class
+	return self.ClassName == class or class == "BasePart" and (self.ClassName == "Part" or self.ClassName == "WedgePart" or self.ClassName == "MeshPart")
 end
 function methods:GetChildren()
 	return table.clone(self._children)
@@ -317,7 +317,10 @@ local function report(results)
 	print("TERRAIN", voxels.blocks, voxels.cells, math.floor(water))
 	local function walk(o)
 		for _, c in o._children do
-			if c.Size and c.CFrame then
+			if c.Name == "Water mark" then
+				-- Not a piece of the model: it only holds the script of the water.
+				print("LIVING", #c._children[1].Source)
+			elseif c.Size and c.CFrame then
 				local f = c.CFrame
 				local ball = c:FindFirstChildOfClass("SpecialMesh")
 				print(

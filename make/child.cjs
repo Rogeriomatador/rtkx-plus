@@ -15,7 +15,7 @@ function job(j){
   const build=(code,o={})=>program.build(code,{file:path.basename(j.file),aspect:shape,phone:j.phone,trace:(n,k)=>photo.tracing(read(n),k),...o}),scene=build(j.code)
   const traced=(j.ref&&/\.json$/i.test(j.ref)?read(path.relative(dir,j.ref)):null)??(scene.ref&&/\.json$/i.test(scene.ref)?read(scene.ref):null),tall=scene.tall??(()=>{const b=program.bounds(scene.parts);return b.hi[1]-b.lo[1]})()
   const b=scene.parts.length?program.bounds(scene.parts):{lo:[0,0,0],hi:[0,0,0]},notes=require('./advise.cjs').advise(scene),k=n=>n>=1e4?Math.round(n/1e3)+' thousand':n
-  const about=scene.name+': '+b.hi.map((x,i)=>near(x-b.lo[i])).join(' x ')+' studs, '+notes.cost.pieces+' pieces, '+k(notes.cost.triangles)+' triangles, about '+notes.cost.draws+' draws'+(scene.land?', with terrain':'')
+  const about=scene.name+': '+b.hi.map((x,i)=>near(x-b.lo[i])).join(' x ')+' studs, '+notes.cost.pieces+' pieces, '+k(notes.cost.triangles)+' triangles, about '+notes.cost.draws+' draws'+(scene.land?', with ground':'')
   const say=[about,...notes.map(x=>'! '+x),...scene.lines.map(x=>'> '+x)],files=[],C=require('./compare.cjs')
   const place=scene.photo&&ref&&shape?picture(ref):null
   const compare=(sc,big)=>traced?C.object(sc,traced,tall,{height:big?820:560}):place?C.scene(sc,place,{width:big?700:448}):null
@@ -45,8 +45,8 @@ function job(j){
     return {text:say.filter(Boolean).join('\n'),files,code,scene:require('./live.cjs').light(build(code)),score:traced?best.iou:best.near,before:traced?before.iou:before.near}
   }
   if(j.action==='build'){
-    const R=require('./roblox.cjs'),solid=build(j.code,{coarse:true,spots:scene.spots}),L=R.luau(scene,{version:j.version,origin:j.at??[0,0,0],withLight:j.light,withTerrain:j.terrain,solid}),many=(l,k)=>l.map((x,i)=>({name:stem+k+(l.length>1?'.'+(i+1):'')+'.luau',data:Buffer.from(x).toString('base64')})),out=many(L.files,''),c=L.cost
-    say.splice(1,0,'With parts only: '+L.parts+' Roblox parts in '+L.files.length+' script'+(L.files.length>1?'s':'')+(L.hidden?' ('+L.hidden+' hidden ones left out)':''))
+    const R=require('./roblox.cjs'),solid=build(j.code,{coarse:true,spots:scene.spots}),L=R.luau(scene,{version:j.version,origin:j.at??[0,0,0],fixed:!!j.at,withLight:j.light,withTerrain:j.terrain,phone:j.phone,solid}),many=(l,k)=>l.map((x,i)=>({name:stem+k+(l.length>1?'.'+(i+1):'')+'.luau',data:Buffer.from(x).toString('base64')})),out=many(L.files,''),c=L.cost
+    say.splice(1,0,'With parts only: '+L.parts+' Roblox parts'+(L.ground?' and '+L.ground+' of ground':'')+' in '+L.files.length+' script'+(L.files.length>1?'s':'')+(L.hidden?' ('+L.hidden+' hidden ones left out)':''))
     if(L.library.items.length){
       const g=R.gltf(scene,{only:'models'});out.push({name:stem+'.models.gltf',data:Buffer.from(g.text).toString('base64')})
       say.splice(2,0,'With its '+c.models+' smooth models: '+c.pieces+' pieces, '+k(c.triangles)+' triangles, about '+c.draws+' draws for the graphics card. Import '+stem+'.models.gltf once in Studio (3D Importer), then run the script: it copies them'+(j.mesh?'':'. Only to look at it now, with no import: build --mesh'))
@@ -54,7 +54,7 @@ function job(j){
     }
     if(j.gltf){const g=R.gltf(scene);out.push({name:stem+'.gltf',data:Buffer.from(g.text).toString('base64')});say.push(stem+'.gltf: the whole thing with its textures, for Blender and other programs')}
     if(scene.photo){const c=render.lensCam(scene.photo),o=j.at??[0,0,0];say.push('Same view as the photo in Studio: camera at '+c.pos.map((x,i)=>near(x+o[i])).join(', ')+' looking at '+c.pos.map((x,i)=>near(x+o[i]+c.dir[i]*100)).join(', ')+', FieldOfView '+scene.photo.fov)}
-    if((scene.land||scene.pools)&&!j.terrain)say.push('Ground and water become terrain only in a place without terrain. --terrain writes over what is there');return {text:say.join('\n'),files:out,scene:shown(),parts:L.parts}
+    if(j.terrain&&(scene.land||scene.pools))say.push('--terrain: ground and water are the Terrain of Roblox and write over what is there. Without it they are pieces of the model');return {text:say.join('\n'),files:out,scene:shown(),parts:L.parts}
   }
   throw Error('unknown job')
 }

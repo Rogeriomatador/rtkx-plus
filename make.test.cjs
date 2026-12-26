@@ -65,6 +65,26 @@ test('what would look wrong in the game is told before anyone looks',()=>{
   assert.equal(advise(run("house({at:[0,0]})")).filter(x=>/plane/.test(x)).length,0)
   for(const n of ['house','tower','stall','fountain','cart','gate'])assert.equal(advise(run(n+'({at:[0,0]})')).filter(x=>/plane/.test(x)).length,0,n)
 })
+test('ground and round water land at the height of the recipe, as measured in Studio',()=>{
+  const land=R.luau(run("land({size:[80,80],h:()=>1});box([4,4,4],[0,0],'stone')"),{version:'t',withTerrain:true}).files.join('\n');assert.match(land,/\(h - 2 - low\) \/ 4/);assert.match(land,/\(wet - low\) \/ 4/);assert.match(land,/if true then\n\tlocal plate/);assert.match(R.luau(run("land({size:[80,80],h:()=>1});box([4,4,4],[0,0],'stone')"),{version:'t',fixed:true}).files[0],/if false then\n\tlocal plate/)
+  const pool=R.luau(run("cyl(14,1.5,[0,0,0],'water');box([4,3,4],[20,0,0],'stone')"),{version:'t',withTerrain:true}).files.join('\n');assert.doesNotMatch(pool,/FillCylinder/);assert.match(pool,/FillBlock\(CFrame\.new\(0 \+ ORIGIN\.X, -0\.5 \+ ORIGIN\.Y, row\)/)
+})
+test('the ground and the water are pieces of the model: exact under things, closed, and nothing of the Terrain of Roblox',()=>{
+  const {ground}=require('./make/ground.cjs'),code="look({small:0});land({size:[160,120],h:(x,z)=>noise(x/30,z/30)*8});hill({at:[-40,-20],r:24,h:16});lake({at:[40,20],r:16});river({pts:[[-80,40],[0,30],[80,-30]],w:10});house({at:[0,-10]});path({pts:[[0,0],[10,20]]})",s=run(code),b=run(code,{coarse:true,spots:s.spots}),L=R.luau(s,{version:'t',solid:b}),all=L.files.join('\n')
+  assert.doesNotMatch(all,/workspace\.Terrain|Material\.Water|WriteVoxel/);assert.ok(L.ground>300&&L.ground<6500,L.ground)
+  const g=ground(s.land,{triangle:R.triangle,pools:s.pools,parts:b.parts,mats:s.mats}),top=(x,z)=>{let y=-Infinity;for(const p of g.parts){const N=[p.r[0],p.r[3],p.r[6]],U=[p.r[1],p.r[4],p.r[7]],W=[p.r[2],p.r[5],p.r[8]],o=N[1]>0?1:-1;if(Math.abs(N[1])<.05)continue
+    const c=p.p.map((v,i)=>v+N[i]*o*p.size[0]/2),Y=c[1]-(N[0]*(x-c[0])+N[2]*(z-c[2]))/N[1],d=[x-c[0],Y-c[1],z-c[2]],u=d[0]*U[0]+d[1]*U[1]+d[2]*U[2],w=d[0]*W[0]+d[1]*W[1]+d[2]*W[2];if(Math.abs(w)<=p.size[2]/2+.01&&u>=-p.size[1]/2-.01&&u<=-p.size[1]/2+(w/p.size[2]+.5)*p.size[1]+.01)y=Math.max(y,Y)}return y}
+  for(let i=0;i<14;i++)for(let j=0;j<14;j++)assert.ok(top(-78+i*12.03,-58+j*8.97)>-20,'a hole in the ground')
+  const l=s.land,at=(x,z)=>{const u=(x-l.x0)/l.sx,w=(z-l.z0)/l.sz,i=Math.floor(u),j=Math.floor(w),a=u-i,c=w-j,q=(p,r)=>l.H[r*(l.nx+1)+p];return (q(i,j)*(1-a)+q(i+1,j)*a)*(1-c)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*c}
+  for(const p of b.parts.filter(p=>b.groups[p.g]==='path'&&p.size))assert.ok(Math.abs(top(p.p[0],p.p[2])-at(p.p[0],p.p[2]))<.45,'not the ground of the recipe under a path')
+  const w=s.pools.find(w=>w.k==='line');for(const [x,z] of w.pts.filter(q=>Math.abs(q[0])<70))assert.ok(top(x,z)<w.y-.5,'ground over the river')
+  assert.ok(R.luau(s,{version:'t',solid:b,phone:true}).ground<L.ground*.7)
+  // The water moves and people swim in it: one script, once, with the depth of each water, and none with the Terrain of Roblox.
+  assert.equal(all.split('living.Name = "Living water"').length,2);assert.doesNotMatch(all,/__SHEETS__/);assert.doesNotMatch(R.luau(s,{version:'t',solid:b,withTerrain:true}).files.join(''),/Living water/)
+  assert.doesNotMatch(R.luau(run('land({size:[40,40]})'),{version:'t'}).files.join(''),/Living water/)
+  assert.equal(g.sheets.length,s.pools.length);for(const q of g.sheets){assert.equal(q.deep.length,(q.nx+1)*(q.nz+1));assert.ok(q.deep.filter(Boolean).length<1700)}
+  const q=g.sheets[s.pools.findIndex(w=>w.k==='disc')],deep=(x,z)=>q.deep[Math.round((z-q.z)/q.cell)*(q.nx+1)+Math.round((x-q.x)/q.cell)];assert.ok(deep(40,20)>25,'deep in the middle of the lake');assert.equal(q.deep[0],0,'no water in the corner of a round lake')
+})
 test('Roblox script: one model with the name of the recipe, parts only, terrain only when asked',()=>{
   const s=run("title('Torre')\nlook({small:0});land({size:[80,80],h:()=>1});tower({at:[0,0]})"),a=R.luau(s,{version:'t'}),b=R.luau(s,{version:'t',withTerrain:true});assert.equal(a.files.length,1);assert.equal(a.parts+a.hidden,s.parts.length)
   for(const f of a.files)assert.ok(f.length<200000);assert.match(a.files[0],/Torre/);assert.notEqual(a.files[0],b.files[0])
@@ -102,16 +122,16 @@ test('smooth models and plain parts stand on the same spots, and copies share on
 })
 test('the script for Studio: parts, imported models that arrive turned, and models made there give the same map',{skip:!fs.existsSync(require('./scripts/roblox-try.cjs').LUAU)},()=>{
   const {attempt}=require('./scripts/roblox-try.cjs'),code="title('Vila');look({small:0});land({size:[120,120],h:(x,z)=>z<-40?-6:0});lake({at:[0,30],r:14});tree({at:[20,0]});tree({at:[-20,0],style:'pine'});house({at:[0,-10]});lamp({at:[10,4]});lamp({at:[-10,4]});inflate([[-1,0],[1,0],[0,4]],{mat:'gold',at:[30,2,0]})",s=run(code),b=run(code,{coarse:true,spots:s.spots}),box=x=>require('./make/geom.cjs').bounds(x.scene.parts.filter(p=>!/Glass/.test(p.m)))
-  const parts=attempt(s,b),a=attempt(s,b,{mode:'import'}),m=attempt(s,b,{mode:'mesh'}),old=attempt(s,b,{old:true}),no=attempt(s,b,{channels:false})
-  assert.match(parts.say.join(),/Vila: \d+ parts/);assert.match(a.say.join(),/with smooth models/);assert.equal(a.scene.parts.length,m.scene.parts.length);assert.ok(a.scene.parts.length<parts.scene.parts.length*.7)
+  const parts=attempt(s,b),a=attempt(s,b,{mode:'import'}),m=attempt(s,b,{mode:'mesh'}),own={withTerrain:true},real=attempt(s,b,own),no=attempt(s,b,{...own,channels:false}),old=attempt(s,b,{old:true})
+  assert.match(parts.say.join(),/Vila: \d+ parts/);assert.match(a.say.join(),/with smooth models/);assert.equal(a.scene.parts.length,m.scene.parts.length);assert.ok(a.scene.parts.length-a.L.ground<(parts.scene.parts.length-parts.L.ground)*.7)
   // Same place and size for each piece, however the import turned it.
   const list=x=>x.scene.parts.map(p=>{const q=require('./make/geom.cjs').bounds([p]);return [...q.lo,...q.hi].map(v=>Math.round(v*20)/20).join()}).sort();assert.deepEqual(list(a),list(m));const A=box(a),B=box(parts);for(let i=0;i<3;i++)assert.ok(Math.abs(A.lo[i]-B.lo[i])<4&&Math.abs(A.hi[i]-B.hi[i])<4)
-  const water=x=>Number(/TERRAIN\t\d+\t\d+\t(\d+)/.exec(x.say.join('\n'))[1]);assert.ok(water(parts)>20);assert.match(old.say.join(),/already has terrain/);assert.equal(water(old),0);assert.ok(old.scene.parts.length>parts.scene.parts.length,'the water stays as glass');assert.match(no.say.join(),/Vila/)
+  const water=x=>Number(/TERRAIN\t\d+\t\d+\t(\d+)/.exec(x.say.join('\n'))[1]);assert.equal(water(parts),0);assert.ok(water(real)>20);assert.equal(old.scene.parts.length,parts.scene.parts.length,'terrain that is there stays as it is');assert.ok(parts.scene.parts.length>real.scene.parts.length+300,'the ground is made of pieces');assert.match(no.say.join(),/Vila/)
 })
 test('with the smooth models in the place nothing is built twice and nothing is missing',{skip:!fs.existsSync(require('./scripts/roblox-try.cjs').LUAU)},()=>{
   const {attempt}=require('./scripts/roblox-try.cjs'),land="land({size:[90,90],mat:'ground',h:()=>0});"
   for(const code of ["band({gem:'crystal',side:2})","gem({set:'gold'})",land+"cracks({at:[0,0],r:20})","house({chimney:1})","house({roof:'hip',style:'timber',floors:2})","tower({top:'cone'})","meteor({gems:'crystal'});lamp({at:[20,0]});fountain({at:[-30,0]})"]){
-    const s=run(code),b=run(code,{coarse:true}),smooth=attempt(s,b,{mode:'mesh'}),plain=attempt(s,b);assert.equal(smooth.scene.parts.length,smooth.L.cost.pieces,code);assert.equal(plain.scene.parts.length,plain.L.parts,code)}
+    const s=run(code),b=run(code,{coarse:true}),smooth=attempt(s,b,{mode:'mesh'}),plain=attempt(s,b);assert.equal(smooth.scene.parts.length,smooth.L.cost.pieces+smooth.L.ground,code);assert.equal(plain.scene.parts.length,plain.L.parts+plain.L.ground,code)}
 })
 test('light in the ground goes around the rocks, so no piece of it comes out loose on the other side',()=>{
   const s=run("land({size:[120,120],h:()=>0});for(let i=0;i<9;i++)rock({at:[Math.sin(i*.7)*16,Math.cos(i*.7)*16],r:3.5});cracks({at:[0,0],r:34,w:.5,mat:'fire'})"),k=s.parts.find(p=>s.groups[p.g]==='cracks'),rocks=s.parts.filter(p=>s.groups[p.g]==='rock');assert.ok(k.v.length>600&&rocks.length>=9)

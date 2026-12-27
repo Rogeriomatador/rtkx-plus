@@ -426,7 +426,12 @@ async function serve(args) {
           const skill=session.staleSkill()
           if(skill)status.skill=skill
           status.session=session.next[lean?'lean':'compact']
-          if(a.usage) status.usage=short(usage())
+          if(a.usage){
+            status.usage=short(usage())
+            // savedTokens compares with reading everything. The whole conversation is much more than that.
+            const talk=root&&await require('./cost.cjs').brief(root.root).catch(()=>null)
+            if(talk)status.usage.conversation=talk
+          }
           if(a.video){
             status.clip=app.clip
             try{
@@ -544,7 +549,11 @@ async function serve(args) {
           }
           if(Buffer.byteLength(text)<1024&&!a.take&&!a.since&&!a.audit&&!a.view&&!Array.isArray(a.query)) return result
           // The first rows of a tree or a log rarely answer anything. Show all of it, condensed.
-          if(bare&&a.source==='search_game_tree')a={...a,view:'outline'}
+          if(bare&&a.source==='search_game_tree'){
+            const t=require('./tree.cjs'),f=t.tree(text)
+            if(f)return reply(keep(text,a.source,scope,stable).id+' '+t.about(f)+f.text)
+            a={...a,view:'outline'}
+          }
           if(bare&&a.source==='get_console_output')a={...a,view:'digest'}
           try { return await capture(text,a.source,scope,stable) }
           catch(e) {
@@ -559,7 +568,10 @@ async function serve(args) {
             // A script that the Claude Code hook folded. Bodies come back exact, by name or rows.
             const rows=kept.get(a.id).split('\n')
             if(a.format==='raw')return reply(rows.join('\n'))
-            const o=await require('./fold.cjs').open(rows,a.query??(a.start?a.start+':'+(a.end??a.start):undefined)??'')
+            const folds=require('./fold.cjs'),whole=await folds.shorten(rows.join('\n')),shown=[]
+            if(whole&&kept.shown(a.id)){let at=1;for(const [x,y] of [...whole.hide,[rows.length+1,0]]){if(x-1>at)shown.push([at,x-2]);at=y+1}}
+            const o=await folds.open(rows,a.query??(a.start?a.start+':'+(a.end??a.start):undefined)??'',shown)
+            if(whole)kept.mark('opened',a.id,o.spans.reduce((n,[x,y])=>n+whole.hide.reduce((m,[c,d])=>m+Math.max(0,Math.min(y,d)-Math.max(x,c)+1),0),0))
             if(!o.text)throw Error('Not in '+a.id+': '+o.missing.join(', '))
             return reply(a.id+' '+o.rows+' rows'+(o.missing.length?' NOT FOUND: '+o.missing.join(', '):'')+'\n'+o.text)
           }

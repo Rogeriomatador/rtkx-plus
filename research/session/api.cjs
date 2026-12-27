@@ -2,7 +2,7 @@
 // Local stand-in for the Messages API. It records what the client sends and plays a fixed list of replies.
 // There is no model here: it shows what a model would receive, never what a model would decide.
 const http=require('node:http'),zlib=require('node:zlib'),{spawn}=require('node:child_process')
-function start(){
+function start(used={}){
   const seen=[]
   let script=[]
   const server=http.createServer((req,res)=>{
@@ -16,7 +16,7 @@ function start(){
       // Titles and summaries of the client itself carry few or no tools and must not use up the script.
       const next=(body.tools??[]).length>3||/<summary>|compact/i.test(JSON.stringify(body.messages?.at(-1)??''))?script.shift()??{text:'ok'}:{text:'ok'}
       const content=[].concat(next).map((c,i)=>c.text!==undefined?{type:'text',text:c.text}:{type:'tool_use',id:'toolu_'+seen.length+'_'+i,name:c.name,input:c.input})
-      const stop=content.some(b=>b.type==='tool_use')?'tool_use':'end_turn',usage={input_tokens:10,output_tokens:5,cache_creation_input_tokens:0,cache_read_input_tokens:0}
+      const stop=content.some(b=>b.type==='tool_use')?'tool_use':'end_turn',usage={input_tokens:10,output_tokens:5,cache_creation_input_tokens:0,cache_read_input_tokens:0,...used}
       const message={id:'msg_'+seen.length,type:'message',role:'assistant',model:body.model,stop_sequence:null,usage}
       if(!body.stream)return json(200,{...message,content,stop_reason:stop})
       res.writeHead(200,{'content-type':'text/event-stream'})

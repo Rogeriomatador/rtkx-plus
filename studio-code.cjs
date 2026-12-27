@@ -58,7 +58,7 @@ async function lookup(host,a){
   if(['limit','offset','since','prior','fields','take','audit','budgetTokens'].some(k=>a[k]!==undefined)||(a.view!==undefined&&a.view!=='auto'))
     throw Error('Studio lookup uses query and params only. Add source for other views')
   const {target_file,path:_,should_read_entire_file:_a,start_line_one_indexed:_b,end_line_one_indexed_inclusive:_c,...base}=a.params??{}
-  const within=target_file??a.file,list=S().names(a.query)
+  const within=target_file??a.file,asked=typeof a.query==='string'&&/^[\w.]{3,}(?:\s*:\s*\d+(?:\s*[-:]\s*\d+)?|[:]\w+)?(?:\s*,\s*[\w.]{3,}(?:\s*:\s*\d+(?:\s*[-:]\s*\d+)?|[:]\w+)?)+$/.test(a.query.trim())?a.query.split(',').map(s=>s.trim()):a.query,list=S().names(asked)
   if(within!==undefined&&typeof within!=='string')throw Error('target_file is one script name')
   const docs=new Map(),kept=new Map(),searched=new Map()
   // Candidates stay out of the snapshots. Only scripts that are shown push older ones out.
@@ -111,8 +111,20 @@ async function lookup(host,a){
     if(!s)throw Error(name+': no script with this name')
     const light=await read(s.path),total=light.rows.length
     if(from<1||from>total||to<from)throw Error(plain(s.path)+' has '+total+' rows')
-    const d=keep(light),end=Math.min(to,total)
-    return d.id+' '+plain(s.path)+' rows '+from+'-'+end+(end<to?' (end of script)':'')+'\n'+d.rows.slice(from-1,end).join('')+others(s.also)
+    const d=keep(light),end=Math.min(to,total),picked=d.rows.slice(from-1,end).map(r=>r.replace(/\n$/,'')),F=require('./fold.cjs'),label=plain(s.path)
+    // Asked for the whole script: long tables of numbers show their name and first row. A shorter range is always exact.
+    let hide=end-from>=199?F.tables(picked).map(([a,b])=>[a+from-1,b+from-1]):[]
+    if(hide.reduce((n,[a,b])=>n+picked.slice(a-from,b-from+1).join('').length,0)<3000)hide=[]
+    let last=end,text=F.print(picked,hide,from)
+    // Past this size Claude Code keeps the reply in a file, and it is read again from there.
+    if(text.length>F.MOST){
+      let n=0,i=from;const closed=r=>hide.some(([a,b])=>r>=a&&r<=b)
+      for(;i<=end;i++){if(!closed(i))n+=picked[i-from].length+1;if(n>F.MOST-400)break}
+      const h=hide.find(([a,b])=>i>a&&i<=b);last=Math.max(from,(h?h[0]:i)-1);hide=hide.filter(([,b])=>b<=last);text=F.print(picked.slice(0,last-from+1),hide,from)
+    }
+    const own=label.split('.').at(-1)
+    return d.id+' '+label+' rows '+from+'-'+last+(last<end?' of '+total+'. NEXT, in another call: '+own+':'+(last+1)+'-'+end:end<to?' (end of script)':'')+
+      (hide.length?'. '+hide.length+' tables of numbers are closed as ⋯from-to; exact rows: '+own+':'+hide[0].join('-'):'')+'\n'+text+others(s.also)
   }
   async function grep(pattern){
     const text=await host.call('script_grep',{...base,query:pattern})
@@ -188,7 +200,10 @@ async function lookup(host,a){
     }
   }
   if(!parts.length)throw Error(missing.join('\n'))
-  const text=[...parts,...missing].map(s=>s.replace(/\n$/,'')).join('\n')
+  // What does not fit in one reply is named, never lost.
+  const most=require('./fold.cjs').MOST,late=[];let used=0
+  const sent=parts.filter((p,i)=>{used+=p.length+1;if(i&&used>most){used-=p.length+1;late.push(/^\S+ (\S+)(?: rows (\d+-\d+))?/.exec(p)?.slice(1).filter(Boolean).map(x=>x.split('.').at(-1)).join(':')||p.split(/[\s:]/)[0]);return false}return true})
+  const text=[...sent,...(late.length?['NOT SENT, one reply holds '+most+' characters. Ask in another call: '+late.join(', ')]:[]),...missing].map(s=>s.replace(/\n$/,'')).join('\n')
   if(size(text)>S().MAX_REPLY)throw Error('Reply exceeds 64 KiB. Ask for fewer names or rows')
   return text
 }

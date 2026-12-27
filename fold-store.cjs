@@ -37,8 +37,33 @@ function forget(key,{home,now=Date.now()}={}){
     if(old||f.startsWith(session(key.session)+'-'))fs.rmSync(file,{force:true})
   }
 }
+// Whether some context on this computer still has the short view of this text.
+function shown(id,{home}={}){
+  try{return fs.readdirSync(dir(home)).some(f=>f.endsWith('-'+id+'.seen'))}catch{return false}
+}
+// A closed body that is opened again at once costs a step and saves nothing. Rows closed and rows opened, per text.
+const past=home=>path.join(dir(home),'opened.txt')
+function mark(word,id,rows,{home}={}){
+  fs.mkdirSync(dir(home),{recursive:true,mode:0o700})
+  fs.appendFileSync(past(home),word+' '+id+' '+rows+'\n',{mode:0o600})
+}
+// True while closing pays on this computer: of the last 8 texts, less than 60% of the closed rows came back. When it does not
+// pay, one text in six is still closed, so a change of habit is noticed.
+function pays({home}={}){
+  let rows=[]
+  try{rows=fs.readFileSync(past(home),'utf8').trim().split('\n').slice(-400).map(r=>r.split(' '))}catch{return true}
+  const by=new Map();let whole=0
+  for(const [w,id,n] of rows){
+    if(w==='closed'){by.delete(id);by.set(id,{closed:+n,opened:0});whole=0}
+    else if(w==='opened'&&by.has(id))by.get(id).opened+=+n
+    else if(w==='whole')whole++
+  }
+  const last=[...by.values()].slice(-8),closed=last.reduce((n,x)=>n+x.closed,0),opened=last.reduce((n,x)=>n+Math.min(x.opened,x.closed),0)
+  return last.length<3||opened<closed*.6||whole>=5
+}
 // Characters before and after, one short line per fold. Appending keeps parallel hooks from losing each other's count.
 function count(before,after,{home,now=Date.now()}={}){
+  fs.mkdirSync(dir(home),{recursive:true,mode:0o700})
   fs.appendFileSync(path.join(dir(home),new Date(now).toISOString().slice(0,10)+'.log'),before+' '+after+'\n',{mode:0o600})
 }
 function totals({home,days=0,now=Date.now()}={}){
@@ -51,4 +76,4 @@ function totals({home,days=0,now=Date.now()}={}){
   }
   return t
 }
-module.exports={put,get,seen,forget,count,totals,ID,dir}
+module.exports={put,get,seen,shown,mark,pays,forget,count,totals,ID,dir}

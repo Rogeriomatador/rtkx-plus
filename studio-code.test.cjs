@@ -41,7 +41,7 @@ test('official reads get defaults, real rows and an exact original',async t=>{
   const raw=await call({op:'recall',id:r.text.slice(0,16),format:'raw'})
   assert.ok(raw.text.includes(BIG),raw.text.length+' of '+BIG.length+' … '+raw.text.slice(-150))
   assert.match((await call({source:'script_grep',query:'setTarget'})).text,/3 matches in 3 scripts/)
-  assert.match((await call({source:'search_game_tree'})).text,/ServerScriptService Folder\n Ball ModuleScript/)
+  assert.match((await call({source:'search_game_tree'})).text,/ServerScriptService = Folder\n ModuleScript: Ball, Main/)
 })
 test('with several Studios the session must be named',async t=>{
   const studios=['a','b'].map(id=>({id,name:id,placeId:1,mode:'Edit'})),call=await open(t,{scripts,studios})

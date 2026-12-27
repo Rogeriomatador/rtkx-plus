@@ -60,6 +60,7 @@ rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
 rtkx dashboard [PROFILE]             local usage graph (default local)
 rtkx savings [PROFILE] [DAYS] [--budget N] [--json]  usage and optional advisory token budget
+rtkx cost [--days N] [--json]       real tokens of the last Claude Code conversation: opening, cache, each tool, RTKX
 rtkx token-bench [--brief]             local synthetic cases, never submits
 rtkx outline FILE [LIMIT]       symbols with row ranges, any language
 rtkx auto FILE [SYMBOL]        compact records, code outline, log digest or a definition by name
@@ -474,6 +475,8 @@ if(require.main===module && ['auto','records','graph','trace','imports','measure
   require('./update.cjs').command(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='symbol') {
   symbol(process.argv.slice(3)).then(s=>console.log(s)).catch(e=>{console.error(errorText(e,'symbol'));process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='cost') {
+  require('./cost.cjs').command(process.argv.slice(3)).then(s=>process.stdout.write(s)).catch(e=>{console.error('rtkx:',errorText(e,'cost'));process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='setup') {
   try {require('./setup.cjs').setup(process.argv.slice(3))}
   catch(e){console.error(e.message);process.exitCode=1}

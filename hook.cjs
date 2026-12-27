@@ -3,6 +3,8 @@
 // 1. After a large native file read it adds one line: what the read cost and which RTKX call answers the same.
 // 2. A whole Luau script that arrives from Roblox Studio is folded: signatures stay, long bodies open by name.
 //    The console, lists of objects and tables of numbers lose only what repeats.
+// 3. After a summary it names the scripts that were read, so that only the needed functions are read again.
+// 4. Once a day it tells the person, outside the conversation, when it opened very heavy.
 // Any problem here ends in silence and the original result stays.
 // Runs once per call, so it loads nothing but Node itself until there is something to fold.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
@@ -87,22 +89,57 @@ const STUDIO=/^mcp__.+__(?:script_read|execute_luau|get_console_output|search_ga
 async function studio(input,{home=os.homedir(),now=Date.now()}={}){
   const list=input.tool_response
   if(!STUDIO.test(input.tool_name)||!Array.isArray(list))return null
-  const at=list.findIndex(c=>c?.type==='text'&&c.text?.length>=4000)
+  const at=list.findIndex(c=>c?.type==='text'&&c.text?.length>=300)
   if(at<0||list.filter(c=>c?.type==='text').length!==1)return null
-  const fold=require('./fold.cjs'),store=require('./fold-store.cjs'),text=list[at].text
+  const text=list[at].text,kind=input.tool_name.split('__').pop(),key={session:input.session_id,agent:input.agent_id},store=require('./fold-store.cjs')
+  const swap=said=>{store.count(text.length,said.length,{home,now});return list.map((c,i)=>i===at?{...c,text:said}:c)}
+  // The console asked again with nothing new in it.
+  if(kind==='get_console_output'&&text.length<4000&&store.seen(key,'C'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,8),{home}))
+    return swap('RTKX: the console is the same '+text.length+' characters as the last time, already above. Nothing new.')
+  if(kind==='search_game_tree'){const t=require('./tree.cjs'),f=t.tree(text);if(f)return swap(t.about(f)+f.text)}
+  if(text.length<1500)return null
+  const fold=require('./fold.cjs')
   let about=fold.about,f=await fold.shorten(text)
-  if(!f){const s=require('./squeeze.cjs');f=s.squeeze(text);about=s.about}
-  if(!f)return null
+  if(f&&!store.pays({home})){
+    // On this computer the closed bodies are nearly always opened: send the script once, whole.
+    store.mark('whole','-',0,{home});f=null
+  }else if(f)store.mark('closed',store.put(f.rows.join('\n'),{home,now}),f.hide.reduce((n,[a,b])=>n+b-a+1,0),{home})
+  else if(text.length>=4000){const s=require('./squeeze.cjs');f=s.squeeze(text);about=s.about}
+  if(!f){
+    // Studio numbers every row. The numbers are a quarter of the tokens and no edit uses them.
+    const plain=kind==='script_read'?require('./studio-code.cjs').script(text):null
+    if(!plain||store.seen(key,'N'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,8),{home}))return null
+    return swap('RTKX: rows '+plain.first+'-'+(plain.first+plain.text.split('\n').length-1)+', exact, row numbers left out.\n'+plain.text)
+  }
   const id=store.put(f.rows.join('\n'),{home,now})
-  if(store.seen({session:input.session_id,agent:input.agent_id},id,{home}))return null
-  const said=about(id,f)+f.text
-  store.count(text.length,said.length,{home,now})
-  return list.map((c,i)=>i===at?{...c,text:said}:c)
+  return store.seen(key,id,{home})?null:swap(about(id,f)+f.text)
+}
+// After a summary the scripts are gone from the conversation, and the usual next step is to read them all again.
+async function remember(input){
+  const all=await require('./transcript.cjs').scriptsRead(input.transcript_path),list=all.filter(n=>/^[\w ]{1,60}$/.test(n)).slice(-12)
+  return list.length?'RTKX: scripts read whole before this summary: '+list.join(', ')+'. Do not read them whole again to change a part. rtkx '+
+    JSON.stringify({op:'studio',query:list.at(-1)+'.NAME'})+' gives the exact code of a function, several names in one call, and '+JSON.stringify({op:'studio',query:list.at(-1)})+' the list of its functions.':null
+}
+// Once a day, for the person and not for the model: how heavy the conversation was before the first request.
+const HEAVY=80000
+function heavy(input,{home=os.homedir(),now=Date.now()}={}){
+  if(typeof input.transcript_path!=='string'||input.agent_id)return null
+  const mark=path.join(home,'.rtkx','heavy.txt'),today=day(now),key=today+' '+String(input.session_id??'').slice(0,8)
+  let last='';try{last=fs.readFileSync(mark,'utf8')}catch{}
+  if(last.startsWith(today)||last.includes(key.slice(11)))return null
+  const o=require('./transcript.cjs').opening(input.transcript_path)
+  if(!o)return null
+  fs.mkdirSync(path.dirname(mark),{recursive:true,mode:0o700})
+  if(o.tokens<HEAVY){fs.writeFileSync(mark,'- '+key.slice(11),{mode:0o600});return null}
+  fs.writeFileSync(mark,key,{mode:0o600})
+  return 'RTKX: esta conversa já abriu com '+Math.round(o.tokens/1000)+' mil tokens antes do seu pedido'+(o.skills?', com '+o.skills+' skills listadas':'')+'. Cada passo relê tudo isso, e o RTKX não consegue diminuir. Para ver o que pesa: rtkx cost'
 }
 async function answer(input,{mode='compact',...o}={}){
   if(input.hook_event_name==='SessionStart'){
-    if(['compact','clear'].includes(input.source))require('./fold-store.cjs').forget({session:input.session_id},o)
-    return null
+    if(!['compact','clear'].includes(input.source))return null
+    require('./fold-store.cjs').forget({session:input.session_id},o)
+    const said=input.source==='compact'&&typeof input.transcript_path==='string'?await remember(input).catch(()=>null):null
+    return said&&{hookEventName:'SessionStart',additionalContext:said}
   }
   if(STUDIO.test(input.tool_name)){
     const updated=await studio(input,o)
@@ -115,10 +152,12 @@ function main(mode){
   let text=''
   process.stdin.setEncoding('utf8').on('data',s=>text+=s).on('end',async()=>{
     try{
-      const said=process.env.RTKX_NO_HOOK?null:await answer(JSON.parse(text),{mode})
-      if(said)process.stdout.write(JSON.stringify({hookSpecificOutput:said}))
+      if(process.env.RTKX_NO_HOOK)return
+      const input=JSON.parse(text),said=await answer(input,{mode}).catch(()=>null)
+      let tell=null;if(input.hook_event_name!=='SessionStart')try{tell=heavy(input)}catch{}
+      if(said||tell)process.stdout.write(JSON.stringify({...(said&&{hookSpecificOutput:said}),...(tell&&{systemMessage:tell})}))
     }catch{}
   }).on('error',()=>{})
 }
 if(require.main===module)main(process.argv[2]==='lean'?'lean':'compact')
-module.exports={react,studio,answer,STUDIO,native,shellRead,totals,message,file,MIN}
+module.exports={react,studio,answer,heavy,remember,STUDIO,native,shellRead,totals,message,file,MIN}

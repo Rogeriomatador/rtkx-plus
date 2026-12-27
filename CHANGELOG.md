@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.8.0-beta.7 · Economia medida na conversa inteira
+
+A economia que o RTKX mostrava comparava só com ler tudo por inteiro. Esta versão mede a conversa toda, com o cache, e corta o que mais pesava nas leituras do Roblox Studio.
+
+### Novo
+- **`rtkx cost`.** Lê a última conversa do Claude Code neste computador e mostra os tokens de verdade: novos, relidos do cache e escritos pela IA, quanto a abertura já pesava, o peso de cada ferramenta e a parte que passou pelo RTKX. `--days 7` soma um período. Só mostra números, e nada sai do computador.
+- **Aviso de conversa pesada.** Quando a conversa já abre com mais de 80 mil tokens, a pessoa recebe uma linha, no máximo uma vez por dia. A linha não entra na conversa da IA, então não gasta tokens.
+- **Depois de um resumo da conversa,** a IA recebe uma nota de cerca de 80 tokens com os scripts que já tinha lido inteiros, para pedir só as funções de que precisa.
+
+### Menos tokens nas leituras do Studio
+- **Listas de objetos em árvore.** O Studio repete o caminho inteiro em cada objeto. Agora cada nome aparece uma vez, sob o pai, e nenhum objeto, classe ou campo se perde.
+- **Tabelas de números** (poses, quadros de animação) mostram o nome e a primeira linha quando o script inteiro é pedido. As linhas exatas abrem pelo intervalo.
+- **Respostas grandes** vêm em partes de até 47 mil caracteres. Acima de 50 mil o Claude Code guardava em arquivo e lia tudo de novo.
+- **Encurta só quando compensa.** Se neste computador as partes fechadas quase sempre são abertas logo depois, o script passa a vir inteiro de uma vez, sem os números de linha.
+- **Ao abrir partes de um script,** as linhas que a IA já tem não vão de novo.
+- **Console sem novidade** vira uma linha.
+- Vários nomes separados por vírgula funcionam numa consulta só.
+
+### O que o RTKX não reduz
+A abertura da conversa (instruções, skills e conectores), a releitura dela a cada passo, as imagens, o código que a IA escreve e os resumos do próprio Claude Code.
+
 ## 0.8.0-beta.6 · O jogo igual ao desenho
 
 Ajustes feitos recriando uma foto dentro do Roblox Studio e comparando as duas imagens no mesmo enquadramento.

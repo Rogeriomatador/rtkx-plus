@@ -259,6 +259,27 @@ O aviso não bloqueia, não altera e não esconde nada. Ele roda depois da leitu
 | `rtkx hook` | Mostra se o aviso está ligado e quantas leituras grandes passaram por fora nos últimos 7 dias |
 | `rtkx hook off` | Desliga. `on` religa |
 | `rtkx install --no-hook` | Cadastra sem o aviso |
+
+## Custo real da conversa
+
+~~~sh
+rtkx cost               a última conversa desta pasta, ou a mais nova do computador
+rtkx cost --days 7      todas as conversas dos últimos 7 dias
+rtkx cost --json        os mesmos números para outro programa
+~~~
+
+O comando lê os arquivos que o Claude Code guarda em `~/.claude/projects`. Mostra só números, nomes de ferramentas, de plugins e de scripts pedidos mais de uma vez. Nada é enviado.
+
+| Linha | O que é |
+|---|---|
+| novos | Tokens que entraram na conversa pela primeira vez, e de novo depois de cada resumo |
+| relidos do cache | A conversa toda é relida a cada passo. Cada token relido custa de 2,5% a 10% de um novo, conforme o modelo |
+| Peso de cada parte | Quanto cada coisa custou, com o [preço de cada tipo de token](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) |
+| Abriu com | O que já estava na conversa antes do primeiro passo: instruções, skills, conectores e ferramentas |
+
+Para pesar menos: desligue em `/plugin` o que o projeto não usa, comece uma conversa nova para um assunto novo e peça funções pelo nome em vez do script inteiro. É uma estimativa local, não a fatura nem o limite do plano.
+
+Com o aviso ligado, uma conversa que já abre com mais de 80 mil tokens mostra uma linha para você, no máximo uma vez por dia. Essa linha não entra no contexto da IA. `rtkx hook off` desliga.
 | `rtkx uninstall` | Remove o cadastro, o aviso e a skill que não foi modificada |
 
 O aviso precisa do Claude Code 2.1.139 ou superior. No Codex e no Cursor valem as instruções do servidor e a resposta do `connect`, sem o aviso. A decisão de chamar a ferramenta continua sendo da IA.

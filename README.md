@@ -252,7 +252,7 @@ Em quatro perguntas específicas, a leitura seletiva consumiu **97,2% menos** qu
 
 ![Saídas do RTK original e do RTKX Plus em um arquivo Luau](docs/terminal.svg)
 
-[Como reproduzir](RESULTS.md) · [Medição MCP](docs/data/benchmark.json) · [Medição dos comandos](docs/data/native.json) · [Histórico](MEASUREMENTS.md)
+[Caso real: FATAL KICK](docs/caso-fatal-kick.md) · [Como reproduzir](RESULTS.md) · [Medição MCP](docs/data/benchmark.json) · [Medição dos comandos](docs/data/native.json) · [Histórico](MEASUREMENTS.md)
 
 ## Comunidade
 

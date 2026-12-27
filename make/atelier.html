@@ -1,0 +1,186 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RTKX Plus · Ateliê</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 28% 30%,#213354,#080f20 73%);color:#f1f6ff;font:15px/1.5 system-ui;display:flex;align-items:center;justify-content:center;min-height:100svh;gap:6vw;padding:2vh}
+canvas{display:block;aspect-ratio:auto;max-height:94svh;max-width:94vw;width:auto;height:auto;touch-action:none;cursor:grab;box-shadow:0 12px 60px #030b19aa}canvas:active{cursor:grabbing}
+main{width:min(340px,94vw)}small{color:#84ebdc;letter-spacing:.22em}h1{font:42px Georgia;margin:12px 0}p{color:#afc1db}button{font:inherit;font-size:14px;cursor:pointer;background:#172744;border:1px solid #3a5072;border-radius:8px;padding:9px 12px;color:white}button[aria-pressed=true]{background:#b1f3f4;color:#061d33}nav{display:flex;gap:6px;margin:20px 0;flex-wrap:wrap}label{display:block;margin-top:13px}output{float:right;color:#93e6ed;font-variant-numeric:tabular-nums}input{width:100%;accent-color:#8feee7;cursor:pointer}select{float:right;background:#14253e;color:white;padding:4px;border:1px solid #406384;border-radius:5px}footer{display:flex;gap:12px;align-items:center;margin-top:18px}#status{font-size:12px;color:#9db6d6}#err{color:#ffcdac}
+@media(max-width:750px){body{flex-direction:column;gap:10px}canvas{max-height:56svh}main{width:94vw}h1{font-size:25px;margin:0}small,p{display:none}nav,footer{margin:6px 0}button{padding:7px 9px}label{font-size:13px;margin:2px 0}}
+</style>
+<canvas id="cv" width="640" height="1280" aria-label="Diorama interativo"></canvas>
+<main><small>RTKX PLUS　 /　 ATELIÊ 03</small><h1 id="title"></h1>
+<p>Arraste para mover a câmera. Use a roda do mouse para ampliar e dê dois cliques para voltar ao centro.</p>
+<nav id="modes"><button>Original</button><button>Anime</button><button>Relevo</button><button>Distância</button></nav>
+<label>Câmera lateral <output id="ox"></output><input id="x" type="range" min="-100" max="100" step=".25" value="0"></label>
+<label>Ampliação <output id="oz"></output><input id="zoom" type="range" min="1" max="2.5" step=".01" value="1"></label>
+<label>Direção da luz <output id="oa"></output><input id="angle" type="range" min="-180" max="180" value="36"></label>
+<label>Traço <output id="oi"></output><input id="ink" type="range" min="0" max="100" value="34"></label>
+<label>Foco seletivo <select id="lens"><option value="0">Desativado</option><option value="1">Primeiro plano</option><option value="2">Plano médio</option><option value="3">Fundo</option></select></label>
+<label>Comparar com original <output id="oc"></output><input type="range" id="split" min="0" max="100" value="0"></label><footer><button id="reset">Restaurar</button><button id="save">Salvar PNG</button><span id="status">Carregando…</span></footer><div id="err"></div></main>
+<script>
+const $=k=>document.getElementById(k),canvas=$('cv'),buttons=[...document.querySelectorAll('nav button')]
+const settings=SETTINGS_JSON
+$('title').textContent=settings.title
+document.title=settings.title+' · RTKX Plus'
+async function start(){
+const g=canvas.getContext('webgl2',{alpha:false,preserveDrawingBuffer:true})
+if(!g)throw Error('Ative o WebGL 2 no navegador ou abra o PNG do pacote.')
+const buf=Uint8Array.from(atob('MODEL_BASE64'),c=>c.charCodeAt(0)).buffer,len=new DataView(buf).getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,len)))
+const m=j.nodes.find(n=>n.camera===0).matrix,cam=j.cameras[0].perspective
+const W=canvas.width=settings.w,H=canvas.height=settings.h
+function read(k,T){const a=j.bufferViews[k];return new T(buf,28+len+(a.byteOffset||0),a.byteLength/T.BYTES_PER_ELEMENT)}
+function program(v,f){
+ const p=g.createProgram()
+ for(const [src,type] of [[v,g.VERTEX_SHADER],[f,g.FRAGMENT_SHADER]]){
+ const s=g.createShader(type);g.shaderSource(s,'#version 300 es\nprecision highp float;\n'+src);g.compileShader(s)
+ if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s))
+ g.attachShader(p,s)}
+ g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p
+}
+const scene=program(`
+layout(location=0) in vec3 pos;layout(location=1) in vec3 uv;layout(location=2) in vec3 normal;
+uniform mat3 basis;uniform vec3 origin;uniform vec2 focal,shift,pan;uniform float focus;
+out vec3 tex,nn;
+void main(){
+ vec3 q=basis*(pos-origin);float d=-q.z;
+ vec2 p=q.xy-shift*(1.-d/focus);
+ gl_Position=vec4(p*focal+pan*d,d*1.00002-.002*focus,d);tex=uv;nn=basis*normal;
+}`,`
+in vec3 tex,nn;uniform float focus;uniform sampler2D imageMap;uniform bool mapped;
+layout(location=0) out vec4 paint;layout(location=1) out vec4 surface;
+void main(){
+ vec3 n=normalize(nn);if(n.z<0.)n=-n;
+ paint=vec4(mapped?texture(imageMap,tex.xy).rgb:pow(max(tex,vec3(0)),vec3(.4545)),1.);
+ float z=clamp(1./gl_FragCoord.w/(8.*focus),0.,1.);
+ surface=vec4(n.xy*.5+.5,floor(z*255.)/255.,fract(z*255.));
+}`)
+const post=program(`
+out vec2 uv;
+void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0.,1.);}
+`,`
+in vec2 uv;out vec4 color;uniform sampler2D albedo,geometry;uniform int mode;
+uniform float angle,ink,focus,lens,split;uniform vec2 px;
+float dist(vec4 a){return (a.b+a.a/255.)*8.*focus;}
+void main(){
+ vec3 base=texture(albedo,uv).rgb;
+ if(split>0.&&abs(uv.x-split)<px.x){color=vec4(.43,.95,.95,1.);return;}
+ if(mode==0||uv.x<split){color=vec4(base,1);return;}
+ vec4 s=texture(geometry,uv);float d=dist(s);float scale=95./focus;
+ vec2 xy=s.xy*2.-1.;vec3 n=normalize(vec3(xy,sqrt(max(.0001,1.-dot(xy,xy)))));
+ vec2 dir=vec2(cos(angle),sin(angle));
+ vec3 light=normalize(vec3(dir,.65));float nd=dot(n,light);
+ float edge=0.,occ=0.,contrast=0.;
+ for(int i=0;i<8;i++){
+ float t=float(i)*.785398;vec2 off=vec2(cos(t),sin(t))*px;
+ contrast=max(contrast,length(base-texture(albedo,uv+off*1.6).rgb));
+ vec4 b=texture(geometry,uv+off*(1.+ink));float diff=dist(b)-d;
+ edge=max(edge,max(smoothstep(.22,1.6,abs(diff)*scale),.64*smoothstep(.12,.45,length(b.xy-s.xy))));
+ occ+=smoothstep(.15,1.,(d-dist(texture(geometry,uv+off*6.)))*scale)/8.;
+ }
+ float shade=0.;
+ for(int i=1;i<=16;i++){
+ float t=float(i)*1.45;
+ float delta=d-dist(texture(geometry,uv+dir*px*t));
+ shade+=smoothstep(.12,.55,delta*scale-t*.024)*(1.-smoothstep(7.,24.,delta*scale))/16.;
+ }
+ float k=.48+.27*smoothstep(-.04,.05,nd)+.25*smoothstep(.48,.56,nd);
+ vec3 c=mode==2?vec3(.70,.82,.94):base;
+ if(mode==3){float a=clamp((1.5-d/focus)*1.42,0.,1.);color=vec4(.06+.9*a*a,.16+.81*a,.42+.56*a,1.);return;}
+ c*=mix(vec3(.60,.68,.89),vec3(1.02,1.015,1.),k*1.65-.65);
+ c*=1.-.24*occ-.32*shade;
+ float rim=pow(1.-n.z,2.)*max(0.,dot(dir,xy));
+ c+=vec3(.65,.91,1.)*(rim*.45+.075*smoothstep(.91,.99,nd));
+ if(mode==1){
+ float warm=smoothstep(.025,.135,base.r-base.b);
+ float local=smoothstep(.08,.44,contrast);
+ c=mix(base,c,.78-.44*warm);
+ edge*=local*.76;
+ float glow=smoothstep(.72,.98,dot(base,vec3(.22,.68,.10)));
+ c+=glow*.026*vec3(.67,.86,1.);
+ }
+ c=mix(c,vec3(.036,.084,.22),ink*edge);
+ if(lens>0.&&mode==1){
+ float coc=smoothstep(5.,32.,abs(d-lens)*scale);
+ if(coc>.01){
+ vec3 acc=base;float wt=1.;
+ for(int i=1;i<=18;i++){
+ float j=float(i);vec2 p=uv+px*vec2(cos(2.4*j),sin(2.4*j))*sqrt(j)*1.75*coc;
+ float a=1.-smoothstep(4.,16.,abs(d-dist(texture(geometry,p)))*scale);
+ acc+=texture(albedo,p).rgb*a;wt+=a;
+ }
+ c=mix(c,acc/wt,.94*coc);
+ }}
+ color=vec4(c,1.);
+}`)
+function texture(){
+ const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t)
+ for(const a of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,a,g.NEAREST)
+ for(const a of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,a,g.CLAMP_TO_EDGE)
+ return t
+}
+const fb=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,fb)
+const targets=[0,1].map(i=>{const t=texture();g.texStorage2D(g.TEXTURE_2D,1,g.RGBA8,W,H);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0+i,g.TEXTURE_2D,t,0);return t})
+const depth=g.createRenderbuffer();g.bindRenderbuffer(g.RENDERBUFFER,depth);g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_COMPONENT24,W,H);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,depth)
+g.drawBuffers([g.COLOR_ATTACHMENT0,g.COLOR_ATTACHMENT1])
+if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE)throw Error('Falha no buffer gráfico')
+function attr(k,size,data){g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,data,g.STATIC_DRAW);g.enableVertexAttribArray(k);g.vertexAttribPointer(k,size,g.FLOAT,false,0,0)}
+const meshes=[]
+for(const mesh of j.meshes){
+ const a=mesh.primitives[0],A=a.attributes,vao=g.createVertexArray();g.bindVertexArray(vao)
+ const data=(k,T=Float32Array)=>read(j.accessors[k].bufferView,T),v=data(A.POSITION),idx=data(a.indices,Uint32Array),n=new Float32Array(v.length)
+ for(let i=0;i<idx.length;i+=3){
+ const p=3*idx[i],q=3*idx[i+1],r=3*idx[i+2]
+ const ax=v[q]-v[p],ay=v[q+1]-v[p+1],az=v[q+2]-v[p+2],bx=v[r]-v[p],by=v[r+1]-v[p+1],bz=v[r+2]-v[p+2]
+ const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx
+ for(const k of [p,q,r]){n[k]+=x;n[k+1]+=y;n[k+2]+=z}
+ }
+ for(let i=0;i<n.length;i+=3){const h=Math.hypot(n[i],n[i+1],n[i+2]);if(h)for(let c=0;c<3;c++)n[i+c]/=h;else n[i+2]=1}
+ attr(0,3,v);attr(2,3,n);let t=null
+ if(A.TEXCOORD_0!==undefined){
+ attr(1,2,data(A.TEXCOORD_0))
+ const tx=j.textures[j.materials[a.material].pbrMetallicRoughness.baseColorTexture.index],image=j.images[tx.source]
+ const bitmap=new Image(),url=URL.createObjectURL(new Blob([read(image.bufferView,Uint8Array)],{type:'image/png'}))
+ await new Promise((ok,fail)=>{bitmap.onload=ok;bitmap.onerror=()=>fail(Error('PNG'));bitmap.src=url})
+ t=texture()
+ const sampler=j.samplers[tx.sampler]
+ for(const [prop,key] of [[g.TEXTURE_WRAP_S,'wrapS'],[g.TEXTURE_WRAP_T,'wrapT'],[g.TEXTURE_MAG_FILTER,'magFilter'],[g.TEXTURE_MIN_FILTER,'minFilter']])g.texParameteri(g.TEXTURE_2D,prop,sampler[key])
+ g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,bitmap);URL.revokeObjectURL(url)
+ }else attr(1,3,data(A.COLOR_0))
+ g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,idx,g.STATIC_DRAW)
+ meshes.push({vao,t,count:idx.length})
+}
+let mode=1,dy=0,px=0,py=0,drag
+const value=k=>Number($(k).value)
+function draw(){
+ const x=value('x'),zoom=value('zoom'),z=zoom/Math.tan(cam.yfov/2)
+ const u=k=>g.getUniformLocation(scene,k),v=k=>g.getUniformLocation(post,k)
+ g.bindFramebuffer(g.FRAMEBUFFER,fb);g.viewport(0,0,W,H);g.enable(g.DEPTH_TEST);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
+ g.useProgram(scene);g.uniformMatrix3fv(u('basis'),false,[m[0],m[4],m[8],m[1],m[5],m[9],m[2],m[6],m[10]])
+ g.uniform3fv(u('origin'),m.slice(12,15));g.uniform2f(u('focal'),z*H/W,z);g.uniform2f(u('shift'),x*.009*settings.focus/95,dy*settings.focus/95);g.uniform1f(u('focus'),settings.focus)
+ const clamp=a=>Math.max(1-zoom,Math.min(zoom-1,a))
+ px=clamp(px);py=clamp(py);g.uniform2f(u('pan'),px,py)
+ g.activeTexture(g.TEXTURE0)
+ for(const a of meshes){g.bindVertexArray(a.vao);g.bindTexture(g.TEXTURE_2D,a.t||meshes[0].t);g.uniform1i(u('mapped'),a.t?1:0);g.drawElements(g.TRIANGLES,a.count,g.UNSIGNED_INT,0)}
+ g.bindVertexArray(null);g.bindFramebuffer(g.FRAMEBUFFER,null);g.disable(g.DEPTH_TEST);g.useProgram(post)
+ targets.forEach((t,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t)})
+ g.uniform1f(v('split'),value('split')/100);$('oc').textContent=value('split')+'%'
+ g.uniform1f(v('lens'),settings.depths[value('lens')]);g.uniform1i(v('geometry'),1);g.uniform1i(v('mode'),mode);g.uniform1f(v('angle'),value('angle')*Math.PI/180);g.uniform1f(v('ink'),value('ink')/100)
+ g.uniform2f(v('px'),1/W,1/H);g.uniform1f(v('focus'),settings.focus);g.drawArrays(g.TRIANGLES,0,3)
+ $('ox').textContent=x===0?'Centro':Math.round(x)+'%';$('oz').textContent=zoom.toFixed(2)+'×';$('oa').textContent=value('angle')+'°';$('oi').textContent=value('ink')+'%'
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',mode===i))
+ $('status').textContent='WebGL 2 · '+meshes.length+' malhas'
+}
+$('lens').onchange=()=>{mode=1;draw()}
+buttons.forEach((b,i)=>b.onclick=()=>{mode=i;draw()})
+for(const el of document.querySelectorAll('input'))el.oninput=()=>{if(el.id==='split'&&!mode)mode=1;if(['angle','ink'].includes(el.id)&&mode!==2)mode=1;draw()}
+$('reset').onclick=canvas.ondblclick=()=>{for(const el of document.querySelectorAll('input'))el.value=el.defaultValue;$('lens').value='0';px=py=dy=mode=0;draw()}
+canvas.onwheel=e=>{e.preventDefault();$('zoom').value=value('zoom')-e.deltaY*.001;draw()}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,value('x'),dy,px,py]}
+canvas.onpointermove=e=>{if(!canvas.hasPointerCapture(e.pointerId)||!drag)return
+ const a=(e.clientX-drag[0])/canvas.clientWidth,b=(e.clientY-drag[1])/canvas.clientHeight
+ if(value('zoom')>1){px=drag[4]+2*a;py=drag[5]-2*b}
+ else{$('x').value=drag[2]+220*a;dy=Math.min(.5,Math.max(-.5,drag[3]-b*2))}
+ draw()}
+$('save').onclick=()=>{draw();const a=document.createElement('a');a.download='RTKX-'+mode+'.png';a.href=canvas.toDataURL();a.click()}
+draw()
+}
+start().catch(e=>{$('err').textContent=e.message;$('status').textContent='Indisponível'})
+</script></html>

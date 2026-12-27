@@ -9,8 +9,8 @@ const scripts=Object.fromEntries(['Door','Lift','Lamp','Bridge'].map(n=>[n,scrip
 const numbered=s=>s.split('\n').map((r,i)=>String(i+1).padStart(6)+'→'+r).join('\n')
 if(require.main===module){
   const server=new Server({name:'studio-stand-in',version:'1'},{capabilities:{tools:{}}}),any={type:'object'}
-  server.setRequestHandler(ListToolsRequestSchema,()=>({tools:['script_read','execute_luau'].map(name=>({name,description:'Stand-in',inputSchema:any}))}))
-  server.setRequestHandler(CallToolRequestSchema,({params:{name,arguments:a}})=>({content:[{type:'text',text:name==='script_read'?numbered(scripts[a.target_file]??'missing'):Object.entries(scripts).slice(2).map(([n,s])=>'====='+n+'\n'+s).join('\n')}]}))
+  server.setRequestHandler(ListToolsRequestSchema,()=>({tools:['script_read','execute_luau','search_game_tree'].map(name=>({name,description:'Stand-in',inputSchema:any}))}))
+  server.setRequestHandler(CallToolRequestSchema,({params:{name,arguments:a}})=>({content:[{type:'text',text:name==='search_game_tree'?require('./neutral-place.cjs').objects():name==='script_read'?numbered(scripts[a.target_file]??'missing'):Object.entries(scripts).slice(2).map(([n,s])=>'====='+n+'\n'+s).join('\n')}]}))
   server.connect(new StdioServerTransport())
 }
 module.exports={scripts,numbered}

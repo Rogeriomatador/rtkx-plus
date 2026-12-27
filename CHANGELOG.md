@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.8.0-beta.7 · Economia medida na conversa inteira e criação mais fiel à foto
+
+A economia que o RTKX mostrava comparava só com ler tudo por inteiro. Esta versão mede a conversa toda, com o cache, e corta o que mais pesava nas leituras do Roblox Studio.
+
+### Novo
+- **`rtkx cost`.** Lê a última conversa do Claude Code neste computador e mostra os tokens de verdade: novos, relidos do cache e escritos pela IA, quanto a abertura já pesava, o peso de cada ferramenta e a parte que passou pelo RTKX. `--days 7` soma um período. Só mostra números, e nada sai do computador.
+- **Aviso de conversa pesada.** Quando a conversa já abre com mais de 80 mil tokens, a pessoa recebe uma linha, no máximo uma vez por dia. A linha não entra na conversa da IA, então não gasta tokens.
+- **Depois de um resumo da conversa,** a IA recebe uma nota de cerca de 80 tokens com os scripts que já tinha lido inteiros, para pedir só as funções de que precisa.
+
+### Menos tokens nas leituras do Studio
+- **Listas de objetos em árvore.** O Studio repete o caminho inteiro em cada objeto. Agora cada nome aparece uma vez, sob o pai, e nenhum objeto, classe ou campo se perde.
+- **Tabelas de números** (poses, quadros de animação) mostram o nome e a primeira linha quando o script inteiro é pedido. As linhas exatas abrem pelo intervalo.
+- **Respostas grandes** vêm em partes de até 47 mil caracteres. Acima de 50 mil o Claude Code guardava em arquivo e lia tudo de novo.
+- **Encurta só quando compensa.** Se neste computador as partes fechadas quase sempre são abertas logo depois, o script passa a vir inteiro de uma vez, sem os números de linha.
+- **Ao abrir partes de um script,** as linhas que a IA já tem não vão de novo.
+- **Console sem novidade** vira uma linha.
+- Vários nomes separados por vírgula funcionam numa consulta só.
+
+### O que o RTKX não reduz
+A abertura da conversa (instruções, skills e conectores), a releitura dela a cada passo, as imagens, o código que a IA escreve e os resumos do próprio Claude Code.
+
+### Criar a partir de foto
+- **`rtkx make grid`.** Numa foto, põe réguas em pixels e linhas de perspectiva. Numa receita, diz em palavras onde o desenho está mais claro, mais escuro ou fora do lugar.
+- **`grid(W,H)` na receita.** Desenha paredes, arcos e molduras nos próprios pontos da foto: `g.panel`, `g.stroke`, `g.moulding`. `g.pin` mede se um ponto está no lugar.
+- **`rtkx make zoom`.** Mostra um pedaço da foto e o mesmo pedaço do desenho, ampliados lado a lado.
+- **`rtkx make refine`.** O computador testa medidas e luzes contra a foto, sem gastar tokens, e grava uma receita nova sem mexer na sua.
+- **`rtkx make bake`.** Põe a própria foto sobre as formas, num arquivo `.glb` e numa página que abre sem internet. Fica quase igual do ângulo da foto. De lado borra, e não entra no script do Roblox.
+- **Molduras, folhas pendentes** (`frond`), raios de luz inclinados, grama e calcário com mais detalhe, copas pequenas mais leves e `look({batch:true})`, que junta peças paradas.
+- **Exemplos:** uma espada de marfim e ouro que desenha sem foto, três cenas para usar com a sua foto e scripts de materiais para o Blender.
+- **Ajuda curta:** `rtkx make kit grid`, `detail` ou `bake` explica cada ferramenta em até 300 tokens.
+
+### Corrigido na criação
+- **Fotos tortas.** Com a câmera inclinada, o desenho saía deslocado em relação aos pontos marcados na foto. Agora bate.
+- **Várias lâmpadas perto** somam a luz de cada uma.
+
 ## 0.8.0-beta.6 · O jogo igual ao desenho
 
 Ajustes feitos recriando uma foto dentro do Roblox Studio e comparando as duas imagens no mesmo enquadramento.

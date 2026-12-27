@@ -17,7 +17,14 @@ function blocks(u,v,nx,ny,shift,gap,s,skew=0){const y=v*ny,j=Math.floor(y),o=(j%
 const grainy=(f,k,amp,rough)=>(u,v,o)=>{const a=fbm(u,v,f,4,3),b=noise(u,v,f*13,f*13,8);o[0]=1+(a-.5)*amp+(b-.5)*amp*.35;o[1]=(a-.5)*k;o[2]=a*.12+b*.02;o[3]=rough}
 const wood=(u,v,o,s)=>{const w=noise(u,v,4,2,s)*.35,g=noise(u+w*.12,v,46,3,s+1),r=Math.sin((u*9+w*3+noise(u,v,3,2,s+4)*1.4)*6.283)*.5+.5;o[0]=.86+g*.2+r*.12;o[1]=(g-.5)*.35;o[2]=g*.035+r*.012;o[3]=.72}
 const SURFACE={
-  Grass:[8,(u,v,o)=>{const a=fbm(u,v,5,3,2),b=noise(u,v,90,30,6),c=noise(u,v,34,96,7);o[0]=.8+a*.3+(b*c)*.34;o[1]=(a-.5)*.7+(b-.5)*.25;o[2]=a*.1+b*c*.045;o[3]=.95}],
+  Grass:[12,(u,v,o)=>{
+    const patch=fbm(u,v,4,4,2),tuft=noise(u,v,35,36,86)
+    const blade=noise(u+tuft*.013,v,123,32,6)*noise(u,v+patch*.02,34,112,7)
+    const moss=step(.39,.63,fbm(u+tuft*.015,v,5,4,71,1.4))-.5
+    o[0]=.51+patch*.55+tuft*.16+blade*.52+moss*.32
+    o[1]=(patch-.5)*1.1+(tuft-.5)*.55-moss*.28
+    o[2]=patch*.1+blade*.072+tuft*.02;o[3]=.95
+  }],
   LeafyGrass:[6,(u,v,o)=>{const [a,b,id]=cells(u,v,13,4),[c,,k]=cells(u,v,7,8);o[0]=.62+id*.42+(b-a)*.3-c*.2;o[1]=(id-.5)*.8+(k-.5)*.3;o[2]=(.8-a)*.22+(1-c)*.12;o[3]=.85}],
   Ground:[8,grainy(5,.4,.5,.95)],Mud:[8,(u,v,o)=>{const a=fbm(u,v,5,4,3);o[0]=.8+a*.35;o[1]=(a-.5)*.3;o[2]=a*.2;o[3]=mix(.35,.9,step(.42,.6,a))}],
   Sand:[8,(u,v,o)=>{const w=fbm(u,v,3,3,5),r=Math.sin((v*9+w*2.2+Math.sin(u*6.283)*.22)*6.283),g=noise(u,v,120,120,3);o[0]=.95+r*.035+(g-.5)*.12+(w-.5)*.12;o[1]=(w-.5)*.2;o[2]=r*.016+g*.006;o[3]=.93}],
@@ -30,7 +37,15 @@ const SURFACE={
   Concrete:[10,(u,v,o)=>{const a=fbm(u,v,3,4,4),b=noise(u,v,110,110,6);o[0]=.9+a*.18+(b-.5)*.07;o[1]=0;o[2]=b*.01;o[3]=.86}],
   Asphalt:[8,(u,v,o)=>{const b=noise(u,v,120,120,6),a=fbm(u,v,3,3,2);o[0]=.8+b*.3+a*.12;o[1]=0;o[2]=b*.03;o[3]=.93}],
   Pavement:[8,(u,v,o)=>{const [e,id]=blocks(u,v,3,3,0,.008,2),n=fbm(u,v,20,2,5);o[0]=(.62+e*.38)*(.92+id*.12)+(n-.5)*.12;o[1]=0;o[2]=e*.06+n*.01;o[3]=.86}],
-  Limestone:[8,(u,v,o)=>{const [e,id]=blocks(u,v,3,6,.5,.007,8,.4),n=fbm(u,v,12,3,5);o[0]=(.76+e*.24)*(.94+id*.12)+(n-.5)*.14;o[1]=(id-.5)*.3;o[2]=e*.05+n*.04;o[3]=.86}],
+  Limestone:[12,(u,v,o)=>{
+    const [e,id]=blocks(u,v,4,9,.5,.006,8,.35)
+    const grain=fbm(u,v,22,3,5),stain=fbm(u,v,3,4,42,1.7),pore=step(.73,.93,noise(u,v,123,118,77))
+    const wear=step(.6,.8,grain)*(1-e)
+    const weather=(stain-.5)*.27+(grain-.5)*.21-pore*.16-wear*.12
+    o[0]=(.81+e*.19)*(.93+id*.14)+weather
+    o[1]=(id-.5)*.24+(stain-.5)*.54
+    o[2]=e*.038+grain*.035-pore*.009-wear*.019;o[3]=.79+stain*.16
+  }],
   Sandstone:[8,(u,v,o)=>{const w=fbm(u,v,3,3,5),r=noise(u*.02,v+w*.05,1,26,7),n=noise(u,v,90,90,5);o[0]=.86+r*.24+(n-.5)*.1;o[1]=(r-.5)*.6;o[2]=r*.09+n*.01;o[3]=.92}],
   Granite:[6,(u,v,o)=>{const a=noise(u,v,60,60,2),b=noise(u,v,130,130,3);o[0]=.78+a*.28+(b>.72?.22:0)-(b<.2?.22:0);o[1]=(a-.5)*.3;o[2]=0;o[3]=.55}],
   Marble:[10,(u,v,o)=>{const w=fbm(u,v,3,5,9),k=1-Math.abs(Math.sin((u+v*2+w*1.7)*6.283)),q=k**9;o[0]=1.02-q*.3+(w-.5)*.08;o[1]=-q*.2;o[2]=0;o[3]=.25}],

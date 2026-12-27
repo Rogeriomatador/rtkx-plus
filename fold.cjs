@@ -31,6 +31,37 @@ async function functions(rows){
   }
   return top
 }
+// Tables of numbers (poses, keys of an animation, a list of places): the name and the first row of each one stay. Settings
+// with words in them are code to read, so they stay whole.
+const quiet=s=>s.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,'""').replace(/--.*$/,'')
+function tables(rows){
+  const bare=rows.map(quiet),closed=[]
+  const depth=s=>{let n=0;for(const c of s)if(c==='{')n++;else if(c==='}')n--;return n}
+  for(let i=0;i<rows.length;i++){
+    if(!/[=({,]\s*\{\s*$|^\s*\{\s*$/.test(bare[i]))continue
+    let j=i,d=0
+    do d+=depth(bare[j++]);while(j<rows.length&&d>0&&j-i<2000)
+    // j is now the row after the closing brace, 0-based.
+    if(d>0)continue
+    const body=bare.slice(i+1,j-1),size=body.length,all=body.join('')
+    if(size<4||all.length<300||all.replace(/[\d\s{}.,=\-]/g,'').length>all.length*.3)continue
+    if(size>40&&body.some(s=>/=\s*\{\s*$/.test(s)))continue
+    closed.push([i+3,j-1]);i=j-1
+  }
+  return closed
+}
+// Rows with the closed ones left out: `⋯from-to` ends the row above.
+function print(rows,hide,first=1){
+  const out=[];let i=first
+  for(const [a,b] of hide){
+    for(;i<a;i++)out.push(rows[i-first])
+    if(out.length&&!/⋯\d+-\d+$/.test(out.at(-1)))out.push(out.pop()+' ⋯'+a+'-'+b)
+    else out.push('⋯'+a+'-'+b)
+    i=b+1
+  }
+  for(;i<first+rows.length;i++)out.push(rows[i-first])
+  return out.join('\n')
+}
 async function fold(text){
   const raw=String(text).split('\n'),rows=raw.map(strip),top=await functions(rows),hide=[]
   let count=0,folded=0
@@ -52,19 +83,13 @@ async function fold(text){
     cut(at,f.to)
   }
   top.forEach(walk)
+  let numbers=0
+  for(const t of tables(rows))if(!hide.some(h=>h[0]<=t[1]&&t[0]<=h[1])){hide.push(t);numbers++}
   hide.sort((a,b)=>a[0]-b[0])
-  const out=[];let i=1
-  for(const [a,b] of hide){
-    for(;i<a;i++)out.push(rows[i-1])
-    if(out.length&&!/⋯\d+-\d+$/.test(out.at(-1)))out.push(out.pop()+' ⋯'+a+'-'+b)
-    else out.push('⋯'+a+'-'+b)
-    i=b+1
-  }
-  for(;i<=rows.length;i++)out.push(rows[i-1])
-  return {text:out.join('\n'),rows,functions:count,folded}
+  return {text:print(rows,hide),rows,hide,functions:count,folded,numbers}
 }
 // Bodies by name (`Hud.update`, `update`) or rows (`73:98`), exact.
-async function open(rows,query){
+async function open(rows,query,shown=[]){
   const asked=(Array.isArray(query)?query:String(query).split(',')).map(s=>String(s).trim()).filter(Boolean)
   if(!asked.length||asked.length>24)throw Error('Use 1..24 names or rows such as 73:98')
   const flat=[],add=f=>{flat.push(f);f.inner.forEach(add)};if(asked.some(q=>!/^\d+(?:[:-]\d+)?$/.test(q)))(await functions(rows)).forEach(add)
@@ -78,8 +103,28 @@ async function open(rows,query){
   spans.sort((a,b)=>a[0]-b[0]||b[1]-a[1])
   const merged=[]
   for(const s of spans)if(merged.length&&s[0]<=merged.at(-1)[1]+1)merged.at(-1)[1]=Math.max(merged.at(-1)[1],s[1]);else merged.push([...s])
-  return {text:merged.map(([a,b])=>'@'+a+'-'+b+'\n'+rows.slice(a-1,b).join('\n')).join('\n'),missing,rows:merged.reduce((n,[a,b])=>n+b-a+1,0)}
+  // Long runs that the short view already has are named, not sent again.
+  const out=[];let left=null,size=0
+  for(const [a,b] of merged){
+    const have=shown.map(([x,y])=>[Math.max(a,x),Math.min(b,y)]).filter(([x,y])=>y-x>=9)
+    let text='@'+a+'-'+b,at=a
+    for(const [x,y] of [...have,[b+1,b+1]]){
+      let end=x-1
+      if(at<=end&&!left){
+        let n=size+text.length;for(let i=at;i<=end;i++)if((n+=rows[i-1].length+1)>MOST&&i>at){left=[i,b];end=i-1;break}
+        text+='\n'+rows.slice(at-1,end).join('\n')
+      }
+      if(left||x>b)break
+      text+='\n⋯'+x+'-'+y+' exact in the short view above';at=y+1
+    }
+    out.push(text);size+=text.length+1
+    if(left)break
+  }
+  const end=left?merged.filter(m=>m[1]>=left[0]).map(([a,b])=>Math.max(a,left[0])+':'+b).join(','):''
+  return {text:out.join('\n')+(end?'\nNOT SENT, one reply holds '+MOST+' characters. Next: '+end:''),missing,spans:merged,rows:merged.reduce((n,[a,b])=>n+b-a+1,0)}
 }
+// A larger reply is kept by Claude Code in a file and read again from there, with row numbers: more tokens for the same text.
+const MOST=47000
 // A whole Luau read worth folding, or null when the original is already the better answer.
 const LEAST=6000
 async function shorten(text){
@@ -89,8 +134,8 @@ async function shorten(text){
   const first=/^\s*(\d+)→/.exec(text)
   if(first&&first[1]!=='1')return null
   const f=await fold(text)
-  return f.folded>=3&&f.text.length<text.length*0.65?f:null
+  return f.folded+f.numbers>=3&&f.text.length<text.length*0.65?f:null
 }
-const about=(id,f)=>'RTKX fold '+id+': '+f.folded+' of '+f.functions+' functions are closed as ⋯from-to. Rows shown are exact. Open every body you need in one call, before editing it: rtkx '+
+const about=(id,f)=>'RTKX fold '+id+': '+f.folded+' of '+f.functions+' functions'+(f.numbers?' and '+f.numbers+' tables of numbers':'')+' are closed as ⋯from-to. Rows shown are exact. Open every body you need in one call, before editing it: rtkx '+
   JSON.stringify({op:'recall',id,query:'NAME,NAME,73:98'})+'. Repeating the same read returns it whole.\n'
-module.exports={fold,open,functions,shorten,about,strip,LEAST}
+module.exports={fold,open,tables,print,MOST,functions,shorten,about,strip,LEAST}

@@ -198,4 +198,37 @@ function branch({from=[0,0,0],dir=[0,1,0],len=6,r=.4,levels=3,kids=3,spread=.7,b
   }
   grow(from,unit(dir),len,r,levels);return {v,f,smooth:50,solids}
 }
-module.exports={extrude,inflate,lathe,loft,tube,branch,curve,triangles,delaunay,inside,edge,area,ccw,inset,PROFILE,SECTION}
+// Sweep in a facade plane. Unit tangents keep a corner's bisector independent
+// of the length of its neighbors. Limit the miter at narrow Gothic cusps.
+function moulding(points,{width=.2,depth=width,profile='square',closed=false,simple=false}={}){
+  if(![width,depth].every(x=>Number.isFinite(x)&&x>0))throw Error('Positive moulding width and depth required')
+  const p=[]
+  for(const q of points){
+    if(!Array.isArray(q)||q.length!==3||!q.every(Number.isFinite)||(p.length&&Math.abs(q[2]-p[0][2])>1e-6))throw Error('Moulding needs a planar XY path')
+    if(!p.length||Math.hypot(...sub(q,p.at(-1)))>1e-6)p.push(q)
+  }
+  if(closed&&p.length&&Math.hypot(...sub(p[0],p.at(-1)))<1e-6)p.pop()
+  const n=p.length
+  if(n<(closed?3:2))throw Error('Too few distinct moulding points')
+  const profiles={
+    square:SECTION.square(),bevel:[[.5,-.5],[.5,.28],[.31,.5],[-.31,.5],[-.5,.28],[-.5,-.5]],
+    step:[[.5,-.5],[.5,.1],[.32,.1],[.32,.5],[-.32,.5],[-.32,.1],[-.5,.1],[-.5,-.5]]
+  }
+  if(!Object.hasOwn(profiles,profile))throw Error('Moulding profile is square, bevel or step')
+  const dirs=[],solids=[]
+  for(let i=0;i<(closed?n:n-1);i++){
+    const a=p[i],b=p[(i+1)%n]
+    dirs.push(unit(sub(b,a)))
+    solids.push({k:'trim',a,b,r:width/2,depth,normal:[0,0,1]})
+  }
+  const frames=p.map((_,i)=>{
+    const a=dirs[i-1]??(closed?dirs.at(-1):dirs[0]),b=dirs[i]??dirs.at(-1)
+    const t=unit(a.map((x,j)=>x+b[j]))
+    if(Math.hypot(...t)<.5)throw Error('Moulding doubles back')
+    const scale=1/Math.max(.4,dot(a,t))
+    return [[t[1]*scale,-t[0]*scale,0],[0,0,1]]
+  })
+  const shape=profiles[simple?'square':profile]
+  return {...rings(p.map(at=>({at,w:width,d:depth})),shape,frames,closed),smooth:12,solids}
+}
+module.exports={moulding,extrude,inflate,lathe,loft,tube,branch,curve,triangles,delaunay,inside,edge,area,ccw,inset,PROFILE,SECTION}

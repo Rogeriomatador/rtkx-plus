@@ -62,7 +62,7 @@ class Builder{
     if(smooth)p.smooth=smooth
     const put=q=>add(app(r,q),at).map(x=>x*s)
     if(flat)p.flat={a:flat.p.map(([x,y])=>put([x,y,-flat.depth/2])),n:app(r,[0,0,flat.depth]).map(x=>x*s),t:flat.t}
-    if(solids)p.solids=solids.map(q=>({k:q.k,r:q.r*s,a:put(q.a),...(q.b&&{b:put(q.b)})}))
+    if(solids)p.solids=solids.map(q=>({k:q.k,r:q.r*s,a:put(q.a),...(q.normal&&{normal:app(r,q.normal),depth:q.depth*s}),...(q.b&&{b:put(q.b)})}))
     if(o.paint)p.paint=o.paint
     const vary=o.tone??0
     if(vary)p.tone=(this.rng.next()-.5)*2*vary

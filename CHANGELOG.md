@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0-beta.7 · Economia medida na conversa inteira
+## 0.8.0-beta.7 · Economia medida na conversa inteira e criação mais fiel à foto
 
 A economia que o RTKX mostrava comparava só com ler tudo por inteiro. Esta versão mede a conversa toda, com o cache, e corta o que mais pesava nas leituras do Roblox Studio.
 
@@ -20,6 +20,20 @@ A economia que o RTKX mostrava comparava só com ler tudo por inteiro. Esta vers
 
 ### O que o RTKX não reduz
 A abertura da conversa (instruções, skills e conectores), a releitura dela a cada passo, as imagens, o código que a IA escreve e os resumos do próprio Claude Code.
+
+### Criar a partir de foto
+- **`rtkx make grid`.** Numa foto, põe réguas em pixels e linhas de perspectiva. Numa receita, diz em palavras onde o desenho está mais claro, mais escuro ou fora do lugar.
+- **`grid(W,H)` na receita.** Desenha paredes, arcos e molduras nos próprios pontos da foto: `g.panel`, `g.stroke`, `g.moulding`. `g.pin` mede se um ponto está no lugar.
+- **`rtkx make zoom`.** Mostra um pedaço da foto e o mesmo pedaço do desenho, ampliados lado a lado.
+- **`rtkx make refine`.** O computador testa medidas e luzes contra a foto, sem gastar tokens, e grava uma receita nova sem mexer na sua.
+- **`rtkx make bake`.** Põe a própria foto sobre as formas, num arquivo `.glb` e numa página que abre sem internet. Fica quase igual do ângulo da foto. De lado borra, e não entra no script do Roblox.
+- **Molduras, folhas pendentes** (`frond`), raios de luz inclinados, grama e calcário com mais detalhe, copas pequenas mais leves e `look({batch:true})`, que junta peças paradas.
+- **Exemplos:** uma espada de marfim e ouro que desenha sem foto, três cenas para usar com a sua foto e scripts de materiais para o Blender.
+- **Ajuda curta:** `rtkx make kit grid`, `detail` ou `bake` explica cada ferramenta em até 300 tokens.
+
+### Corrigido na criação
+- **Fotos tortas.** Com a câmera inclinada, o desenho saía deslocado em relação aos pontos marcados na foto. Agora bate.
+- **Várias lâmpadas perto** somam a luz de cada uma.
 
 ## 0.8.0-beta.6 · O jogo igual ao desenho
 

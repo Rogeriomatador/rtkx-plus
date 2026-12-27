@@ -686,3 +686,133 @@ Inicie com `rtkx config --tools lean --root PASTA` ou `rtkx install --tools lean
 Uma resposta `partial` nunca serve para editar: leia as linhas exatas antes. `INCOMPLETE` significa que há mais resultados.
 
 No modo `compact`, `since` compara com a cópia guardada no servidor. Se dois agentes usam o mesmo servidor, a resposta "sem mudança" pode se referir a um trecho que só o outro recebeu. Nesse caso, leia sem `since`. No `lean`, o `@id` pertence ao trecho entregue.
+
+## Refinar uma cena por foto, sem Studio
+
+Estas ferramentas servem para quando a foto e o desenho já estão parecidos e falta acertar detalhes. Os exemplos `garden.js`, `highland.js` e `azul.js`, em `make/examples`, foram feitos para fotos que não vêm no pacote. Para usar um deles, copie o arquivo para uma pasta sua e indique a sua foto com `--ref`. `marfim.js` desenha sem foto.
+
+```sh
+rtkx make refine pasta/cena.js --seconds 40 --out pasta/rodada1
+```
+
+Declare um controle por linha, como `const width=knob('window',3.15,2.4,3.8)`: nome, valor, mínimo e máximo. Use o mesmo controle em todas as cópias de uma janela. A receita define quais medidas, luzes e materiais podem variar. Para dar mais peso a uma parte da foto, acrescente até 12 linhas como `// focus janela .3 .1 .5 .6` (esquerda, topo, direita e base, de 0 a 1). Mantenha a câmera fixa para medir proporções.
+
+A busca roda no seu computador e não gasta tokens. Ela faz até seis rodadas, com passos cada vez menores, primeiro numa prévia de 256 pontos e depois numa conferência de 560. O limite de segundos vale para a busca, e o processo inteiro para em 170 segundos. Menor erro quer dizer melhor ajuste naquela câmera, não uma porcentagem de fidelidade. Uma rodada só é aceita se o erro total não aumenta, se nenhuma região piora mais de 3% mais 0,08 ponto e se a cena não fica mais pesada.
+
+Confira `.refined.png` e `.refined.js`. A sua receita não muda. Com `--out`, copie a foto para junto da receita nova ou passe `--ref`. Use uma pasta nova em cada rodada. A busca não inventa partes que faltam: acrescente na receita. Para um piso de peças, use `box` em vez de `land` e não use `--terrain`.
+
+## Grades e perspectiva em cenas
+
+Para desenhar sobre a referência, use a imagem original. As coordenadas em pixels começam no canto superior esquerdo. A chamada sem --vanish usa o centro como hipótese. Até três pontos de fuga podem ser marcados, inclusive fora do quadro. As marcações são guias visuais. Defina a câmera na receita separadamente.
+
+    rtkx make grid garden.png --vanish 368,314
+    rtkx make grid garden.js
+    rtkx make refine garden.js --seconds 55
+    rtkx make grid garden.refined.js
+    rtkx make build garden.refined.js --gltf --light
+
+Uma abertura em arco e sua moldura podem compartilhar o mesmo contorno. Use a resolução original em grid, mesmo quando a prévia for menor.
+
+    photo('garden.png',{eye:5,horizon:.64,fov:42})
+    const g=grid(736,490)
+    look({batch:true,lockLayout:true})
+    const w=knob('width',16,14,18)
+    const arch=[[346-w,239],[346-w,223,346,215],[346+w,223,346+w,239]]
+    group('Janela',()=>{
+      g.panel([[346-w,287],...arch,[346+w,287]],78,{mat:'dark',depth:.5})
+      g.stroke(arch,77.8,{mat:'trim',r:.16})
+      g.pin('batente',[362,239],g.at(346+w,239,78),2)
+    })
+
+- g.at(x,y,d) projeta no plano Z = -d. A profundidade d é positiva. g.ground(x,y,altura) intersecta um piso horizontal. g.plane(x,y,ponto,normal) permite planos inclinados. A câmera fica em [0,eye,0]. As coordenadas de projeto são mundiais. Evite aplicar uma segunda transformação em grupos.
+- g.project([x,y,z]) devolve pixels ou null atrás da câmera. g.vanishing(direção) devolve o ponto de fuga, ou null para direções paralelas à imagem.
+- g.path(contorno,d) gera vértices 3D. Cada trecho recebe dois números para reta, quatro para Bézier quadrática ou seis para cúbica. A subdivisão usa tolerância de 0,4 pixel por padrão e limite de 2048 pontos. g.panel aceita holes com contornos internos. g.stroke aceita closed, r e sides. Para uma superfície inclinada, projete pontos com g.plane e use tube.
+- g.pin(nome,alvo,coordenada3D,tolerância) mede o desvio de um marco projetado na resolução declarada. É uma medida da geometria da receita. Verifique oclusões na prévia. O refinamento penaliza o desvio médio normalizado e recusa marcos que ultrapassem a tolerância ou o erro inicial, o que for maior. Também exige que o erro fotométrico não aumente.
+- lockLayout desativa o fechamento automático de folgas em cenas com grade. batch agrupa malhas estáticas compatíveis por célula, material, grupo e colisão. As copas pequenas usam um modelo simplificado conforme o tamanho projetado. A variante --phone simplifica mais copas.
+- A prancha .grid.png mostra perspectiva, terços, volumes por grupo, renderização e erro de cor Lab. Laranja indica cena mais clara, azul indica mais escura. Em .grid.json, x e y começam em zero, bias mede o desvio de luminosidade e detail o de contraste. O terminal numera as células a partir de um.
+- --gltf exporta a cena completa com texturas procedurais. A biblioteca .models.gltf é para o importador e usa materiais do Roblox junto com os scripts. --light altera a iluminação global ao executar os scripts. Não use `--terrain` numa cena feita com `grid`.
+
+### Contraste, recortes e folhagem
+
+Quando há regiões // focus, make grid guarda a referência e a cena lado a lado em .details.png. O arquivo .grid.json inclui registration. A busca compara gradientes com sinal em uma vizinhança de até 14 pixels. dx e dy positivos indicam quanto mover a imagem da cena para a direita ou para baixo naquela resolução. A busca não altera a geometria. Quando o recorte é uniforme, ambíguo ou o máximo fica no limite, ela omite o deslocamento. Isso não comprova alinhamento.
+
+Em make refine, error preserva a escala fotométrica anterior. O objetivo de busca também inclui o desvio dos marcos, a diferença de contraste local em duas escalas e a diferença do desvio padrão da luminosidade por região. A estrutura local pode piorar no máximo 2,5% mais 0,01 em relação ao início. Se a validação falhar, a próxima rodada recomeça com os últimos valores aceitos.
+
+Para folhas pendentes, use frond({at:[3,9,-24],r:1.3,h:2.4,mat:'leaf',detail:1}). A posição é o ponto de fixação. detail menor que 0,5 ou --phone reduz a quantidade de folhas. As cópias compartilham a geometria. Na variante de peças simples, cada ramo é representado por um volume. Para cenas com vários focos de luz, o renderizador soma a contribuição das lâmpadas antes de limitar a intensidade. Ele usa até 60 fontes locais. A estimativa visual não reproduz todas as características do motor de iluminação do Roblox.
+
+### Ampliar a foto por trechos e construir molduras
+
+Escolha de um a doze recortes na foto original. Use nomes únicos, sem espaços ou acentos. Os limites direito e inferior ficam fora da região. Cada lado precisa ter pelo menos oito pixels.
+
+```js
+// zoom janela 200 150 380 311
+// zoom torre 365 170 452 355
+photo('garden.png',{horizon:.64,eye:5,fov:42})
+const g=grid(736,490)
+g.moulding([[331,287],[331,237],[331,222,346,215],[361,222,361,237],[361,287]],78,
+  {width:.28,depth:.35,profile:'step',mat:'wall',tolerance:.3})
+```
+
+A curva usa pixels na imagem e distância, largura e profundidade em studs. A profundidade é centrada no percurso. Os perfis square, bevel e step produzem seção retangular, chanfro frontal e ressalto. Use closed:true para anéis. O encontro de segmentos limita a extensão da quina a 2,5 meias larguras. Se o raio da curva for muito pequeno para a largura, reduza a largura e confira o recorte. No celular o perfil é retangular. A alternativa em peças simples aproxima cada segmento por uma barra retangular.
+
+```sh
+rtkx make zoom garden.js
+rtkx make zoom garden.js --box 302,165,364,286 --big --out detalhe
+```
+
+Com --box apenas o trecho indicado é processado. À esquerda aparece a foto redimensionada. À direita a cena é renderizada de novo com o centro óptico deslocado para preservar o ponto de vista. A ampliação chega a 5 vezes, com lado máximo de 820 pixels, ou 8 vezes e 1240 pixels com --big. A ampliação da foto não revela informação ausente. O relatório .zoom.json mede luminosidade, cor, realces, contornos, textura e estrutura na resolução disponível e em até duas reduções sucessivas por dois. Os efeitos em espaço de tela podem variar nas bordas do recorte.
+
+Com // zoom, make refine também avalia essas áreas sobre os quadros de busca de 256 e 560 pixels de largura. O objetivo considera a média e o pior recorte. A validação limita o aumento do erro por recorte a 2% mais 0,05 em relação ao início da busca. O campo error continua usando apenas o quadro e as regiões // focus para permitir comparações com versões anteriores. Use make zoom na receita resultante para conferir as regiões em maior resolução.
+
+### Medição automática por célula
+
+Em qualquer receita de cena com foto, rode `rtkx make grid cena.js`. As 12 colunas e as linhas proporcionais à altura cobrem a imagem inteira. O arquivo .tiles.png mostra os oito maiores erros de cor em Lab e o .grid.json contém todas as células. Na imagem a contagem começa em 1. No JSON x e y começam em 0. Os recortes incluem os arredores da célula para dar contexto.
+
+O campo match testa translação e escala uniforme em duas resoluções com gradientes normalizados. A busca alcança até 24 pixels, com refinamento de meio pixel, e escalas de 0,8 a 1,2. A resolução da busca não garante essa precisão numa foto. Aplique a escala em torno do centro do recorte e depois some dx para a direita e dy para baixo, em pixels da prévia. Quando reliable é falso, a região pode ser uniforme, repetida, ter pouco contraste ou pedir uma transformação diferente. As medidas orientam a revisão e não deslocam a foto nem deformam o render.
+
+O campo contours mede a distância aproximada ao contorno mais próximo na imagem oposta, limitada por limit. missing parte dos contornos da foto, extra parte dos da cena. Valores altos indicam bordas ausentes, excedentes ou deslocadas. Sem bordas na origem, a distância da célula fica nula. Os valores de luz e detalhe são diferenças da cena em relação à referência.
+
+Rode `rtkx make refine cena.js --seconds 45` com controles knob para participar da busca. Mesmo sem focus ou zoom, a busca mede todas as células. O objetivo inclui a média dos 10% piores erros locais e a distância bidirecional normalizada dos contornos. O erro local combina luminosidade, cor e gradientes e difere do Lab usado no painel. A validação rejeita aumentos locais acima de 12% mais 1,25 em relação à receita inicial, piora da média dos piores acima de 1,5% mais 0,05 ou aumento da distância normalizada acima de 0,005. Se houver tempo, o programa reavalia metade da mudança e conjuntos menores de controles antes de desfazer a rodada. Veja history em .errors.json.
+
+### Projeção fotográfica em malhas
+
+Com uma receita 3D já alinhada e uma foto que você possa usar, execute `rtkx make bake highland.js`. Use `--phone --out phone` para gerar a variante mais leve. O arquivo .baked.glb contém a câmera e os materiais sem iluminação dinâmica, com a luz da foto já incorporada. O .baked.png mostra o enquadramento dessa câmera.
+
+Separe volumes que se ocultam em grupos distintos. O mapa de profundidade determina qual grupo recebe cada pixel visível. A extensão das cores nas margens evita que um grupo herde a fotografia de outro. Triângulos com variação de profundidade ganham subdivisões para reduzir distorção. Faces ocultas usam cores de base. Em uma cena externa, look({bakeSky:true}) inclui uma superfície distante com gradientes de cor estimados a partir dos raios livres. Ative somente se o fundo livre corresponder ao céu. A projeção destina-se a cenas opacas.
+
+Uma foto não determina a geometria oculta. Outros ângulos podem mostrar áreas sem textura, esticadas ou com sombras fixas. A semelhança da projeção no ângulo da foto não mede a precisão geométrica. Para avaliar a forma, use make grid na receita original. A biblioteca e os scripts de make build continuam usando os materiais da receita. A projeção é uma exportação GLB independente.
+
+Para vistas próximas, use look({extendTextures:true,bakeSky:true,skyFloor:182}). extendTextures procura uma amostra quadrada de pelo menos 8 pixels por lado dentro de cada grupo visível. Ela preenche superfícies ocultas com repetição espelhada. Grupos sem amostra suficiente mantêm a cor de base. Separe grupos por material para limitar misturas. skyFloor é o mínimo do canal verde, de 0 a 255, usado na estimativa de céu. O padrão é zero. Aumente apenas em céus claros. Essa extrapolação não recupera as partes invisíveis do objeto.
+
+Com extendTextures:true, ative patchFill:true para preencher lacunas por blocos de 10 pixels. A busca usa amostras originais do grupo, compara a sobreposição e propaga deslocamentos de blocos vizinhos. Se não houver uma amostra suficiente, mantém o método anterior. minFacing entre 0 e 1 troca a projeção por textura local em triângulos vistos de raspão. Valores maiores podem alterar a vista frontal. Confira as laterais e a vista de referência. A reconstrução é estimada e pode repetir padrões.
+
+## Ateliê 3D offline
+
+Precisa de uma receita já alinhada à sua imagem. O exemplo `azul.js` foi desenhado para uma imagem vertical de 640 × 1280, e as coordenadas dependem dela. Para outra foto, ajuste os contornos e a câmera.
+
+A foto só fica fiel da câmera dela. De lado aparecem borrões e partes estimadas, e esse acabamento não entra no script do Roblox. Uma cena com árvores passa de 15 MB. `--phone` deixa cerca de três vezes menor.
+
+```sh
+rtkx make bake make/examples/azul.js --ref minha-foto.jpg --viewer --out previa
+```
+
+Abra `previa/azul.atelier.html` em um navegador com WebGL 2. A página funciona sem servidor. O GLB e o HTML incorporam texturas da imagem fornecida. Revise o conteúdo antes de compartilhar.
+
+- Arraste para deslocar a câmera. Com zoom, arraste para mudar o recorte. Dois cliques restauram a vista frontal.
+- Anime aplica luz em faixas, sombras de contato e contornos. Altere a direção da luz e use o controle de comparação para revelar a vista original do mesmo ângulo.
+- Relevo e Distância ajudam a encontrar volumes mal alinhados. O foco seletivo usa faixas estimadas da profundidade da malha.
+- Salvar PNG captura a vista atual. O GLB contém a geometria e as texturas projetadas. Os efeitos do visor são calculados no navegador.
+
+Em `look`, use `horizonFill:['Mar']` para estimar regiões ocultas a partir de linhas horizontais ou `verticalFill:['Cortina']` para preservar dobras verticais. Os nomes devem coincidir com os grupos da receita. A projeção só é fiel na câmera original. Um deslocamento pode revelar bordas incompletas, superfícies suspensas ou áreas estimadas. A referência não determina profundidade nem superfícies traseiras. O visor foi pensado para movimentos pequenos.
+
+### Materiais PBR no Blender
+
+O exemplo Marfim usa luz e materiais independentes da foto. Copie `make/examples/forge.py` e `make/examples/studio.py` para uma pasta vazia chamada `marfim`. Na raiz do projeto, execute os comandos abaixo com o Blender 5.3 disponível. Os scripts substituem suas saídas nessa pasta.
+
+```sh
+node make/pbr-source.cjs make/examples/marfim.js marfim/data.json
+blender -b --factory-startup --python-exit-code 1 -P marfim/forge.py
+blender -b --factory-startup --python-exit-code 1 -P marfim/studio.py
+```
+
+O primeiro script Blender gera Galeria.blend, Galeria.png e duas versões da espada em GLB. O segundo reimporta os modelos para conferir detalhes e verso. O extrator aceita outras receitas estáticas. Ajuste materiais, escala e câmeras nos scripts para outras composições.

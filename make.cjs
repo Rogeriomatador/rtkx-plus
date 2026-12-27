@@ -17,8 +17,13 @@ many: repeat(n, i=>), ring(n, r, fn), mirror("x", fn), rand(a,b), pick(list), no
 const GROUND=`ground: land({size, at, h:(x,z)=>y, mat}) first, then hill, crater, lake, river cut it. Pieces stand on it by themselves; height(x,z) tells it. A photo shows one side: land also goes under what it hides. scatter({n, area, at, gap, avoid}, (x,z)=>) finds free places`
 const usage=`rtkx make plan "WORDS": sizes, parts, what makes it beautiful, and the language of the recipe. Start here
 rtkx make photo IMAGE [--tall N]: an object is cut out and put on ruled paper, a place gets rulers [--object|--place] [--box x0,y0,x1,y1] [--flip] [--add x,y,...] [--drop x,y,...]
-rtkx make kit NAME...: the options of some pieces
+rtkx make kit NAME...: the options of some pieces. Topics for photos: grid, detail, bake
 rtkx make draw FILE.js: a picture and what is wrong in words; with a photo, side by side [--view hero,front,side,back,left,top,low|YAW:PITCH] [--big] [--ref IMAGE|TRACE] [--phone]
+rtkx make bake FILE.js [--out DIR] [--viewer]: project the reference onto visible surfaces and write a GLB and PNG
+rtkx make zoom FILE.js [--box x0,y0,x1,y1] [--big] [--out DIR]: close-ups in the original camera
+rtkx make grid IMAGE [--vanish x,y] (repeat up to three times): pixel guides and thirds
+rtkx make grid FILE.js: perspective, volumes, landmarks, render and error map [--big] [--ref FILE] [--out DIR]
+rtkx make refine FILE.js: tune scene knobs against a photo, save FILE.refined.js and error report [--seconds 20]
 rtkx make fit FILE.js: this computer moves numbers and colors until it meets the photo [--seconds 20] [--shapes]
 rtkx make build FILE.js: Roblox script and its smooth models for the 3D Importer [--out DIR] [--at x,y,z] [--light] [--terrain] ground and water as the Terrain of Roblox, not as pieces [--phone] lighter [--mesh] models with no import, gone when the place closes [--gltf] for Blender
 rtkx make studio FILE.js: the same, sent to the open Studio, only when the person asked
@@ -45,9 +50,27 @@ function plan(words){
   const place=!hit.length||hit.some(x=>x.e.kind==='place'),own=!place?[]:Object.keys(NAMES).filter(k=>asked.some(w=>same(k,w)||NAMES[k].split(' ').some(x=>same(x,w)))),use=[...new Set([...own,...hit.flatMap(x=>(x.e.pieces??'').split(' '))])].filter(k=>kit[k]).slice(0,8)
   return CHECK+(hit.length?hit.map(({name,e})=>'\n'+name+(e.tall?', '+e.tall+' studs tall':'')+'\n  build: '+e.build+'\n  beauty: '+e.beauty+'\n').join(''):'\nNo notes for these words. Known: '+Object.keys(all).join(', ')+'\n')+'\n'+language(place)+'\n'+(place?GROUND+'\n'+PIECES+'\n':'')+(use.length?'Options: '+use.map(n=>n+'({'+kit[n].fields+'})').join('; ')+'\n':'')
 }
+// Tools for some photos only. The skill names the topic, and the text comes when it is needed: the whole guide is 20 times longer.
+const TOPICS={
+  grid:`Buildings from a photo, drawn on its own pixels:
+photo("place.jpg",{eye:5,horizon:.6,fov:42}); const g=grid(W,H)  // W,H: size of the photo. rtkx make grid IMAGE --vanish x,y rules it, to read points and horizon
+g.at(x,y,d) world point of a pixel, d studs in front of the camera; g.ground(x,y,height) on the floor; g.plane(x,y,point,normal); g.project([x,y,z]) back to pixels
+Outline: [[x,y],[x,y],[cx,cy,x,y],[c1x,c1y,c2x,c2y,x,y]]: line, curve, double curve. All in pixels:
+g.panel(outline,d,{mat,depth,holes:[outline]}) a wall; g.stroke(outline,d,{mat,r,closed}) a round trim; g.moulding(outline,d,{width,depth,profile:"square|bevel|step",mat,closed}) a carved frame
+g.pin("name",[x,y],worldpoint,tolerance) tells how far a landmark is. Coordinates are of the world: no group with at around them
+look({lockLayout:true}) keeps drawn pieces exactly there; look({batch:true}) joins still models, fewer draws. Other sides are not in the photo: put land or floor and simple walls there`,
+  detail:`The words come first. Open a picture only if they are not enough: its line gives the tokens.
+rtkx make grid FILE.js: the worst cells in words, pictures beside. rtkx make zoom FILE.js --box x0,y0,x1,y1 (pixels of the photo): one part of photo and drawing, larger
+rtkx make refine FILE.js --out NEW_FOLDER [--seconds 20]: tries the numbers written as  const w=knob("width",4,3,6)  one per line, with their limits. Writes FILE.refined.js and leaves yours. Then draw it with --ref PHOTO and keep it only if it looks better
+// focus door .3 .1 .5 .6   (left, top, right, bottom, 0 to 1) and  // zoom door 200 150 380 311  (pixels): lines of the recipe that give a part more weight`,
+  bake:`rtkx make bake FILE.js [--viewer] [--phone]: puts the photo itself on the shapes and writes FILE.baked.glb and a page to move the camera a little.
+Nearly equal to the photo from its own camera. From the side it smears: the photo does not show it. It never goes into the Roblox script: a map uses build.
+Put things that hide each other in their own groups. look({extendTextures:true,patchFill:true,bakeSky:true}) fills what the photo hides with an estimate.
+Tell the person both limits, and that the page and the .glb carry the photo inside. With trees the files are large (18 to 25 MB); --phone makes them about three times smaller`
+}
 function kitText(names){
-  if(!names.length)return 'Pieces: '+Object.keys(kit).filter(k=>!kit[k].raw).join(', ')+'\nEach takes {at, turn, scale} and its own options: rtkx make kit house tree skirt\n'
-  return names.map(n=>{if(n==='free')return FREE;if(!kit[n])throw Error('No piece "'+n+'". Pieces: '+Object.keys(kit).join(', '));return n+'({at, turn, scale, '+kit[n].fields+'})'}).join('\n')+'\n'
+  if(!names.length)return 'Pieces: '+Object.keys(kit).filter(k=>!kit[k].raw).join(', ')+'\nEach takes {at, turn, scale} and its own options: rtkx make kit house tree skirt\nFor photos: rtkx make kit grid, detail or bake\n'
+  return names.map(n=>{if(n==='free')return FREE;if(TOPICS[n])return TOPICS[n];if(!kit[n])throw Error('No piece "'+n+'". Pieces: '+Object.keys(kit).join(', '));return n+'({at, turn, scale, '+kit[n].fields+'})'}).join('\n')+'\n'
 }
 // The recipe and the picture are handled by a process that can read these folders and do nothing else.
 function child(job,reads,{timeout=170000}={}){
@@ -62,8 +85,8 @@ const need=f=>{const s=fs.statSync(f,{throwIfNoEntry:false});if(!s?.isFile())thr
 function named(code,dir){const out=[];for(const m of code.matchAll(/\b(?:photo|trace)\(\s*(['"])([^'"]+)\1/g)){const f=path.resolve(dir,m[2]);if(path.relative(dir,f).startsWith('..')||path.isAbsolute(m[2]))throw Error('The recipe may only read files of its own folder: '+m[2]);if(fs.existsSync(f))out.push(fs.realpathSync(f))}return out}
 function save(dir,files){fs.mkdirSync(dir,{recursive:true});for(const f of files??[])fs.writeFileSync(path.join(dir,f.name),Buffer.from(f.data,'base64'))}
 function options(args){
-  const flags={},files=[],list=['add','drop'],yes=['object','place','flip','big','shapes','light','terrain','open','phone','mesh','gltf','play'],values=['shot','tall','box','view','ref','seconds','out','at','studio','add','drop']
-  for(let i=0;i<args.length;i++){const a=args[i];if(!a.startsWith('--')){files.push(a);continue}const k=a.slice(2);if(yes.includes(k)){flags[k]=true;continue}if(!values.includes(k)||args[i+1]===undefined)throw Error('Unknown or incomplete option '+a+'\n'+usage);const v=args[++i];if(list.includes(k)){const n=v.split(',').map(Number);if(n.length<6||n.length%2||n.some(x=>!Number.isFinite(x)))throw Error('--'+k+' needs three points or more: x,y,x,y,x,y');(flags[k]??=[]).push(n.reduce((o,x,q)=>(q%2?o.at(-1).push(x):o.push([x]),o),[]))}else flags[k]=v}
+  const flags={},files=[],list=['add','drop'],yes=['viewer','object','place','flip','big','shapes','light','terrain','open','phone','mesh','gltf','play'],values=['vanish','shot','tall','box','view','ref','seconds','out','at','studio','add','drop']
+  for(let i=0;i<args.length;i++){const a=args[i];if(!a.startsWith('--')){files.push(a);continue}const k=a.slice(2);if(yes.includes(k)){flags[k]=true;continue}if(!values.includes(k)||args[i+1]===undefined)throw Error('Unknown or incomplete option '+a+'\n'+usage);const v=args[++i];if(k==='vanish'){const pair=v.split(',');if(pair.length!==2||pair.some(x=>!x.trim()||!Number.isFinite(Number(x))))throw Error('--vanish needs x,y');(flags.vanish??=[]).push(pair.map(Number))}else if(list.includes(k)){const n=v.split(',').map(Number);if(n.length<6||n.length%2||n.some(x=>!Number.isFinite(x)))throw Error('--'+k+' needs three points or more: x,y,x,y,x,y');(flags[k]??=[]).push(n.reduce((o,x,q)=>(q%2?o.at(-1).push(x):o.push([x]),o),[]))}else flags[k]=v}
   const numbers=(k,n)=>{if(flags[k]===undefined)return;const l=flags[k].split(',').map(Number);if(l.length!==n||l.some(x=>!Number.isFinite(x)))throw Error('--'+k+' needs '+n+' number'+(n>1?'s':'')+(n>1?' with commas':''));flags[k]=n>1?l:l[0]}
   numbers('tall',1);numbers('seconds',1);numbers('box',4);numbers('at',3)
   if(flags.view)flags.view=flags.view.split(',').map(v=>{if(/^-?[\d.]+:-?[\d.]+(:[\d.]+)?$/.test(v))return v.replaceAll(':',',');if(!['hero','front','side','back','left','top','low','photo'].includes(v))throw Error('--view: hero, front, side, back, left, top, low, photo or YAW:PITCH');return v})
@@ -76,16 +99,26 @@ async function command(argv,{log=s=>process.stdout.write(s+'\n'),home=os.homedir
   if(action==='plan')return log(plan(files.join(' ')).trimEnd())
   if(action==='kit')return log(kitText(files).trimEnd())
   if(action==='live')return live.command(files[0],{log,home,open:flags.open})
-  if(!['photo','draw','fit','build','studio','compare'].includes(action))throw Error('Unknown command '+action+'\n'+usage)
+  if(!['photo','draw','grid','bake','zoom','fit','refine','build','studio','compare'].includes(action))throw Error('Unknown command '+action+'\n'+usage)
   if(files.length!==1)throw Error('rtkx make '+action+' takes one file')
   const file=need(files[0]),dir=path.dirname(file),out=flags.out?path.resolve(flags.out):dir
+  if(flags.viewer&&action!=='bake')throw Error('--viewer requires bake')
+  if(action==='grid'&&!/\.[cm]?js$/i.test(file)){
+    const r=child({action:'guides',file,points:flags.vanish},[file])
+    save(out,r.files);return log(r.text)
+  }
+  if(flags.vanish)throw Error('--vanish is for grid IMAGE. Scene grids use the camera.')
   if(action==='photo'){const r=child({action,file,tall:flags.tall,object:flags.object,place:flags.place,box:flags.box,flip:flags.flip,add:flags.add,drop:flags.drop,big:flags.big},[file]);save(out,r.files);return log(r.text)}
   if(!/\.[cm]?js$/i.test(file))throw Error('A recipe is a .js file')
-  const code=fs.readFileSync(file,'utf8'),ref=flags.ref?need(flags.ref):undefined,job={action:action==='studio'?'build':action,file,code,ref,big:flags.big,views:flags.view,seconds:flags.seconds,shapes:flags.shapes,version,at:flags.at,light:flags.light,terrain:flags.terrain,phone:flags.phone,mesh:flags.mesh,gltf:flags.gltf}
+  const code=fs.readFileSync(file,'utf8'),ref=flags.ref?need(flags.ref):undefined,job={action:action==='studio'?'build':action,file,code,ref,box:flags.box,big:flags.big,views:flags.view,seconds:flags.seconds,shapes:flags.shapes,version,at:flags.at,light:flags.light,terrain:flags.terrain,phone:flags.phone,mesh:flags.mesh,gltf:flags.gltf,viewer:flags.viewer}
   if(action==='compare'){
     const reads=[...named(code,dir),...(ref?[ref]:[])];let shot=flags.shot&&need(flags.shot),temp
     if(!shot){const c=child({...job,action:'camera'},reads),p=await require('./make/studio.cjs').shoot(c,{studio:flags.studio,play:flags.play});temp=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),'rtkx-shot-'));shot=path.join(temp,'studio.'+p.type);fs.writeFileSync(shot,p.data)}
     try{const r=child({...job,shot},[...reads,shot]);save(out,r.files);return log(r.text)}finally{if(temp)fs.rmSync(temp,{recursive:true,force:true})}
+  }
+  if(action==='refine'){
+    const stem=path.basename(file,path.extname(file))
+    for(const suffix of ['.refined.js','.refined.png','.before.png','.errors.json'])if(fs.existsSync(path.join(out,stem+suffix)))throw Error('Refine output exists. Choose a new --out directory')
   }
   live.note(home,file,{state:action})
   let r;try{r=child(job,[...named(code,dir),...(ref?[ref]:[])])}catch(e){live.note(home,file,{state:'error',error:e.message});throw e}

@@ -371,11 +371,20 @@ const LEAVES={round:'round',blossom:'round',cypress:'tall',poplar:'tall',acacia:
 // so that what stands in front keeps small leaves and what is far pays for it.
 const amount=(b,r,d)=>{const far=b.lens?Math.hypot(b.f.p[0],b.f.p[2]):0,k=(b.fine??1)**(b.lens?Math.max(.2,Math.min(1.7,far/70)):1)*(b.phone?.3:1)*(b.lens?Math.max(.2,Math.min(1.3,60/(far||1))):1);return [500,1400,3000,5200].reduce((a,n,i)=>r*d*k>=[.7,2.2,4.6,9][i]?n:a,220)}
 // The leaves of a tree: r and h in studs, from the bottom of the leaves.
+function foliage(b,kind,v,r,d){
+  if(b.grid&&(kind==='round'||kind==='low')){
+    const pixels=r*b.f.s*b.grid/Math.max(1,Math.hypot(b.f.p[0],b.f.p[2]))
+    if(pixels<12)return form('leafSprig',0,b.phone?18:40)
+    if(pixels<22||b.phone&&pixels<57)return form('leafSprig',v%2,b.phone?46:86)
+  }
+  return form(kind,v,amount(b,r,d))
+}
 function leaves(b,r,h,m,d,kind='round'){
   // A crown much taller than wide is a pile of crowns: one stretched crown has leaves as long as those of a willow.
   if(b.piled!==false&&kind!=='flat'&&h>r*(kind==='tall'?4:2)){const n=Math.ceil(h/(r*(kind==='tall'?2.6:1.35))),H=h/(1+(n-1)*.68);b.piled=false;try{for(let i=0;i<n;i++){const a=b.rng.range(0,6.28),o=r*(i?.16:0),k=b.rng.range(.84,1.04);b.frame(Math.sin(a)*o,H*.68*i,Math.cos(a)*o,0,()=>leaves(b,r*k,H,m,d,kind))}}finally{delete b.piled}return}
   const v=Math.floor(b.rng.next()*3),turn=b.rng.range(0,360),shift=b.rng.range(-.03,.03)
-  if(!b.solid){b.copy(form(kind,v,amount(b,Math.min(r,h),d)),[r*b.rng.range(.94,1.06),h,r*b.rng.range(.94,1.06)],[0,0,0],m,{ry:turn,soft:1,shift});return}
+  if(!b.solid){b.copy(foliage(b,kind,v,Math.min(r,h),d),[r*b.rng.range(.94,1.06),h,r*b.rng.range(.94,1.06)],[0,0,0],m,{ry:turn,soft:1,shift});return}
+  if(b.grid){const p=puffs(kind,b.rng);for(const [x,y,z,a,c] of p.filter((_,i)=>i===0||i%4===1))b.part('ball',[a*r*2.72,c*h*2.72,a*r*2.72],[x*r,(y-c*1.36)*h,z*r],m,{tone:0,soft:1});return}
   b.frame(0,0,0,turn,()=>puffs(kind,b.rng).forEach(([x,y,z,a,c],i)=>{b.part('ball',[a*r*2.06,c*h*2.06,a*r*2.06],[x*r,(y-c)*h,z*r],m,{tone:0,soft:1}).tone=shift+(y-.5)*.14-(i?0:.04)}))
 }
 const wood=(b,kind,h,t,w=h)=>b.copy(form(kind,Math.floor(b.rng.next()*3)),[w,h,w],[0,0,0],t,{ry:b.rng.range(0,360)})
@@ -398,8 +407,15 @@ K('tree','style round|pine|palm|blossom|willow|cypress|acacia|bare, h 16, wide .
   b.piled=false;try{b.frame(0,h*from,0,0,()=>leaves(b,w,h*high,m,d,s==='willow'?'flat':kind))}finally{delete b.piled}
   if(s==='blossom')for(let i=0;i<9;i++)b.box([.5,.07,.4],[b.rng.range(-h*.4,h*.4),.02+i*.004,b.rng.range(-h*.4,h*.4)],m,{ry:b.rng.range(0,90),soft:1})
 },{nature:1})
+K('frond','r 1, h 1.5, mat, detail 1 (hanging leaves, at is the stem)',(b,e)=>{
+  const r=num(e.r,1),h=num(e.h,1.5),m=e.mat??'leaf'
+  if(!(r>0&&h>0))throw Error('frond needs positive r and h')
+  if(b.solid){b.part('ball',[r*1.4,h*.91,r*1.2],[0,-h*.92,0],m,{soft:1});return}
+  const v=Math.floor(b.rng.next()*3)
+  b.copy(form('frond',v,b.phone||num(e.detail,1)<.5?60:162),[r,h,r],[0,0,0],m,{ry:b.rng.range(0,360),soft:1})
+},{nature:1})
 K('crown','r 6, h 8, mat, detail 1, style round|tall|flat  (only the leaves; at gives their bottom)',(b,e)=>leaves(b,num(e.r,6),num(e.h,num(e.r,6)*1.3),e.mat??'leaf',num(e.detail,1),e.style==='tall'?'tall':e.style==='flat'?'flat':'round'),{nature:1})
-K('bush','r 1.8, mat, flowers MAT',(b,e)=>{const r=num(e.r,1.8),m=e.mat??'leaf';if(b.solid){b.ball(r,[0,r*.6,0],m);b.ball(r*.75,[r*.9,r*.45,r*.2],m,{tone:.13});b.ball(r*.7,[-r*.75,r*.45,-r*.35],m,{tone:.13})}else b.copy(form('low',Math.floor(b.rng.next()*3),amount(b,r*1.3,1)),[r*1.5,r*1.7,r*1.5],[0,-r*.1,0],m,{ry:b.rng.range(0,360),soft:1,shift:b.rng.range(-.04,.04)});if(e.flowers)for(let i=0;i<7;i++){const a=i*2.4,q=Math.sqrt((i+.5)/7);if(b.solid)b.ball(.28,[Math.sin(a)*r*q*1.1,r*(1.5-q*.7),Math.cos(a)*r*q*1.1],e.flowers,{soft:1});else b.copy(form('petals',i%3),[.42,.42,.42],[Math.sin(a)*r*q*1.1,r*(1.42-q*.72),Math.cos(a)*r*q*1.1],e.flowers,{ry:a*50,rx:Math.cos(a)*q*50,rz:-Math.sin(a)*q*50,soft:1})}},{nature:1})
+K('bush','r 1.8, mat, flowers MAT',(b,e)=>{const r=num(e.r,1.8),m=e.mat??'leaf';if(b.solid){b.ball(r,[0,r*.6,0],m);b.ball(r*.75,[r*.9,r*.45,r*.2],m,{tone:.13});b.ball(r*.7,[-r*.75,r*.45,-r*.35],m,{tone:.13})}else b.copy(foliage(b,'low',Math.floor(b.rng.next()*3),r*1.3,1),[r*1.5,r*1.7,r*1.5],[0,-r*.1,0],m,{ry:b.rng.range(0,360),soft:1,shift:b.rng.range(-.04,.04)});if(e.flowers)for(let i=0;i<7;i++){const a=i*2.4,q=Math.sqrt((i+.5)/7);if(b.solid)b.ball(.28,[Math.sin(a)*r*q*1.1,r*(1.5-q*.7),Math.cos(a)*r*q*1.1],e.flowers,{soft:1});else b.copy(form('petals',i%3),[.42,.42,.42],[Math.sin(a)*r*q*1.1,r*(1.42-q*.72),Math.cos(a)*r*q*1.1],e.flowers,{ry:a*50,rx:Math.cos(a)*q*50,rz:-Math.sin(a)*q*50,soft:1})}},{nature:1})
 K('rock','r 2.5, mat, moss MAT, n 1',(b,e)=>{const r=num(e.r,2.5),m=e.mat??'rock',one=(x,z,q)=>{const sink=b.rng.range(.18,.34);b.rock(x,z,q*1.12);if(b.solid){b.box([q*1.6,q*1.15,q*1.4],[x,-q*sink,z],m,{rx:b.rng.range(-14,14),ry:b.rng.range(0,90),rz:b.rng.range(-14,14),tone:.1});return}b.copy(form('rock',Math.floor(b.rng.next()*5),q>1.2&&!b.phone?900:260),[q*b.rng.range(.9,1.25),q*b.rng.range(.7,1),q*b.rng.range(.85,1.1)],[x,q*(.62-sink),z],m,{ry:b.rng.range(0,360),rx:b.rng.range(-12,12),rz:b.rng.range(-12,12),shift:b.rng.range(-.05,.05)})}
   one(0,0,r);one(r*.95,r*.55,r*.5);one(-r*.8,r*.75,r*.34);for(let i=1;i<num(e.n,1);i++){const a=b.rng.range(0,6.28),d=r*b.rng.range(1.3,2.4);one(Math.sin(a)*d,Math.cos(a)*d,r*b.rng.range(.25,.7))}
   if(e.moss)b.solid?b.box([r*1.2,r*.2,r],[0,r*.72,0],e.moss,{ry:30,rz:6}):b.copy(form('low',1,260),[r*.8,r*.35,r*.8],[0,r*.95,0],e.moss,{soft:1})},{nature:1})

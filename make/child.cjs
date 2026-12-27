@@ -7,6 +7,11 @@ const file=(name,p)=>({name,data:(Buffer.isBuffer(p)?p:im.png(p)).toString('base
 const tokens=p=>Math.ceil(p.w/28)*Math.ceil(p.h/28)
 function job(j){
   const dir=path.dirname(j.file),stem=path.basename(j.file).replace(/\.\w+$/,''),opened=new Map(),picture=f=>opened.get(f)??opened.set(f,im.read(f)).get(f)
+  if(j.action==='guides'){
+    const p=picture(j.file),points=j.points??[[p.w/2,p.h/2]]
+    const guides=require('./grid-report.cjs').guides(p,points)
+    return {text:p.w+' x '+p.h+' px, '+(j.points?'supplied':'assumed center')+' vanishing points '+JSON.stringify(points)+'\n  '+stem+'.guides.png ('+tokens(guides)+' tokens to look at): rulers in pixels and lines to those points',files:[file(stem+'.guides.png',guides)]}
+  }
   if(j.action==='photo')return measure(j,stem,picture(j.file))
   const traces=new Map(),read=n=>{const f=path.resolve(dir,n);if(!traces.has(f)){let t;try{t=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){throw Error('trace "'+n+'": '+(e.code==='ENOENT'||e.code==='ERR_ACCESS_DENIED'?'file not found beside the recipe. Make it with: rtkx make photo IMAGE':'not a file of rtkx make photo'))}if(t.kind!=='object'||!t.all)throw Error('trace "'+n+'" is not a file of rtkx make photo');traces.set(f,t)}return traces.get(f)}
   let shape;const named=/\bphoto\(\s*['"]([^'"]+)['"]/.exec(j.code)?.[1]??null,ref=j.ref??(named?path.resolve(dir,named):null)
@@ -21,6 +26,7 @@ function job(j){
   const compare=(sc,big)=>traced?C.object(sc,traced,tall,{height:big?820:560}):place?C.scene(sc,place,{width:big?700:448}):null
   const colors=r=>r.colors.filter(c=>c.off>7).slice(0,5).map(c=>c.m+' '+c.drawn+' should look '+c.photo)
   const shown=()=>require('./live.cjs').light(scene)
+  if(j.action==='pbr-source')return require('./pbr-source.cjs').extract(scene)
   if(j.action==='scene')return {text:say.join('\n'),scene:shown()}
   if(j.action==='camera'){if(!place)throw Error('compare needs a photo of a place: photo("place.jpg", {...}) in the recipe, or --ref FILE');const c=render.lensCam(scene.photo);return {name:scene.name,pos:c.pos,dir:c.dir,fov:scene.photo.fov}}
   if(j.action==='compare'){
@@ -36,6 +42,55 @@ function job(j){
     // One wide picture first when there are three views of a place.
     list.forEach((v,i)=>{const wide=!high&&n===3&&i===0,W=wide?w*2+6:w,x=high?i*(w+6):n===3?(i?(i-1)*(w+6):0):(i%2)*(w+6),y=high?0:n===3?(i?h+6:0):Math.floor(i/2)*(h+6),cam=v==='photo'?render.lensCam(scene.photo):/,/.test(v)?render.look(P,v.split(',').map(Number),v.split(',').length>2?Number(v.split(',')[2]):40,W/h):render.view(P,v,W/h),q=render.draw(P,cam,W,h);im.paste(sheet,q,x,y);if(n>1)im.label(sheet,v,x+4,y+4)})
     files.push(file(stem+'.png',sheet));say.push('  '+stem+'.png ('+tokens(sheet)+' tokens to look at): '+list.join(', '));return {text:say.join('\n'),files,scene:shown()}
+  }
+  if(j.action==='bake'){
+    if(!place||traced)throw Error('bake requires photo() and a reference image')
+    const B=require('./bake.cjs'),model=B.bake(scene,place)
+    const glb=B.encode(model),picture=B.preview(model,scene.look.sky),mb=n=>(n/1e6).toFixed(1)+' MB'
+    files.push(file(stem+'.baked.glb',glb),file(stem+'.baked.png',picture))
+    say.push('  '+stem+'.baked.glb ('+mb(glb.length)+(glb.length>12e6&&!j.phone?', --phone is much lighter':'')+')','  '+stem+'.baked.png ('+tokens(picture)+' tokens to look at): from the camera of the photo')
+    if(j.viewer){
+      files.push(file(stem+'.atelier.html',require('./atelier.cjs').viewer(model,glb,scene.name)))
+      say.push('  '+stem+'.atelier.html ('+mb(files.at(-1).data.length*.75)+'): opens in a browser with no internet. The photo is inside it')
+    }
+    say.push('True only from the camera of the photo. Hidden faces use '+(scene.look.extendTextures?'estimated textures or plain colors':'plain colors')+'. Not for Roblox: use build')
+    say.push(model.report.triangles+' triangles, '+model.report.textures+' textures')
+    return {files,text:say.join('\n')}
+  }
+  if(j.action==='zoom'){
+    if(!place||traced)throw Error('zoom requires photo() and a reference image')
+    const cost={},report=require('./zoom.cjs').zoom(scene,place,j.code,j.box,j.big,(name,p)=>{files.push(file(stem+'.zoom.'+name+'.png',p));cost[name]=tokens(p)})
+    files.push(file(stem+'.zoom.json',Buffer.from(JSON.stringify(report,null,2))))
+    for(const r of report)say.push(r.name+': error '+r.levels.map(q=>near(q.error)).join(' / ')+' at full, half and quarter size. '+stem+'.zoom.'+r.name+'.png ('+cost[r.name]+' tokens to look at): photo, drawing')
+    return {files,text:say.join('\n')}
+  }
+  if(j.action==='grid'){
+    if(!place||traced)throw Error('grid requires photo() and a reference image')
+    const {sheet,render:preview,data}=require('./grid-report.cjs').report(scene,place,j.big?1120:736)
+    const tiles=require('./tiles.cjs').inspect(place,preview,data)
+    files.push(file(stem+'.tiles.png',tiles))
+    say.push(data.cells.filter(c=>c.match.reliable).length+' of '+data.cells.length+' cells with a distinct local match')
+    const regions=require('./refine.cjs').regions(j.code).slice(1)
+    if(regions.length){
+      const {paper,rows}=require('./detail.cjs').details(place,preview,regions)
+      data.registration=rows
+      files.push(file(stem+'.details.png',paper))
+    }
+    files.push(file(stem+'.grid.png',sheet),file(stem+'.grid.json',Buffer.from(JSON.stringify(data,null,2))),file(stem+'.view.png',preview))
+    say.push('Grid '+data.columns+' x '+data.rows+', '+data.groups.length+' groups, '+data.pins.length+' pins. Largest differences, column and row from the top left:')
+    for(const c of data.cells.slice(0,6))say.push('  '+(c.x+1)+','+(c.y+1)+' error '+Math.round(c.error)+(Math.abs(c.bias)>4?', drawing '+(c.bias>0?'lighter':'darker')+' by '+Math.round(Math.abs(c.bias)):'')+(Math.abs(c.detail)>1.5?', '+(c.detail>0?'more':'less')+' detail than the photo':'')+(c.match.reliable?', move it '+near(c.match.dx)+' px right and '+near(c.match.dy)+' px down'+(c.match.scale!==1?', size x'+c.match.scale:''):''))
+    for(const p of data.pins.filter(p=>p.delta>p.tolerance).slice(0,6))say.push('  pin '+p.name+' is '+near(p.delta)+' px away')
+    say.push('  To look at, only if the words are not enough: '+stem+'.tiles.png ('+tokens(tiles)+' tokens) worst parts, '+stem+'.grid.png ('+tokens(sheet)+') perspective and error, '+stem+'.view.png ('+tokens(preview)+') the drawing')
+    return {files,text:say.join('\n')}
+  }
+  if(j.action==='refine'){
+    if(!place||traced)throw Error('refine needs a scene with photo() and a reference image')
+    const {code,report,picture:preview,original}=require('./refine.cjs').refine(j.code,scene,place,build,j.seconds)
+    const sc=build(code)
+    files.push(file(stem+'.refined.js',Buffer.from(code)),file(stem+'.errors.json',Buffer.from(JSON.stringify(report,null,2))),file(stem+'.refined.png',preview),file(stem+'.before.png',original))
+    say.push('Local image error (lower is better): '+near(report.before.error)+' -> '+near(report.final.error)+' in '+report.tries+' trials. Your recipe is unchanged; the new one is '+stem+'.refined.js','  '+stem+'.refined.png ('+tokens(preview)+' tokens to look at)')
+    for(const a of report.final.areas)say.push(a.name+': '+near(a.error))
+    return {files,text:say.join('\n'),scene:require('./live.cjs').light(sc)}
   }
   if(j.action==='fit'){
     if(!traced&&!place)throw Error('fit needs a picture: photo("place.jpg", {...}) or trace("object.trace.json", height) in the recipe, or --ref FILE')

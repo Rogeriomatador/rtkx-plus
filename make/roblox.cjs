@@ -21,9 +21,13 @@ function plate(a,b,c,d,depth){
   const N=unit(cross(u,w)),X=unit(u),Y=cross(N,X);return {k:'box',size:[len(u),len(w),depth],p:add(add(a,add(u.map(v=>v/2),w.map(v=>v/2))),N.map(v=>-v*depth/2)),r:cols(X,Y,N)}
 }
 function rod(a,b,r){const d=sub(b,a),l=len(d);if(l<1e-6)return null;const Y=unit(d),X=unit(cross(Math.abs(Y[1])>.95?[1,0,0]:[0,1,0],Y)),Z=cross(X,Y);return {k:'cyl',size:[r*2,l,r*2],p:a.map((x,i)=>(x+b[i])/2),r:cols(X,Y,Z)}}
+function trim({a,b,r,normal,depth}){
+  const Y=unit(sub(b,a)),X=unit(cross(Y,normal))
+  return {k:'box',size:[r*2,len(sub(b,a)),depth],p:a.map((x,i)=>(x+b[i])/2),r:cols(X,Y,normal)}
+}
 function solids(p){
   const out=[]
-  if(p.solids)for(const s of p.solids){const q=s.k==='ball'?{k:'ball',size:[s.r*2,s.r*2,s.r*2],p:s.a,r:[1,0,0,0,1,0,0,0,1]}:rod(s.a,s.b,s.r);if(q)out.push(q)}
+  if(p.solids)for(const s of p.solids){const q=s.k==='trim'?trim(s):s.k==='ball'?{k:'ball',size:[s.r*2,s.r*2,s.r*2],p:s.a,r:[1,0,0,0,1,0,0,0,1]}:rod(s.a,s.b,s.r);if(q)out.push(q)}
   else if(p.flat){const {a,n,t}=p.flat,d=len(n),A=a.map(q=>add(q,n));for(let i=0;i<t.length;i+=3)out.push(...triangle(A[t[i]],A[t[i+1]],A[t[i+2]],d))}
   else{
     const P=i=>[p.v[i*3],p.v[i*3+1],p.v[i*3+2]],{lo,hi}=bounds([{...p,p:[0,0,0],r:[1,0,0,0,1,0,0,0,1]}]),depth=Math.max(.05,Math.min(.4,Math.min(...lo.map((x,i)=>hi[i]-x).filter(x=>x>1e-6))*.3))

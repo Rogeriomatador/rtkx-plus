@@ -82,7 +82,7 @@ function basis(cam){
 // above: nothing under this height is drawn, for the mirror of the water.
 function raster(T,cam,w,h,{skip,buffers=true,above}={}){
   const {F,R,U}=basis(cam),[px,py,pz]=cam.pos,n=T.id.length,Z=new Float32Array(w*h).fill(Infinity),I=new Int32Array(w*h).fill(-1),B1=buffers&&new Float32Array(w*h),B2=buffers&&new Float32Array(w*h)
-  const O=cam.ortho,k=O?h/O:h/2/Math.tan(cam.fov/2*rad),near=O?-Infinity:.05,x0=w/2,y0=h/2,V=T.V,cut=above!==undefined
+  const O=cam.ortho,k=O?h/O:h/2/Math.tan(cam.fov/2*rad),near=O?-Infinity:.05,x0=w*(cam.cx??.5),y0=h*(cam.cy??.5),V=T.V,cut=above!==undefined
   const X=new Float64Array(4),Y=new Float64Array(4),D=new Float64Array(4),P=new Float64Array(12),bw=new Float64Array(12),wy=new Float64Array(4)
   for(let t=0;t<n;t++){
     if(skip&&skip(T.id[t]))continue
@@ -232,7 +232,20 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
       const f=f0+(1-f0)*fr*gloss;col[a]=b*(nl*lc[a]+amb)*(1-f*.6)+(env?Math.min(m.mat==='Glass'?1.1:2.6,env[a])*f*gloss*occ*1.3:0)+spec*lc[a]*f0*6*gloss
       if(through)col[a]+=b*through*lc[a]*[.9,1.1,.45][a]
     }
-    let near=0;for(const l of lamps){const dx=l.p[0]-q[0],dy=l.p[1]-q[1],dz=l.p[2]-q[2],d=Math.hypot(dx,dy,dz);if(d<l.range){const f=(1-d/l.range)**2*l.power*(.35+.65*Math.max(0,(n[0]*dx+n[1]*dy+n[2]*dz)/(d||1)))*(L.power<.6?3:2.4)*Math.max(0,1-near*.6);near+=f;for(let a=0;a<3;a++)col[a]+=base[a]*l.c[a]*Math.min(f,1.3)}}
+    // Accumulate incident radiance before compressing it. A bright lamp behind
+    // the surface should not consume the light budget of the next lamp.
+    let red=0,green=0,blue=0
+    for(const lamp of lamps){
+      const dx=lamp.p[0]-q[0],dy=lamp.p[1]-q[1],dz=lamp.p[2]-q[2]
+      const d2=dx*dx+dy*dy+dz*dz
+      if(lamp.range<=0||d2>=lamp.range*lamp.range)continue
+      const d=Math.sqrt(d2),cos=(n[0]*dx+n[1]*dy+n[2]*dz)/(d||1)
+      const diffuse=s.leaf?.28+.72*Math.abs(cos):Math.max(0,cos)
+      const f=(1-d/lamp.range)**2*Math.max(0,lamp.power)*diffuse*2.7
+      red+=lamp.c[0]*f;green+=lamp.c[1]*f;blue+=lamp.c[2]*f
+    }
+    const scale=1/(1+.18*Math.max(red,green,blue))
+    col[0]+=base[0]*red*scale;col[1]+=base[1]*green*scale;col[2]+=base[2]*blue*scale
   }
   // Two materials of the ground meet along a loose line, not along the squares of the grid.
   const G=scene.land,kindAt=G&&(()=>{const pal=G.kinds.map(k=>hex(scene.mats[k].hex)),W1=G.nx+1,w=new Float32Array(G.kinds.length);return (x,z)=>{
@@ -240,7 +253,7 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
     if(k1!==k0||k2!==k0||k3!==k0){w.fill(0);w[k0]+=(1-a)*(1-b);w[k1]+=a*(1-b);w[k2]+=(1-a)*b;w[k3]+=a*b;for(const q of [k1,k2,k3])if(w[q]>w[k])k=q;const f=smooth(.5,.8,w[k]);let r=0,g=0,c=0;for(const q of new Set([k0,k1,k2,k3])){r+=pal[q][0]*w[q];g+=pal[q][1]*w[q];c+=pal[q][2]*w[q]}base[0]=r+(pal[k][0]-r)*f;base[1]=g+(pal[k][1]-g)*f;base[2]=c+(pal[k][2]-c)*f}
     else{base[0]=pal[k][0];base[1]=pal[k][1];base[2]=pal[k][2]}
     const t=1+(noise(x*.05,z*.05,512,512,8)-.5)*.3;base[0]*=t;base[1]*=t;base[2]*=t;return k}})()
-  const ray=[0,0,0],scan=(x,y)=>{const a=(x+.5-W/2)/k,b=(H/2-y-.5)/k;if(cam.ortho){ray[0]=F[0];ray[1]=F[1];ray[2]=F[2];return 1}const d0=F[0]+R[0]*a+U[0]*b,d1=F[1]+R[1]*a+U[1]*b,d2=F[2]+R[2]*a+U[2]*b,l=Math.sqrt(d0*d0+d1*d1+d2*d2);ray[0]=d0/l;ray[1]=d1/l;ray[2]=d2/l;return l}
+  const ray=[0,0,0],scan=(x,y)=>{const a=(x+.5-W*(cam.cx??.5))/k,b=(H*(cam.cy??.5)-y-.5)/k;if(cam.ortho){ray[0]=F[0];ray[1]=F[1];ray[2]=F[2];return 1}const d0=F[0]+R[0]*a+U[0]*b,d1=F[1]+R[1]*a+U[1]*b,d2=F[2]+R[2]*a+U[2]*b,l=Math.sqrt(d0*d0+d1*d1+d2*d2);ray[0]=d0/l;ray[1]=d1/l;ray[2]=d2/l;return l}
   // Corners and joints get less sky. Read from the depth picture.
   const step=Math.max(2,Math.round(H/110)),spots=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]],reach=Math.max(Math.min(P.R*.035,3),.02)
   const occlude=(i,x,y,z)=>{let c=0;for(let s=0;s<8;s++){const f=s%2?step:step*2.4,a=Math.round(x+spots[s][0]*f),b=Math.round(y+spots[s][1]*f);if(a<0||b<0||a>=W||b>=H)continue;const e=z-buf.Z[b*W+a]-z*.0025;if(e>0&&e<reach*3)c+=Math.min(1,e/reach)*(1-e/(reach*3))}return 1-Math.min(.75,c*.15)}
@@ -271,7 +284,7 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
     if(top&&top[1]*7>W*H*.004&&!cam.ortho&&cam.pos[1]>top[0]){
       level=top[0];const flip=([a,b,c])=>[a,-b,c],half=2,mw=Math.ceil(W/half),mh=Math.ceil(H/half),want=new Uint8Array(mw*mh)
       for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,t=g.I[i];if(t>=0&&g.Z[i]<buf.Z[i]&&isWater(t))for(let b=-6;b<=6;b+=3)for(let a=-3;a<=3;a+=3){const X=(x/half|0)+a,Y=(y/half|0)+b;if(X>=0&&Y>=0&&X<mw&&Y<mh)want[Y*mw+X]=1}}
-      mir=draw(P0,{pos:[cam.pos[0],2*level-cam.pos[1],cam.pos[2]],fov:cam.fov,axes:{F:flip(F),R:flip(R),U:flip(U)}},mw,mh,{ss:1,ao:false,mirror:level+.02,seenBy:want})
+      mir=draw(P0,{pos:[cam.pos[0],2*level-cam.pos[1],cam.pos[2]],fov:cam.fov,cx:cam.cx,cy:cam.cy,axes:{F:flip(F),R:flip(R),U:flip(U)}},mw,mh,{ss:1,ao:false,mirror:level+.02,seenBy:want})
     }
     const wave=tile('Water'),deep=[0,0,0]
     for(const g of [sea,of(1),of(2)])if(g)for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
@@ -291,7 +304,27 @@ function draw(P0,cam,w,h,{ss=2,ids=false,bare=false,ao=true,mirror,seenBy}={}){
         const tilt=live?Math.max(.45,1+(n[0]*S[0]+n[2]*S[2])*1.5):1;for(let a=0;a<3;a++){const e=Math.exp(-thick*[.3,.115,.09][a]);deep[a]=tilt*base[a]*(lc[a]*.3*(.62+.38*sh)*Math.max(.15,S[1])+K.shade[a]*.42);let c=Math.max(0,out[p+a])*e*(1-.22*(1-e))+deep[a]*(1-e);c=c*(1-f)+r[a]*f+glint*lc[a];c+=((lc[a]*.55*(.3+.7*sh)+K.shade[a]*.5)-c)*fo;col[a]=c}
         fogIt(dist);out[p]=col[0];out[p+1]=col[1];out[p+2]=col[2];buf.I[i]=t;continue
       }
-      const own=scene.parts[part];if(own.ray){if(Math.abs(n[1])>.5)continue;const c=Math.max(0,-(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]))/Math.max(.2,Math.hypot(ray[0],ray[2])),u=clip1((q[1]-own.p[1])/own.size[1]+.5),f=(.2*c**2+.55*c**7+.5*c**40)*(1-u)**1.4*Math.min(1,u/.07)**1.5*(1+.25*Math.sin(q[1]*.6+Math.atan2(n[0],n[2])*3))*own.ray;for(let j=0;j<3;j++)out[p+j]+=(base[j]*1.5+.25*c**30)*f;continue}
+      const own=scene.parts[part]
+      if(own.ray){
+        // Work along the shaft's local Y axis, including tilted and tapered beams.
+        const axis=v=>v[0]*own.r[1]+v[1]*own.r[4]+v[2]*own.r[7]
+        const dx=q[0]-own.p[0],dy=q[1]-own.p[1],dz=q[2]-own.p[2]
+        const t=axis(ray),side=Math.sqrt(Math.max(.0001,1-t*t)),along=axis(q)-axis(own.p)
+        // Closest approach to the axis, clipped by the first opaque surface.
+        const travel=Math.max(0,Math.min((buf.Z[i]-g.Z[i])*l,(along*t-dx*ray[0]-dy*ray[1]-dz*ray[2])/(side*side)))
+        const u=clip1((along+travel*t)/own.size[1]+.5)
+        const radius=own.size[0]*.5*(1+u*((own.top??1)-1))
+        const transverse=(dx*(ray[1]*own.r[7]-ray[2]*own.r[4])+dy*(ray[2]*own.r[1]-ray[0]*own.r[7])+dz*(ray[0]*own.r[4]-ray[1]*own.r[1]))/side
+        const offset=Math.abs(transverse)/Math.max(.001,radius)
+        const wisps=noise(transverse*.14,u,51,28,54)*.28+noise(transverse*.26,u,23,95,17)*.24+noise(transverse,u,19,620,19)*.26
+        // Fade the visible optical path against opaque surfaces. A hard depth
+        // test alone produces a straight cut through a tilted column of light.
+        const blend=smooth(0,Math.max(.01,radius*1.65),(buf.Z[i]-g.Z[i])*l)
+        // As bright as the same beam in Roblox: a clear core with soft sides, strong near the ground.
+        const c=Math.sqrt(clip1(1-offset**2)),f=(.2*c**2+.55*c**7+.5*c**40)*(1-u)**1.4*Math.min(1,u/.07)**1.5*own.ray*(.61+wisps)*blend
+        for(let j=0;j<3;j++)out[p+j]+=(base[j]*1.5+.25*c**30)*f
+        continue
+      }
       const s=skin[part],nl=n[0]*S[0]+n[1]*S[1]+n[2]*S[2];shade(ray,m,s,nl>0?lit(q[0],q[1],q[2],n[0],n[1],n[2]):0,1,s.t?dress(s,scene.parts[part],dist/k):s.rough);fogIt(dist)
       // Each side of a cut stone takes the light in its own way, and its edges shine.
       if(!s.leaf&&/Glass|Ice/.test(m.mat)){const v=Math.abs(n[0]*ray[0]+n[1]*ray[1]+n[2]*ray[2]),e=(1-v)**3,hx=S[0]-ray[0],hy=S[1]-ray[1],hz=S[2]-ray[2],z=Math.max(0,(n[0]*hx+n[1]*hy+n[2]*hz)/(Math.hypot(hx,hy,hz)||1))**50,up=n[1]*.5+.5;for(let j=0;j<3;j++)col[j]=(col[j]*.75+base[j]*(.12+.5*(1-v)))*(.45+.6*v+.3*up*up)+(K.shade[j]*.3+lc[j]*.1)*e+lc[j]*z*.6}
@@ -346,5 +379,5 @@ function look(P,[yaw,pitch],fov,aspect,mid=P.mid,points){
   }
   const D=far*(points?1.1:1.06);return {...cam,to,pos:to.map((x,i)=>x+dir[i]*D)}
 }
-const lensCam=(p)=>{const c=Math.cos(p.roll*rad),s=Math.sin(p.roll*rad),pitch=Math.atan((p.horizon-.5)*2*Math.tan(p.fov/2*rad));void c;return {pos:[0,p.eye,0],dir:[0,Math.sin(pitch),-Math.cos(pitch)],up:p.roll?[s,Math.cos(p.roll*rad),0]:undefined,fov:p.fov}}
+const lensCam=(p)=>{const c=Math.cos((p.roll??0)*rad),s=Math.sin((p.roll??0)*rad),pitch=Math.atan((p.horizon-.5)*2*Math.tan(p.fov/2*rad));return {pos:[0,p.eye,0],dir:[0,Math.sin(pitch),-Math.cos(pitch)],up:p.roll?[-s,c*Math.cos(pitch),c*Math.sin(pitch)]:undefined,fov:p.fov}}
 module.exports={prepare,draw,view,look,lensCam,raster,triangles,basis,hex,srgb,LIN,mul,sunDir}

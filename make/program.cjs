@@ -97,6 +97,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
   const rim=(n,r,from,i)=>{const f=b.f;for(const p of b.parts.slice(from)){if(p.k!=='box'||p.kit||p.u||p.r!==f.r)continue;const d=p.p.map((x,j)=>x-f.p[j]),x=(d[0]*f.r[0]+d[1]*f.r[3]+d[2]*f.r[6])/f.s,z=(d[0]*f.r[2]+d[1]*f.r[5]+d[2]*f.r[8])/f.s,w=p.size[0]/f.s,need=2*(r+z+p.size[2]/f.s/2)*Math.tan(Math.PI/n);if(Math.abs(x)>.02*w||w<need*.74||w>=need)continue;p.size[0]=need*f.s;if(i%2)p.size[1]+=.008*f.s;p.tone=0;rims++}}
   let rims=0
   const api={
+    grid:(w,h)=>{const g=require('./perspective.cjs').drawing(photo,w,h,api,scene);b.grid=h/(2*Math.tan(photo.fov*rad/2));return g},
     title:n=>{scene.name=String(n).replace(/[^\p{L}\p{N}_ -]/gu,'').trim()||scene.name},
     seed:n=>{const r=random(n);rng.next=r.next},
     look:o=>{
@@ -115,7 +116,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
       for(const p of own){
         const d=p.p.map((x,i)=>x-F.p[i]),q={...p,p:add(F.p,app(M,d))}
         const r=Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j++)r[i*3+j]=M[i*3]*p.r[j]+M[i*3+1]*p.r[3+j]+M[i*3+2]*p.r[6+j]
-        delete q.u;if(q.kit)q.kit+='m';if(!p.box&&p.k==='mesh'){q.v=p.v.map((x,i)=>i%3===0?-x:x);q.f=p.f.map((_,i)=>p.f[i-i%3+[0,2,1][i%3]]);const X=a=>[-a[0],a[1],a[2]];if(p.flat)q.flat={a:p.flat.a.map(X),n:X(p.flat.n),t:p.flat.t};if(p.solids)q.solids=p.solids.map(s=>({...s,a:X(s.a),...(s.b&&{b:X(s.b)})}))}
+        delete q.u;if(q.kit)q.kit+='m';if(!p.box&&p.k==='mesh'){q.v=p.v.map((x,i)=>i%3===0?-x:x);q.f=p.f.map((_,i)=>p.f[i-i%3+[0,2,1][i%3]]);const X=a=>[-a[0],a[1],a[2]];if(p.flat)q.flat={a:p.flat.a.map(X),n:X(p.flat.n),t:p.flat.t};if(p.solids)q.solids=p.solids.map(s=>({...s,a:X(s.a),...(s.normal&&{normal:X(s.normal)}),...(s.b&&{b:X(s.b)})}))}
         for(const i of [0,3,6])r[i]=-r[i] // each solid is symmetric in its own x, so the frame stays right handed
         q.r=r;b.parts.push(q)
       }
@@ -158,10 +159,10 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
       return (f(i,j)*(1-u)+f(i+1,j)*u)*(1-w)+(f(i,j+1)*(1-u)+f(i+1,j+1)*u)*w
     }
   }
-  for(const s of ['extrude','inflate','lathe','loft','tube','branch'])api[s]=(a,o={})=>{
+  for(const s of ['extrude','inflate','lathe','loft','tube','moulding','branch'])api[s]=(a,o={})=>{
     if(s==='branch'){o=a;const {mat:_,at:__,tone:___,soft:____,...e}=a??{};a={seed:Math.floor(rng.next()*1e6),...e,...(coarse&&{levels:Math.min(2,e.levels??3)})}}
     a=a?.pts?(o={holes:a.holes,...o},a.pts):a
-    const {mat='wall',at,size,rx,ry,rz,tone,a:alpha,soft,light,paint,corners,...rest0}=o,rest=corners?{...rest0,soft:false}:rest0,m=shapes[s](a,coarse?{...rest,...(s==='inflate'&&{detail:(rest.detail??1)*.42}),...(s==='tube'&&{steps:Math.min(rest.steps??6,3)}),...(s==='loft'&&!rest.shape&&{sides:Math.min(rest.sides??16,8)})}:rest)
+    const {mat='wall',at,size,rx,ry,rz,tone,a:alpha,soft,light,paint,corners,...rest0}=o,rest=corners?{...rest0,soft:false}:rest0,m=shapes[s](a,s==='moulding'?{...rest,simple:coarse||phone}:coarse?{...rest,...(s==='inflate'&&{detail:(rest.detail??1)*.42}),...(s==='tube'&&{steps:Math.min(rest.steps??6,3)}),...(s==='loft'&&!rest.shape&&{sides:Math.min(rest.sides??16,8)})}:rest)
     if(size){for(let i=0;i<m.v.length;i++)m.v[i]*=size[i%3];delete m.flat;delete m.solids}
     b.mesh(m,mat,{at:place(at),rx,ry,rz,tone,a:alpha,soft,light,paint});check()
   }
@@ -189,7 +190,7 @@ function run(code,{file='recipe.js',knobs={},trace,aspect,camera,seed,coarse,pho
     const S={parts:b.parts,forms:b.forms,uses:b.uses,groups:scene.groups,land},lines=[],top=i=>scene.groups[i].split('/')[0],moves=spots?.[b.spots.length],clear=p=>!p.a&&!/Glass|Water|ForceField|Neon/.test(mats[p.m].mat)
     const s=joints.settle(S,units,{ground,wet:(x,z)=>b.pools.some(w=>(!land||land.at(x,z)<w.y+.4)&&over(w,x,z)),moves});b.spots.push(s.moves);lines.push(...s.lines)
     const own=new Map();for(const p of b.parts){const k=land?top(p.g):'';(own.get(k)??own.set(k,[]).get(k)).push(p)}
-    let closed=rims?1:0;for(const [k,l] of own){const hand=l.filter(p=>!p.kit);if(!hand.length||land&&!k||hand.every(p=>p.soft)||l.length>2500)continue
+    let closed=rims?1:0;for(const [k,l] of own){const hand=l.filter(p=>!p.kit);if((b.grid&&look.lockLayout)||!hand.length||land&&!k||hand.every(p=>p.soft)||l.length>2500)continue
       const r=joints.join(S,l,{others:land?b.parts:null});closed+=r.closed.length;for(const t of r.loose.slice(0,3))lines.push((k&&!t.startsWith(k)?k+': ':'')+t)}
     joints.flicker(b.parts,mats,b.uses)
     const gone=joints.hidden(S,b.parts,clear);if(gone.size)b.parts=b.parts.filter(p=>!gone.has(p))

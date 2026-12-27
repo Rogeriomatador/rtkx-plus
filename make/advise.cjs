@@ -10,7 +10,7 @@ function advise(scene){
   })
   if(flat.length){const by={};for(const [a,i,j] of flat){const k=name(parts[i].g)+' ('+parts[i].m+') and '+name(parts[j].g)+' ('+parts[j].m+')';by[k]=(by[k]??0)+a}const top=Object.entries(by).sort((a,b)=>b[1]-a[1]);if(top[0][1]>.4)out.push(flat.length+' faces share a plane and will flicker: '+top.slice(0,3).map(x=>x[0]).join('; ')+'. Move one of each by 0.05')}
   // A photo of a place shows one side: without ground, trees stand on poles for whoever walks around it.
-  if(scene.photo&&place&&!scene.land)out.push('no land: from other sides the trees and buildings stand on nothing. Put land under all that the photo hides, then look with --view side,top')
+  if(scene.photo&&place&&!scene.land&&!parts.some(p=>p.k==="box"&&!p.a&&p.size[0]>=size[0]*.8&&p.size[2]>=size[2]*.8&&Math.abs(p.r[4])>.999&&Math.abs(p.p[1]+p.size[1]/2)<.05))out.push('no land: from other sides the trees and buildings stand on nothing. Put land under all that the photo hides, then look with --view side,top')
   // A group that touches neither the ground nor anything else.
   if(place){
     const G=new Map();parts.forEach((p,i)=>{const top=name(p.g).split('/')[0];const b=G.get(top)??G.set(top,{lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]}).get(top);for(let a=0;a<3;a++){b.lo[a]=Math.min(b.lo[a],boxes[i].lo[a]);b.hi[a]=Math.max(b.hi[a],boxes[i].hi[a])}})

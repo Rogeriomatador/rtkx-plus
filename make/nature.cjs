@@ -56,7 +56,44 @@ function trunk(rng,{from=.42,r=.034,lean=.05,to=.8,arms=5,wide=.3,sides=7}={}){
   for(let i=0;i<arms;i++){const a=i/arms*TAU+rng.range(-.35,.35),y=from*rng.range(.8,1.15),L=wide*rng.range(.55,.8),up=rng.range(.1,.2);s.add(shapes.tube([[bend*y/from*.9,y,b2*y/from*.9],[bend+Math.sin(a)*L*.5,y+up*.75,b2+Math.cos(a)*L*.5],[bend+Math.sin(a)*L,y+up*1.35,b2+Math.cos(a)*L]],{r:[r*.62,r*.42,r*.14],sides:4,steps:2}),.03)}
   return s.done()
 }
+// Small projected crowns share a dark core and tapered sprays. No per-leaf parts.
+function leafSprig(g,q){
+  const s=new Soup()
+  s.mass([0,.45,0],[.68,.39,.66],q<50?5:7,q<50?3:5,-.2,{bump:()=>g.range(.87,1.11)})
+  for(let i=0;i<q;i++){
+    const a=i*2.39996,y=g.range(-.8,1),r=Math.sqrt(1-y*y)
+    const n=[Math.sin(a)*r,y,Math.cos(a)*r],h=g.range(.72,1.05)
+    const root=[n[0]*.52,.45+y*.29,n[2]*.52],tip=[n[0]*h,.45+y*.48,n[2]*h]
+    const face=unit([g.range(-.6,.6),1,g.range(-.6,.6)])
+    s.leaf(root,tip,g.range(.15,.35)*Math.min(1.65,Math.sqrt(104/q)),face,unit(mad(n,face,.48)),g.range(-.13,.18)+y*.08)
+  }
+  return s.done()
+}
+// Hanging foliage: a tapered rachis carrying paired, folded leaflets.
+// Low-detail forms retain the silhouette and use fewer leaf pairs.
+function frond(g,q){
+  const s=new Soup(),stems=q>100?9:5,pairs=q>100?9:6
+  for(let j=0;j<stems;j++){
+    const a=j*2.39996,r=g.range(.46,.98),len=g.range(.66,1)
+    const at=t=>[Math.cos(a)*r*t,-len*(.15*t+.85*t*t),Math.sin(a)*r*t]
+    s.add(shapes.tube([at(0),at(.5),at(1)],{sides:3,r:[.018,.01,.003],smooth:false}),-.34)
+    for(let i=1;i<=pairs;i++){
+      const t=i/(pairs+1),root=at(t)
+      for(const sign of [-1,1]){
+        const l=g.range(.1,.23)*(q>100?1:1.4)*(1-.36*t)
+        const angle=a+sign*g.range(.67,1.4)
+        const dir=unit([Math.cos(angle),g.range(-1.65,-.1),Math.sin(angle)])
+        const n=unit([Math.cos(a),g.range(.18,1.23),Math.sin(a)])
+        const face=unit([g.range(-.4,.4),1,g.range(-.4,.4)])
+        s.leaf(root,mad(root,dir,l),l*g.range(.36,.66),face,n,g.range(-.16,.27),.23)
+      }
+    }
+  }
+  return s.done()
+}
 const MAKE={
+  frond,
+  leafSprig,
   round:(g,q)=>crown(g,{leaves:q}),tall:(g,q)=>crown(g,{kind:'tall',leaves:q,droop:-1.3,size:Math.sqrt(26/q)}),low:(g,q)=>crown(g,{kind:'low',leaves:q,hull:8}),flat:(g,q)=>crown(g,{kind:'flat',leaves:q}),
   trunk:(g)=>trunk(g),slim:(g)=>trunk(g,{from:.5,r:.024,arms:4,wide:.24}),mast:(g)=>trunk(g,{from:.5,r:.019,arms:0,to:.94,lean:.008}),stub:(g)=>trunk(g,{from:.2,r:.03,arms:0,to:.5}),
   // Pine: rings of hanging branches, each one a large leaf with small ones at its sides.

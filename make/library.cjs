@@ -20,7 +20,32 @@ function library(scene){
     else if((p.alt||p.u)&&p.size&&!p.light&&scene.mats[p.m].mat!=='Water')places.push({...own,s:p.size,solid:1,item:item('unit '+p.k,()=>({...flat([{k:p.k,size:[1,1,1],p:[0,0,0],r:I,m:p.m,g:0}],p.m),m:p.m}))})
     else rest.push(p)
   }
-  scene.parts.forEach((p,i)=>{if(p.u&&!p.light&&scene.mats[p.m].mat!=='Water')(uses.get(p.u)??uses.set(p.u,[]).get(p.u)).push(i);else put(p)})
+  // Keep materials, groups and collision flags separate. Batch only opt-in static
+  // contours, in spatial chunks, without splitting individual meshes at the limit.
+  const chunks=new Map()
+  scene.parts.forEach((p,i)=>{
+    if(scene.look?.batch&&p.k==='mesh'&&!p.form&&!p.u&&!p.a&&!p.light&&!p.paint&&p.f.length<30000&&!/Water|Glass/.test(scene.mats[p.m].mat)){
+      const center=[0,0,0]
+      for(let j=0;j<p.v.length;j++)center[j%3]+=p.v[j]*3/p.v.length
+      const cell=app(p.r,center).map((x,j)=>Math.round((x+p.p[j])/48))
+      const key=JSON.stringify([p.g,p.m,!!p.soft,cell])
+      if(!chunks.has(key))chunks.set(key,[])
+      chunks.get(key).push(p)
+      return
+    }
+    if(p.u&&!p.light&&scene.mats[p.m].mat!=='Water')(uses.get(p.u)??uses.set(p.u,[]).get(p.u)).push(i);else put(p)})
+  for(const list of chunks.values()){
+    for(let start=0;start<list.length;){
+      let end=start,n=0
+      while(end<list.length&&n+list[end].f.length<=30000)n+=list[end++].f.length
+      const p=list[start],parts=list.slice(start,end)
+      start=end
+      if(parts.length===1){put(p);continue}
+      const m=p.m,data=flat(parts,m)
+      const key='batch '+m+JSON.stringify([data.v,data.f,data.n,data.c])
+      places.push({p:[0,0,0],r:I,s:[1,1,1],m,g:p.g,soft:p.soft,solid:1,item:item(key,()=>({...data,m}))})
+    }
+  }
   // Pieces used many times: every material of the piece becomes one model.
   const kinds=new Map();for(const [u,l] of uses){const k=scene.uses[u-1].key;(kinds.get(k)??kinds.set(k,[]).get(k)).push([u,l])}
   for(const [key,list] of kinds){

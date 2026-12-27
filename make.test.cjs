@@ -192,3 +192,394 @@ test('Studio takes the picture from the camera of the photo and gives the camera
   const p=await shoot(cam,{client:fake(true)});assert.equal(p.type,'jpg');assert.deepEqual(log[1][1].camera_position,[0,9,-500]);assert.match(log[2][1].code,/FieldOfView = 70 c\.CFrame = CFrame\.new\(1, 2, 3/)
   await assert.rejects(shoot(cam,{client:fake(false)}),/not in the open place/);log.length=0;await assert.rejects(shoot(cam,{client:fake(true,false),play:true}),/no picture: busy/);assert.match(log.at(-1)[1].code,/FieldOfView = 70/);assert.equal(log[0][1].datamodel_type,'Client')
 })
+
+test('refine compares edges, highlights and regional contrast even at equal mean light',()=>{
+  const {measure,regions}=require('./make/refine.cjs')
+  const boxes=regions('// focus windows 0 0 .5 1')
+  const a=[90,0,0,10,0,0,50,0,0,50,0,0],b=[50,0,0,50,0,0,50,0,0,50,0,0]
+  assert.equal(measure(a,a,4,1,boxes).error,0)
+  const r=measure(a,b,4,1,boxes)
+  assert.ok(r.areas[1].error>r.areas[0].error)
+  for(const k of ['edges','light','glow','texture'])assert.ok(r.areas[1][k]>0)
+  assert.throws(()=>regions('// focus windows .6 0 .2 1'),/focus/)
+})
+test('refine keeps a perfect recipe and writes a separate local preview',async t=>{
+  const d=folder(t),f=path.join(d,'test.js')
+  const code="// zoom inset 10 10 220 320\nconst w=knob('w',4,2,6)\nphoto('ref.png',{aspect:1})\nbox([w,8,1],[0,0,-12],'wood')"
+  const sc=require('./make/program.cjs').build(code,{aspect:1})
+  const p=render.draw(render.prepare(sc),render.lensCam(sc.photo),560,560)
+  fs.writeFileSync(path.join(d,'ref.png'),im.png({w:560,h:560,rgb:p.rgb}))
+  fs.writeFileSync(f,code)
+  await cli(d,'refine',f,'--seconds','1')
+  assert.equal(fs.readFileSync(f,'utf8'),code)
+  assert.equal(fs.readFileSync(path.join(d,'test.refined.js'),'utf8'),code)
+  const report=JSON.parse(fs.readFileSync(path.join(d,'test.errors.json')))
+  assert.equal(report.final.error,0)
+  assert.equal(report.final.details[0].name,'inset')
+  assert.equal(report.final.details[0].error,0)
+  assert.ok(report.tries>0)
+  await assert.rejects(cli(d,'refine',f),/output exists/)
+})
+
+test('perspective grid round trips through the same camera for roll, pitch and aspect',()=>{
+  const {grid}=require('./make/perspective.cjs'),{lens}=require('./make/program.cjs')
+  for(const roll of [-52,0,27,90])for(const horizon of [.21,.5,.8])for(const aspect of [9/16,1,16/9]){
+    const p=lens({fov:57,eye:5,horizon,roll,aspect}),g=grid(p,900*aspect,900)
+    for(const [u,v] of [[.18,.16],[.34,.88],[.67,.42],[.5,.5]]){
+      const expected=[u*900*aspect,v*900],r=p.ray(u,v),point=r.map((x,i)=>x*30+(i===1?5:0))
+      const screen=g.project(point),back=g.at(...expected,-point[2])
+      expected.forEach((x,i)=>assert.ok(Math.abs(x-screen[i])<1e-8))
+      point.forEach((x,i)=>assert.ok(Math.abs(x-back[i])<1e-8))
+    }
+  }
+  const g=grid(lens({horizon:.5,aspect:1}),800,800)
+  assert.deepEqual(g.vanishing([0,0,-1]),[400,400])
+  assert.equal(g.vanishing([1,0,0]),null)
+  assert.throws(()=>g.ground(400,400),/misses/)
+  assert.throws(()=>g.at(400,400,-1),/misses/)
+  const hit=g.plane(512,540,[0,0,-22],[1,0,1])
+  assert.ok(Math.abs(hit[0]+hit[2]+22)<1e-9)
+})
+test('perspective contours keep curves, holes and material groups in a batched export',()=>{
+  const {flatten}=require('./make/perspective.cjs'),{library,cost}=require('./make/library.cjs')
+  const path=[[0,0],[50,-20,100,0],[130,10,150,80,180,0]]
+  assert.ok(flatten(path,.2).length>flatten(path,2).length)
+  assert.throws(()=>flatten([[0,1],[2,3,4]]),/quadratic/)
+  const scene=run("photo({aspect:1});const g=grid(800,800);group('Pier',()=>{g.panel([[200,200],[400,200],[400,400],[200,400]],30,{mat:'stone',holes:[[[230,240],[290,240],[290,310],[230,310]]]});g.stroke([[205,350],[300,200,380,350]],29,{r:.1,mat:'stone'});g.stroke([[205,400],[380,400]],29,{mat:'gold'})})")
+  const unbatched=cost(scene)
+  scene.look.batch=true
+  const L=library(scene),combined=cost(scene,L)
+  assert.ok(combined.draws<unbatched.draws)
+  assert.equal(combined.triangles,unbatched.triangles)
+  assert.equal(L.items.length,2)
+  assert.ok(L.items.every(m=>m.v.every(Number.isFinite)&&m.n.every(Number.isFinite)&&m.f.every(i=>i>=0&&i<m.v.length/3)))
+})
+test('perspective landmarks limit drift and reject moved targets',()=>{
+  const {position}=require('./make/refine.cjs')
+  const sc=(x,t=300)=>run("photo({aspect:1});const g=grid(800,800);g.pin('top',["+t+",100],g.at("+x+",100,20),2);box([2,2,2],[0,0,-12],'wood')")
+  const a=sc(300)
+  assert.ok(position(sc(301),a)<1)
+  assert.equal(position(sc(304),a),Infinity)
+  assert.equal(position(sc(301,301),a),Infinity)
+  assert.equal(position({},a),Infinity)
+})
+test('perspective guide CLI and reconstruction sheet work without an external renderer',async t=>{
+  const d=folder(t),ref=path.join(d,'ref.png'),recipe=path.join(d,'room.js')
+  fs.writeFileSync(ref,picture(300,300))
+  await cli(d,'grid',ref,'--vanish','150,140','--vanish','-110,140')
+  assert.equal(im.read(path.join(d,'ref.guides.png')).w,300)
+  await assert.rejects(cli(d,'grid',ref,'--vanish','34,x'),/vanish/)
+  fs.writeFileSync(recipe,"// focus edge .2 .1 .8 .7\nphoto('ref.png',{horizon:.5});const g=grid(300,300);group('Wall',()=>g.panel([[30,60],[280,60],[280,200],[30,200]],18));g.pin('left',[30,60],g.at(30,60,18))")
+  await cli(d,'grid',recipe)
+  const data=JSON.parse(fs.readFileSync(path.join(d,'room.grid.json')))
+  assert.equal(data.registration[0].name,'edge')
+  assert.equal(im.read(path.join(d,'room.details.png')).w,920)
+  assert.equal(data.groups[0].name,'Wall')
+  assert.equal(data.cells.length,144)
+  assert.equal(im.read(path.join(d,'room.tiles.png')).w,900)
+  assert.ok(data.cells.every(c=>c.match&&c.contours&&c.rect.length===4))
+  assert.ok(data.cells.every(c=>Number.isFinite(c.detail)&&Number.isFinite(c.bias)))
+  assert.ok(data.pins[0].delta<1e-8)
+})
+test('perspective foliage has a cheaper phone mesh distinct from mineral sprays',()=>{
+  const {form}=require('./make/nature.cjs')
+  const small=form('leafSprig',0,54)[1],large=form('leafSprig',0,104)[1]
+  assert.ok(small.f.length<large.f.length)
+  assert.equal(small.c.length*3,small.f.length)
+  assert.notDeepEqual(small.lo,form('spray',0,54)[1].lo)
+  const code="photo({aspect:1});grid(640,640);crown({at:[0,-70],r:1,h:1.2})"
+  assert.ok(require('./make/library.cjs').cost(run(code,{phone:true})).triangles<require('./make/library.cjs').cost(run(code)).triangles)
+})
+
+test('perspective grove can be exported in both mesh and solid modes without terrain',()=>{
+  const P=require('./make/program.cjs')
+  const code="photo({aspect:1});grid(640,640);look({batch:true,lockLayout:true});crown({at:[0,4,-50],r:1,h:1.5});box([50,1,60],[0,-1,-30],'ground')"
+  const scene=P.build(code),solid=P.build(code,{coarse:true,spots:scene.spots})
+  for(const p of solid.parts)assert.ok([...p.p,...p.size].every(Number.isFinite))
+  const result=R.luau(scene,{solid,withTerrain:false})
+  assert.ok(result.parts>1)
+  assert.equal(scene.land,undefined)
+  assert.ok(JSON.parse(R.gltf(scene,{only:'models'}).text).meshes.length>0)
+})
+
+test('detail registration finds the correcting translation and abstains in a blank patch',()=>{
+  const D=require('./make/detail.cjs'),a=im.blank(128,128),b=im.blank(128,128),r=[15,15,112,112]
+  for(let i=0;i<140;i++){
+    const x=24+(i*27)%78,y=24+(i*11)%67
+    a.rgb.fill(240,3*(y*128+x),3*(y*128+x+1))
+    b.rgb.fill(220,3*((y-3)*128+x+6),3*((y-3)*128+x+7))
+  }
+  const t=D.register(D.gradient(a),D.gradient(b),128,128,r)
+  assert.ok(t.reliable&&t.score<=1)
+  assert.deepEqual([t.dx,t.dy],[-6,3])
+  assert.equal(D.register(D.gradient(im.blank(128,128)),D.gradient(b),128,128,r).reliable,false)
+  const q=D.details(a,b,[{name:'trim',rect:[.1,.1,.9,.9]}])
+  assert.ok(q.paper.rgb.length>0&&q.rows[0].reliable)
+})
+test('detail objective protects local contrast even when the average color improves',()=>{
+  const {structure,improves}=require('./make/refine.cjs')
+  const a=Array.from({length:768},(_,i)=>i%6?0:50)
+  assert.equal(structure(a,a,16,16),0)
+  assert.ok(structure(a,a.map(x=>50-x),16,16)>1)
+  const f={error:4,objective:6,structure:2,areas:[{error:5}]}
+  assert.equal(improves({...f,error:3,objective:5,structure:4},f,f),false)
+  assert.equal(improves({...f,error:3,objective:5},f,f),true)
+})
+test('detail fronds share forms, have a lighter phone variant and a solid fallback',()=>{
+  const code="photo({aspect:1});grid(300,300);repeat(9,i=>frond({at:[i,8,-22],r:1,h:2}))"
+  const a=run(code),b=run(code,{phone:true}),c=run(code,{coarse:true})
+  assert.ok(Object.keys(a.forms).length<=3)
+  assert.ok(a.forms[a.parts[0].form].f.length>b.forms[b.parts[0].form].f.length)
+  assert.ok(c.parts.every(p=>p.k==='ball'&&p.size.every(Number.isFinite)))
+  assert.throws(()=>run('frond({h:0})'),/positive/)
+})
+test('detail lamp order has no influence on a lit wall',()=>{
+  const rgb=lights=>{
+    const s=run("photo({aspect:1});box([14,14,1],[0,0,-12],'wall');"+lights.join(''))
+    return render.draw(render.prepare(s,{shadow:256}),render.lensCam(s.photo),96,96).rgb
+  }
+  const a="ball(.1,[1,6,-9],'#ff8011 Neon',{a:1,light:[10,5]});"
+  const b="ball(.1,[-1,6,-9],'#0044ff Neon',{a:1,light:[10,4]});"
+  assert.deepEqual(rgb([a,b]),rgb([b,a]))
+  assert.notDeepEqual(rgb([a]),rgb([a,b]))
+})
+
+test('detail contrast above the original tolerance rejects a lower aggregate error',()=>{
+  const m=require('./make/refine.cjs')
+  const f={objective:5,error:4,structure:1,areas:[{error:4},{error:2}]}
+  assert.equal(m.improves({...f,objective:4,error:3,areas:[{error:3},{error:2.2}]},f,f),false)
+  const a=Array.from({length:12},(_,i)=>i===0?80:0),b=Array(12).fill(0)
+  for(let i=0;i<4;i++)b[3*i]=20
+  const r=m.measure(a,b,2,2,[{name:'frame',rect:[0,0,1,1]}])
+  assert.ok(r.areas[0].range>30)
+})
+test('detail inclined beam and opaque floor give finite camera colors and exportable geometry',()=>{
+  const s=run("photo({aspect:1});box([50,1,50],[0,-1,-15],'ground');group('Sun',{at:[0,-2,-20],tilt:[0,36]},()=>beam({r:1.6,h:32,top:.6}))")
+  const pic=render.draw(render.prepare(s,{shadow:256}),render.lensCam(s.photo),128,128)
+  assert.ok(pic.rgb.some(x=>x>64))
+  assert.equal(pic.rgb.length,128*128*3)
+  assert.equal(s.land,undefined)
+  assert.ok(s.parts.some(p=>p.ray&&Math.abs(p.r[1])>.4))
+})
+
+test('detail mouldings hold a constant reveal on corners and export rectangular solids',()=>{
+  const {moulding}=require('./make/shapes.cjs')
+  const p=[[0,0,0],[6,0,0],[6,0,0],[6,2,0]]
+  const a=moulding(p,{width:2,depth:.6})
+  assert.equal(a.solids.length,2)
+  assert.deepEqual(a.v.slice(12,15),[7,-1,-.3])
+  assert.throws(()=>moulding(p,{depth:0}),/Positive/)
+  assert.throws(()=>moulding(p,{profile:'other'}),/profile/)
+  assert.throws(()=>moulding([[1,1,0],[1,1,0]]),/few distinct/)
+  assert.throws(()=>moulding([[1,1,0],[2,2,1]]),/planar/)
+  assert.throws(()=>moulding([[1,1,0],[2,2,0],[1,1,0]]),/back/)
+  const c=moulding([...p,[0,0,0]],{profile:'step',closed:true})
+  assert.equal(c.f.length,3*8*2*3)
+  assert.ok(c.v.every(Number.isFinite))
+  const code="photo({aspect:1});const g=grid(240,240);g.moulding([[60,200],[60,40,125,12],[187,40,187,200]],24,{width:.22,depth:.38,profile:'step',ry:26})"
+  const full=run(code),phone=run(code,{phone:true})
+  assert.ok(phone.parts[0].f.length<full.parts[0].f.length)
+  const plain=R.native(run(code,{coarse:true}))
+  assert.ok(plain.length>2)
+  for(const p of plain){
+    assert.equal(p.k,'box')
+    assert.ok(Math.abs(p.size[0]-.22)<1e-7&&Math.abs(p.size[2]-.38)<1e-7)
+    assert.ok([...p.p,...p.r,...p.size].every(Number.isFinite))
+  }
+})
+test('detail subfrustum matches the full image away from the optical axis',()=>{
+  const {windowCamera}=require('./make/zoom.cjs')
+  const scene=run("photo({aspect:1.5,roll:13,horizon:.59});const g=grid(192,128);g.panel([[8,20],[72,19],[45,78]],21)")
+  const cam=render.lensCam(scene.photo),P=render.prepare(scene),opts={ss:1,ids:true,ao:false}
+  const all=render.draw(P,cam,192,128,opts).id
+  const tile=render.draw(P,windowCamera(cam,192,128,[3,14,83,90]),80,76,opts).id
+  assert.ok(new Set(tile).size>1)
+  let errors=0
+  for(let i=0;i<tile.length;i++)if(tile[i]!==all[(14+Math.floor(i/80))*192+3+i%80])errors++
+  assert.ok(errors<3,'shifted pixels '+errors)
+})
+test('detail zoom validates rectangles and compares three scales from the CLI',async t=>{
+  const {windows}=require('./make/zoom.cjs')
+  assert.throws(()=>windows('// zoom ../x 0 0 10 10',null,20,20),/Unique/)
+  assert.throws(()=>windows('// zoom x 0 0 10 10\n// zoom X 5 5 15 15',null,20,20),/Unique/)
+  for(const r of [[1,1,21,20],[1,2,2,11],[1,1.1,20,20]])assert.throws(()=>windows('',r,20,20),/box/)
+  const dir=folder(t),file=path.join(dir,'piece.js')
+  fs.writeFileSync(path.join(dir,'test.png'),picture(180,160))
+  fs.writeFileSync(file,"// zoom rib 3 5 51 69\nphoto('test.png');box([2,8,1],[-3,1,-18],'wall')")
+  await cli(dir,'zoom',file)
+  const [q]=JSON.parse(fs.readFileSync(path.join(dir,'piece.zoom.json')))
+  assert.equal(q.name,'rib')
+  assert.deepEqual(q.levels.map(l=>l.width),[48,24,12])
+  assert.equal(im.read(path.join(dir,'piece.zoom.rib.png')).w,516)
+  await cli(dir,'zoom',file,'--box','10,10,43,50')
+  assert.ok(fs.existsSync(path.join(dir,'piece.zoom.crop.png')))
+})
+test('detail refine limits local regressions inside named zoom boxes',()=>{
+  const {improves}=require('./make/refine.cjs')
+  const f={error:3,objective:4,structure:2,areas:[{error:3}],details:[{error:2}]}
+  assert.equal(improves({...f,objective:3,details:[{error:2.2}]},f,f),false)
+  assert.equal(improves({...f,objective:3,details:[{error:2.04}]},f,f),true)
+})
+
+test('detail tile matcher recovers fractional translation and scale under exposure drift',()=>{
+  const im=require('./make/image.cjs'),T=require('./make/tiles.cjs')
+  function sample(dx,dy,k,gain=1){
+   const p=im.blank(180,160)
+   for(let y=0;y<160;y++)for(let x=0;x<180;x++){
+    const i=3*(y*180+x),a=(x-90)*k+dx,b=(y-80)*k+dy
+    const light=25+140*Math.exp(-((a+19)**2+(b-21)**2)/58)+
+     (Math.abs(a-20)<6&&Math.abs(b+7)<25?166:0)+(Math.abs(a+b+8)<4&&a<6&&a>-29?135:0)
+    p.rgb.fill(Math.min(255,Math.round(light*gain)),i,i+3)
+   }
+   return p
+  }
+  const rect=[42,32,139,129],ref=sample(0,0,1)
+  for(const [dx,dy,k] of [[0,0,1],[9,-5,1.1],[-13,8,.9],[18,10,1],[2.5,-4.5,1.04]]){
+    const m=T.matcher(ref,sample(dx,dy,k,.78))(rect)
+    assert.ok(m.reliable)
+    assert.equal(m.dx,dx);assert.equal(m.dy,dy)
+    assert.ok(Math.abs(m.scale-k)<.011)
+  }
+  const flat=im.blank(180,160)
+  assert.ok(!T.matcher(flat,flat)(rect).reliable)
+  const repeat=im.blank(180,160)
+  for(let i=0;i<180*160;i++)repeat.rgb.fill(((i%180>>3)+(Math.floor(i/180)>>3))%2*200,i*3,i*3+3)
+  assert.ok(!T.matcher(repeat,repeat)(rect).reliable)
+})
+test('detail contour distances span tiles and distinguish missing and extra edges',()=>{
+  const {contours}=require('./make/tiles.cjs')
+  const wall=x=>Float32Array.from({length:72*60*3},(_,i)=>i%3===0&&(i/3)%72>=x?80:0)
+  const a=wall(35),b=wall(38),empty=wall(80)
+  assert.equal(contours(a,a,72,60,2,2).mean,0)
+  const d=contours(a,b,72,60,2,2)
+  assert.equal(d.mean,2.5)
+  assert.equal(d.cells[0].extra,null)
+  assert.equal(d.cells[1].missing,null)
+  const miss=contours(a,empty,72,60,2,2)
+  assert.equal(miss.mean,miss.limit)
+  assert.equal(miss.mean,contours(empty,a,72,60,2,2).mean)
+})
+test('detail automatic tiles protect a small region without focus directives',()=>{
+  const {tiles}=require('./make/tiles.cjs'),{improves}=require('./make/refine.cjs')
+  const a=new Float32Array(120*80*3),b=a.slice()
+  b.fill(60,0,30)
+  const before={error:4,objective:5,structure:1,areas:[],grid:tiles(a,a,120,80,8)}
+  assert.ok(!improves({...before,error:3,objective:4,grid:tiles(a,b,120,80,8)},before,before))
+})
+
+test('detail bake isolates overlapping walls, backs and uncovered sky',()=>{
+  const B=require('./make/bake.cjs')
+  const p=im.blank(160,140,[43,70,135])
+  const scene=run("photo({aspect:160/140,horizon:.5});look({bakeSky:true});const g=grid(160,140);group('Back',()=>g.panel([[15,10],[145,10],[145,130],[15,130]],24));group('Front',()=>g.panel([[44,30],[120,30],[120,110],[44,110]],17))")
+  for(let y=30;y<110;y++)for(let x=44;x<120;x++)p.rgb.set([217,44,21],3*(160*y+x))
+  const model=B.bake(scene,p),img=B.preview(model,scene.look.sky)
+  const back=model.parts.find(a=>a.map&&a.name.startsWith('Back'))
+  assert.ok(back.map.rgb.every((v,i)=>i%3!==0||v===43))
+  assert.deepEqual([...img.rgb.slice(3*(70*160+61),3*(70*160+62))],[217,44,21])
+  assert.equal(model.report.textures,2)
+  assert.ok(model.parts.some(a=>a.name==='Atmosphere'))
+  assert.ok(model.parts.some(a=>a.name.includes('/ base')))
+  for(const part of model.parts)assert.ok(part.uv.every(Number.isFinite))
+})
+test('detail bake CLI emits a GLB with a camera, texture and valid buffer ranges',async t=>{
+  const d=folder(t),f=path.join(d,'arch.js')
+  fs.writeFileSync(path.join(d,'ref.png'),picture(240,200))
+  fs.writeFileSync(f,"photo('ref.png',{roll:8});box([6,9,6],[0,0,-15],'wall',{ry:23})")
+  await cli(d,'bake',f,'--viewer')
+  const b=fs.readFileSync(path.join(d,'arch.baked.glb'))
+  const html=fs.readFileSync(path.join(d,'arch.atelier.html'),'utf8')
+  assert.ok(html.includes(b.toString('base64')))
+  assert.ok(!html.includes('SETTINGS_JSON'))
+  await assert.rejects(cli(d,'draw',f,'--viewer'),/requires bake/)
+  assert.equal(b.readUInt32LE(0),0x46546c67)
+  assert.equal(b.readUInt32LE(8),b.length)
+  const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)))
+  assert.equal(j.cameras[0].perspective.aspectRatio,1.2)
+  assert.equal(j.images.length,1)
+  for(const v of j.bufferViews)assert.ok(v.byteOffset+v.byteLength<=j.buffers[0].byteLength)
+  assert.equal(im.read(path.join(d,'arch.baked.png')).h,200)
+  fs.writeFileSync(f,"box([1,1,1],[0,0,-10],'wall')")
+  await assert.rejects(cli(d,'bake',f),/requires photo/)
+})
+
+test('detail hidden walls use observed texture when enabled, preserving visible pixels',()=>{
+  const B=require('./make/bake.cjs'),p=im.blank(120,120,[51,83,134])
+  const s=run("photo({aspect:1,horizon:.5});look({extendTextures:true});box([9,8,4],[0,2,-20],'wall')")
+  const model=B.bake(s,p),back=model.parts.find(a=>a.name.includes('/ base'))
+  assert.ok(back.map.mirror)
+  assert.ok(back.map.rgb.every((x,i)=>x===[51,83,134][i%3]))
+  const b=B.encode(model),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)))
+  assert.equal(j.samplers[1].wrapS,33648)
+  assert.deepEqual([...B.preview(model,s.look.sky).rgb.slice(21780,21783)],[51,83,134])
+})
+
+test('detail patch completion only uses observed donors and preserves measured pixels',()=>{
+  const {complete}=require('./make/patches.cjs')
+  function trial(){
+    const p=im.blank(96,96),m=new Uint8Array(96*96),q=[]
+    for(let i=0;i<m.length;i++){
+      const x=i%96,y=Math.floor(i/96)
+      if(x>=38&&x<58&&y>=38&&y<58){m[i]=2;q.push(i);continue}
+      m[i]=1;p.rgb.set([x%8*30,y%8*30,93],i*3)
+    }
+    const original=p.rgb.slice()
+    assert.equal(complete(p,m,q,0),400)
+    assert.ok(q.every(i=>p.rgb[i*3]===i%8*30&&p.rgb[i*3+1]===Math.floor(i/96)%8*30))
+    for(let i=0;i<m.length;i++){
+      assert.equal(p.rgb[i*3+2],93)
+      if(m[i]===1)for(let c=0;c<3;c++)assert.equal(p.rgb[i*3+c],original[i*3+c])
+    }
+    return p.rgb
+  }
+  assert.deepEqual(trial(),trial())
+})
+
+test('detail sky matte removes connected spill but keeps isolated highlights',()=>{
+  const B=require('./make/bake.cjs'),p=im.blank(120,120,[51,83,134])
+  for(let i=0;i<120*120;i++)if(i<120*60||i===120*65+60)p.rgb.fill(240,i*3,i*3+3)
+  function render(keep){
+    const s=run("photo({aspect:1,horizon:.5});look({skyMatte:180,skyKeep:"+JSON.stringify(keep)+"});group('stone',()=>box([9,8,4],[0,2,-20],'wall'))")
+    return B.preview(B.bake(s,p),s.look.sky).rgb
+  }
+  const a=render([]),b=render(['stone'])
+  assert.equal(a[(55*120+60)*3],51)
+  assert.equal(a[(65*120+60)*3],240)
+  assert.equal(b[(55*120+60)*3],240)
+})
+
+test('detail clipped sky preserves the reference and exports nearest samplers',()=>{
+  const B=require('./make/bake.cjs'),p=im.blank(120,120)
+  for(let i=0;i<120*120;i++){
+    const x=i%120,y=Math.floor(i/120)
+    p.rgb.set([x,y<60+x%4?220:60,y],3*i)
+  }
+  const s=run("photo({aspect:1,horizon:.5});look({skyMatte:180,cutSky:true,skyTexture:true,bakeSky:true,pixelSampling:true,extendTextures:true});box([9,8,4],[0,2,-20],'wall')")
+  const model=B.bake(s,p),a=B.preview(model,s.look.sky)
+  assert.deepEqual(a.rgb,p.rgb)
+  const b=B.encode(model),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)))
+  assert.ok(j.textures.some(t=>j.samplers[t.sampler].magFilter===9728))
+  const z=B.buffers(model.parts,model.cam,120,120,model.report.triangles)
+  assert.equal(model.parts[z.id[z.I[55*120+60]]].name,'Atmosphere')
+  assert.notEqual(model.parts[z.id[z.I[70*120+60]]].name,'Atmosphere')
+})
+
+test('detail vertical fill preserves visible pixels and carries column colours behind occluders',()=>{
+ const B=require('./make/bake.cjs'),p=im.blank(160,120)
+ for(let i=0;i<19200;i++)p.rgb.set([i%160,90,160],i*3)
+ const s=run("photo({aspect:1.333333,horizon:.5});look({verticalFill:['cloth'],pixelSampling:true});group('cloth',()=>box([36,32,1],[0,-12,-20],'wall'));group('front',()=>box([5,3,1],[0,3,-14],'wall'))")
+ const model=B.bake(s,p),a=model.parts.find(p=>p.name==='cloth / photo').map
+ assert.ok(a.w>120&&a.h>90)
+ assert.equal(a.rgb[((60-a.t)*a.w+80-a.l)*3],80)
+ assert.deepEqual(B.preview(model,s.look.sky).rgb,p.rgb)
+})
+
+test('atelier embeds data without interpreting recipe titles as HTML or replacement patterns',()=>{
+  const {viewer}=require('./make/atelier.cjs')
+  const model={report:{w:200,h:160},cam:{pos:[0,0,0],dir:[0,0,-1]},parts:[{map:{},pos:[0,0,-19]}]}
+  const title='</script><img src=x> $&'
+  const html=viewer(model,Buffer.from('abc'),title).toString()
+  assert.ok(!html.includes('<img src=x>'))
+  const settings=JSON.parse(html.split('const settings=')[1].split('\n')[0])
+  assert.equal(settings.title,title)
+  assert.equal(settings.focus,19)
+})

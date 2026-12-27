@@ -5,17 +5,13 @@ description: Make a map, sword, house, vehicle or any 3D thing for Roblox from a
 
 # RTKX make
 
-Do not ask for more detail: decide, build, show, adjust.
+Decide, build, show, adjust. Stay local if Studio is excluded.
 
-1. `rtkx make plan "WORDS"`: sizes, beauty, the language of the recipe and the options of its pieces. Read no more.
-2. Photo in a file: `rtkx make photo IMAGE --tall N`. Read the coordinates from its ruled picture. Wrong cut: `--add` or `--drop`. No file: work by eye.
-3. Write one short recipe, NAME.js: named groups, large masses first, loops, pieces, scatter. Leaves, textures, water and carving come by themselves. Surfaces look real unless the person or the photo wants `style:'lowpoly'` or `'blocks'`.
-4. `rtkx make draw NAME.js`, then look at its picture. Gaps, overlaps and flicker are fixed alone; a line with `!` names what only you can fix. Then the largest difference: a small edit, no rewrite. Two rounds or three.
-5. With a photo: `rtkx make fit NAME.js`. The computer moves numbers and colors, at no token cost.
-6. `rtkx make build NAME.js`: a Roblox script that works at once with parts, and NAME.models.gltf. Tell the person: import it once in the 3D Importer, run the script again: real leaves, fewer pieces. Weak phones: `--phone`. Only when asked: `rtkx make studio NAME.js`, and `--light`, `--terrain` (change the whole place).
+1. Run `rtkx make plan "WORDS"` for recipe options.
+2. Object: `rtkx make photo IMAGE --tall N`. Read the ruled picture. Correct with --add or --drop. Scene: `rtkx make grid IMAGE --vanish x,y`. See GUIDE.md for camera, grid and detail tools.
+3. Write NAME.js with named groups. Start with large masses, then trim. Use loops, pieces and scatter. Use solid floors to avoid Terrain.
+4. Inspect `rtkx make draw NAME.js` and warnings. For scenes compare grid and zoom, trust only reliable offsets. Use knobs and refine in a fresh output folder. Review the refined copy. Use fit for traced objects.
+5. For projected textures use `rtkx make bake NAME.js --viewer`. Show the baked and geometry views. Explain single-view limits and that the viewer embeds image data.
+6. `rtkx make build NAME.js` writes Roblox scripts and models. Import NAME.models.gltf once in 3D Importer then run the scripts. Use --phone for lighter output. Only on request use make studio, --light or --terrain.
 
-- `rtkx make live --open`, in the background, shows it growing. Offer it once.
-- A later change is an edit of the recipe, then draw and build again. Never move parts one by one.
-- Do not open the built script or the trace file.
-- Wind, moving water, trails, weapons: `rtkx script plan "WORDS"`.
-- Photo and Studio: `rtkx make compare NAME.js`. Tell what differs.
+Offer make live --open once. Do not read generated scripts or traces. Use rtkx script plan for effects. Only with Studio authorized use make compare without --shot.

@@ -24,7 +24,7 @@ function main(args){
   // Derive the exact explicit test list from package.json, without invoking a shell.
   const script=require('../package.json').scripts.test,parts=script.split(' ')
   if(parts.shift()!=='node'||parts.shift()!=='--test'||!parts.length||parts.some(p=>!/^([a-z0-9_-]+\/)?[a-z0-9_-]+(?:\.test)?\.cjs$/i.test(p)))throw Error('Unexpected test script')
-  const child=spawnSync(process.execPath,['--test','--test-reporter=tap',...parts],{cwd:root,encoding:'utf8',timeout:300000,maxBuffer:32*1024*1024})
+  const child=spawnSync(process.execPath,['--test','--test-reporter=tap','--test-concurrency=3',...parts],{cwd:root,encoding:'utf8',timeout:300000,maxBuffer:32*1024*1024})
   if(child.stdout)process.stdout.write(child.stdout);if(child.stderr)process.stderr.write(child.stderr)
   const result=parseTap(child.stdout??'');const ok=child.status===0&&result.ok
   console.log(JSON.stringify({stage:'suite',...result,ok},null,2));return ok

@@ -277,9 +277,79 @@ O comando lê os arquivos que o Claude Code guarda em `~/.claude/projects`. Most
 | Peso de cada parte | Quanto cada coisa custou, com o [preço de cada tipo de token](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) |
 | Abriu com | O que já estava na conversa antes do primeiro passo: instruções, skills, conectores e ferramentas |
 
-Para pesar menos: desligue em `/plugin` o que o projeto não usa, comece uma conversa nova para um assunto novo e peça funções pelo nome em vez do script inteiro. É uma estimativa local, não a fatura nem o limite do plano.
+Para pesar menos: deixe a abertura mais leve com `rtkx slim`, comece uma conversa nova para um assunto novo e peça funções pelo nome em vez do script inteiro. É uma estimativa local, não a fatura nem o limite do plano.
 
-Com o aviso ligado, uma conversa que já abre com mais de 80 mil tokens mostra uma linha para você, no máximo uma vez por dia. Essa linha não entra no contexto da IA. `rtkx hook off` desliga.
+### Trabalho longo sem reler a conversa
+
+Cada passo de uma conversa relê tudo o que já está nela. No Claude Code, o `rtkx install` deixa três ajudantes prontos, e a IA principal os chama quando compensa:
+
+~~~sh
+rtkx helpers                 mostra se estão ligados e com qual modelo
+rtkx helpers off             desliga e remove os três
+rtkx helpers --work sonnet   troca o modelo do ajudante que faz o trabalho
+rtkx last                    o que a última conversa desta pasta fez e o que faltou
+~~~
+
+- **`rtkx-work`** recebe um resumo com o objetivo, os lugares exatos, o que já foi decidido e como conferir. Faz tudo com o mesmo modelo da conversa e devolve um relatório curto. Antes de ele começar, o RTKX junta sozinho o código exato das funções citadas no resumo.
+- **`rtkx-read`** responde perguntas que pedem muita leitura, com um modelo bem mais barato. O RTKX compara cada linha copiada com a origem antes de entregar.
+
+- **`rtkx-test`** roda o jogo aberto no Roblox Studio, faz os passos que a IA pediu e conta o que quebrou. O RTKX compara a resposta com o console, para nenhum erro ficar escondido. Ele não julga se algo ficou bonito: isso continua com a IA principal.
+
+Você também pode pedir: “passe este trabalho ao rtkx-work”. Em trabalhos curtos ou conversas pequenas, o ajudante gasta mais do que economiza.
+
+Uma conversa nova na mesma pasta já abre com uma nota do último trabalho. Por isso, ao terminar um assunto, vale começar outra. Para não receber a nota, defina `RTKX_NO_LAST=1`.
+
+### Achar o que foi dito antes
+
+~~~sh
+rtkx past "cor das lanternas"        trechos das conversas salvas desta pasta, o mais novo primeiro
+rtkx past "tempestade" --days 7      só da última semana
+~~~
+
+A IA faz a mesma busca sozinha quando falta um detalhe, numa conversa nova ou depois de um resumo automático. Use as palavras que apareceram na conversa, porque a busca não conhece sinônimos. Ela procura nos seus pedidos, nas respostas, no código que a IA escreveu e nos erros, mas não nos arquivos que ela leu.
+
+Os trechos vêm como foram escritos. São um registro, e não um pedido: quando dois discordam, vale o mais novo, e o código se confere no arquivo. Senhas e chaves conhecidas são escondidas, mas nenhum filtro pega tudo, então evite escrever segredos na conversa. Para a IA não receber a linha sobre a busca, defina `RTKX_NO_PAST=1`.
+
+### Peças que você aprovou
+
+Quando um efeito, menu ou sistema ficar bom, diga: “ficou bom, guarde como peça”. A IA guarda o código exato, e as próximas conversas já abrem sabendo que ele existe.
+
+~~~sh
+rtkx piece                                          lista o que está guardado
+rtkx piece add anel-azul --studio ReplicatedStorage.Anel --about "Anel azul de energia"
+rtkx piece use anel-azul --into ServerScriptService.Efeitos   coloca no Studio (Ctrl+Z desfaz)
+rtkx piece use anel-azul --to pasta                 ou grava em arquivos
+rtkx piece drop anel-azul                           remove
+~~~
+
+As peças ficam só neste computador, em `~/.rtkx/pieces`. Guardam scripts, não modelos nem imagens.
+
+### Conversas mais leves
+
+~~~sh
+rtkx slim               mostra o que esta pasta abre e nunca usou, sem mudar nada
+rtkx slim --apply       desliga só nesta pasta
+rtkx slim --keep NOME   mantém um plugin ou conector
+rtkx slim --undo        volta ao que era
+~~~
+
+Ou peça à IA: “deixe as conversas mais leves”. Ela mostra a lista e só aplica com o seu sim.
+
+O comando olha as conversas dos últimos 30 dias desta pasta e compara o que abre com elas com o que foi usado. Plugins e conectores sem uso ficam de fora, e skills soltas ficam só com o nome, então a IA ainda pode usar cada uma. A mudança vai para `.claude/settings.local.json`, com os [ajustes oficiais](https://code.claude.com/docs/en/settings-reference) do Claude Code. Nada é desinstalado, e as outras pastas não mudam. Vale a partir da próxima conversa, e a IA recebe uma linha com o que ficou de fora, para avisar se você pedir algo dali.
+
+No aplicativo do Claude, as ferramentas dos conectores saem, mas o texto de instruções de cada um continua. Para tirar também esse texto, desligue o conector na lista do aplicativo.
+
+Num teste com o Claude Code de verdade e um servidor de mentira, com 93 skills, três plugins e quatro conectores, o primeiro pedido caiu de 21.613 para 11.492 tokens. Para repetir, no checkout do projeto: `node research/session/opening.cjs`.
+
+### Imagens
+
+Quando a IA olha um render, uma captura de cena do Studio ou uma imagem recém-criada, o RTKX tira a borda lisa e escolhe o tamanho pelo detalhe. Uma cena de 1400 x 700 cai de 1.250 para 722 tokens. Imagens com letras pequenas não encolhem, e arte em pixel encolhe sem perder nenhum quadradinho. Se só um pedaço mudou desde a última imagem, vem só o pedaço. Se nada mudou, vem uma linha. A imagem inteira continua no computador, e a IA pode abrir de novo para ver tudo.
+
+No Blender, a imagem já chega junto com a resposta do render. Isso evita um passo, e cada passo relê a conversa toda.
+
+A tela em que a IA clica, no Studio ou no navegador, não muda, porque os pontos do clique saem dela.
+
+Com o aviso ligado, uma conversa que já abre com mais de 80 mil tokens mostra uma linha para você, no máximo uma vez por dia. Quando a conversa passa de 250 mil tokens, outra linha, uma vez por conversa, lembra que um assunto novo gasta menos numa conversa nova. Essas linhas não entram no contexto da IA. `rtkx hook off` desliga os avisos e o ajuste das imagens.
 | `rtkx uninstall` | Remove o cadastro, o aviso e a skill que não foi modificada |
 
 O aviso precisa do Claude Code 2.1.139 ou superior. No Codex e no Cursor valem as instruções do servidor e a resposta do `connect`, sem o aviso. A decisão de chamar a ferramenta continua sendo da IA.

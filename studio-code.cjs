@@ -61,6 +61,9 @@ async function lookup(host,a){
   const within=target_file??a.file,asked=typeof a.query==='string'&&/^[\w.]{3,}(?:\s*:\s*\d+(?:\s*[-:]\s*\d+)?|[:]\w+)?(?:\s*,\s*[\w.]{3,}(?:\s*:\s*\d+(?:\s*[-:]\s*\d+)?|[:]\w+)?)+$/.test(a.query.trim())?a.query.split(',').map(s=>s.trim()):a.query,list=S().names(asked)
   if(within!==undefined&&typeof within!=='string')throw Error('target_file is one script name')
   const docs=new Map(),kept=new Map(),searched=new Map()
+  const {rtkxFull,rtkxIfId}=base
+  delete base.rtkxFull
+  delete base.rtkxIfId
   // Candidates stay out of the snapshots. Only scripts that are shown push older ones out.
   function keep(d){
     if(!kept.has(d.target))kept.set(d.target,host.put(d.raw,d.target,{...base,target_file:d.target},d.sent))
@@ -111,7 +114,18 @@ async function lookup(host,a){
     if(!s)throw Error(name+': no script with this name')
     const light=await read(s.path),total=light.rows.length
     if(from<1||from>total||to<from)throw Error(plain(s.path)+' has '+total+' rows')
-    const d=keep(light),end=Math.min(to,total),picked=d.rows.slice(from-1,end).map(r=>r.replace(/\n$/,'')),F=require('./fold.cjs'),label=plain(s.path)
+    const d=keep(light),end=Math.min(to,total),label=plain(s.path)
+    if(rtkxIfId===d.id && !rtkxFull)return d.id+' '+label+' unchanged; recall '+from+'-'+end+others(s.also)
+    if(!rtkxFull && (end-from>=100 || d.bytes>6144)){
+      let stop=from-1,bytes=0
+      while(stop<end && stop-from<99){
+        bytes+=size(d.rows[stop])
+        if(bytes>4096 && stop>=from)break
+        stop++
+      }
+      if(stop<end)return d.id+' '+label+' rows '+from+'-'+stop+' of '+total+'. PARTIAL; search id or recall '+(stop+1)+'-'+end+'; params.rtkxFull for legacy range\n'+d.rows.slice(from-1,stop).join('')+others(s.also)
+    }
+    const picked=d.rows.slice(from-1,end).map(r=>r.replace(/\n$/,'')),F=require('./fold.cjs')
     // Asked for the whole script: long tables of numbers show their name and first row. A shorter range is always exact.
     let hide=end-from>=199?F.tables(picked).map(([a,b])=>[a+from-1,b+from-1]):[]
     if(hide.reduce((n,[a,b])=>n+picked.slice(a-from,b-from+1).join('').length,0)<3000)hide=[]

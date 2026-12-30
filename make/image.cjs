@@ -2,10 +2,11 @@
 // Pictures in and out: PNG here, JPEG with jpeg-js. Everything is {w,h,rgb,a?}.
 const zlib=require('node:zlib'),fs=require('node:fs')
 const crc=zlib.crc32
-function png({w,h,rgb}){
+// The sheets of RTKX already have the size that their detail needs. The mark tells look.cjs to leave them alone.
+function png({w,h,rgb},plain=false){
   const raw=Buffer.alloc((w*3+1)*h);for(let y=0;y<h;y++){const o=y*(w*3+1);raw[o]=y?2:0;for(let x=0;x<w*3;x++)raw[o+1+x]=y?rgb[y*w*3+x]-rgb[(y-1)*w*3+x]&255:rgb[x]}
   const chunk=(t,d)=>{const b=Buffer.alloc(d.length+12);b.writeUInt32BE(d.length);b.write(t,4,'latin1');d.copy(b,8);b.writeUInt32BE(crc(b.subarray(4,d.length+8)),d.length+8);return b},head=Buffer.alloc(13);head.writeUInt32BE(w);head.writeUInt32BE(h,4);head[8]=8;head[9]=2
-  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',head),chunk('IDAT',zlib.deflateSync(raw,{level:8})),chunk('IEND',Buffer.alloc(0))])
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',head),...plain?[]:[chunk('tEXt',Buffer.from('Software\0RTKX','latin1'))],chunk('IDAT',zlib.deflateSync(raw,{level:8})),chunk('IEND',Buffer.alloc(0))])
 }
 const LIMIT=120e6
 function readPng(b){
@@ -49,4 +50,4 @@ const G='A25755 B65656 C34443 D65556 E74647 F74644 G34553 H55755 I72227 J11152 K
 const GLYPH=Object.fromEntries(G.split(' ').map(s=>[s[0],[...s.slice(1)].map(Number)]))
 function text(p,s,x,y,k=2,c=[240,244,250]){for(const ch of String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase()){const g=GLYPH[ch]??(ch==='X'?GLYPH.x:null);if(g)g.forEach((r,j)=>{for(let i=0;i<3;i++)if(r>>2-i&1)for(let b=0;b<k;b++)for(let a=0;a<k;a++){const X=x+i*k+a,Y=y+j*k+b;if(X>=0&&Y>=0&&X<p.w&&Y<p.h)p.rgb.set(c,(Y*p.w+X)*3)}});x+=4*k}return x}
 function label(p,s,x,y,k=2){const w=String(s).length*4*k+k*3;for(let j=0;j<7*k;j++)for(let i=0;i<w;i++){const X=x+i,Y=y+j;if(X<p.w&&Y<p.h){const o=(Y*p.w+X)*3;for(let a=0;a<3;a++)p.rgb[o+a]*=.25}}text(p,s,x+k*2,y+k,k)}
-module.exports={png,read,resize,crop,blank,paste,text,label}
+module.exports={png,read,decode,resize,crop,blank,paste,text,label}

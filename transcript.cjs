@@ -10,21 +10,21 @@ const reread=model=>REREAD.find(([p])=>p.test(model))?.[1]??.1
 const folder=home=>path.join(process.env.CLAUDE_CONFIG_DIR||path.join(home??os.homedir(),'.claude'),'projects')
 const slug=dir=>path.resolve(dir).replace(/[^A-Za-z0-9]/g,'-')
 // Newest conversation of a project folder, or of any project.
-function newest({home,project,days=0,now=Date.now()}={}){
+function newest({home,project,days=0,now=Date.now(),min=2000}={}){
   const base=folder(home),dirs=project?[slug(project)]:(()=>{try{return fs.readdirSync(base)}catch{return []}})(),all=[]
   for(const d of dirs){
     let names=[];try{names=fs.readdirSync(path.join(base,d))}catch{}
-    for(const f of names)if(f.endsWith('.jsonl'))try{const s=fs.statSync(path.join(base,d,f));if(s.size>2000&&(!days||now-s.mtimeMs<days*86400000))all.push({file:path.join(base,d,f),at:s.mtimeMs})}catch{}
+    for(const f of names)if(f.endsWith('.jsonl'))try{const s=fs.statSync(path.join(base,d,f));if(s.size>min&&(!days||now-s.mtimeMs<days*86400000))all.push({file:path.join(base,d,f),at:s.mtimeMs})}catch{}
   }
   return all.sort((a,b)=>b.at-a.at)
 }
-// Width and height sit in the first bytes of a PNG and in a frame header of a JPEG. A picture costs about w*h/750 tokens.
-function picture(data){
+// Width and height sit in the first bytes of a PNG and in a frame header of a JPEG. A picture costs its squares of 28 points.
+function picture(data,model=''){
   try{
     const b=Buffer.from(String(data).slice(0,87384),'base64');let w=0,h=0
     if(b.readUInt32BE(0)===0x89504e47){w=b.readUInt32BE(16);h=b.readUInt32BE(20)}
     else for(let i=2;i<b.length-9;){if(b[i]!==255)break;if(b[i+1]>=0xc0&&b[i+1]<=0xc3){h=b.readUInt16BE(i+5);w=b.readUInt16BE(i+7);break}i+=2+b.readUInt16BE(i+2)}
-    if(w&&h){const k=Math.min(1,1568/Math.max(w,h),Math.sqrt(1.2e6/(w*h)));return Math.round(w*k*h*k/750)}
+    if(w&&h)return require('./look.cjs').tokens(w,h,!/haiku-4|sonnet-4|opus-4-[0-6]|claude-3/.test(model))
   }catch{}
   return 1500
 }
@@ -82,8 +82,8 @@ async function read(file,{count=s=>s.length/3.4}={}){
       for(const b of typeof m.content==='string'?[{type:'text',text:m.content}]:m.content??[]){
         if(b.type==='tool_result'){
           const kind=short(names.get(b.tool_use_id)??'?')
-          for(const x of typeof b.content==='string'?[{type:'text',text:b.content}]:b.content??[])x.type==='image'?add('picture',picture(x.source?.data)):add(kind,count(x.text??''))
-        }else if(b.type==='image')add('picture',picture(b.source?.data))
+          for(const x of typeof b.content==='string'?[{type:'text',text:b.content}]:b.content??[])x.type==='image'?add('picture',picture(x.source?.data,model)):add(kind,count(x.text??''))
+        }else if(b.type==='image')add('picture',picture(b.source?.data,model))
         else if(!e.isMeta)add('person',count(b.text??''))
       }
     }
@@ -137,6 +137,19 @@ function opening(file,bytes=4194304){
   }
   return null
 }
+// How much the conversation holds now, from the end of the file. 0 right after a summary: the old number no longer counts.
+function context(file,bytes=262144){
+  const fd=fs.openSync(file,'r');let text
+  try{const size=fs.fstatSync(fd).size,b=Buffer.alloc(Math.min(bytes,size));fs.readSync(fd,b,0,b.length,size-b.length);text=b.toString('utf8')}finally{fs.closeSync(fd)}
+  for(const line of text.split('\n').reverse()){
+    if(line.includes('"compact_boundary"'))try{if(JSON.parse(line).subtype==='compact_boundary')return 0}catch{}
+    if(!line.includes('"usage"')||!line.includes('"assistant"'))continue
+    let e;try{e=JSON.parse(line)}catch{continue}
+    const u=e.type==='assistant'&&!e.isSidechain&&!/synthetic/.test(e.message?.model??'')&&e.message?.usage
+    if(u)return (u.cache_creation_input_tokens??0)+(u.cache_read_input_tokens??0)+(u.input_tokens??0)
+  }
+  return 0
+}
 // Scripts read whole since the last summary, in the order of the first time.
 async function scriptsRead(file){
   let list=[]
@@ -150,4 +163,4 @@ async function scriptsRead(file){
   // The client can write the boundary before or after it calls the hook.
   return list.length?[...list]:list.before??[]
 }
-module.exports={read,report,opening,scriptsRead,newest,whole,reread,folder,slug,picture,STUDIO}
+module.exports={read,report,opening,scriptsRead,newest,whole,reread,folder,slug,picture,STUDIO,context}

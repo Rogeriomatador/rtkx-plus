@@ -4,6 +4,8 @@
 
 # RTKX Plus
 
+**0.8.0 local** | [Guia do Efficiency](CODEX-FINAL.md) | Teste offline com `rtkx codex-check`.
+
 ### [Ver o vídeo de conexão](https://github.com/Rogeriomatador/rtkx-plus/releases/latest/download/rtkx-connected.mp4) · [Testes no Windows e Linux](https://github.com/Rogeriomatador/rtkx-plus/actions/workflows/check.yml?query=branch%3Artkx%2Ftoken-adaptation-v07)
 
 Com esta versão instalada, peça **Conecte ao RTKX Plus** no chat do seu computador. Com `video: true`, o MCP devolve o vídeo e o endereço do painel 3D. A IA mostra o endereço quando você pedir. O player depende do cliente. Se o chat bloquear o botão, abra o endereço retornado em `dashboard` no mesmo computador. Mantenha o MCP ligado e evite compartilhar o endereço. Para abrir pelo terminal, use `rtkx dashboard local` com o nome do seu perfil.
@@ -24,9 +26,9 @@ A 0.7.0 é a versão estável. As seções marcadas como experimentais ainda pod
 
 Na sessão com 123 objetos do Blender, 200 registros retornados pelo Studio e uma função Luau, a economia foi de **82,4%** frente à 0.5.0. Em seis consultas pontuais a diferença foi de **2,1%**. Os dados compactados são verificados localmente. O teste mede tokens de ferramentas e dados, sem inferir qualidade do modelo ou gasto da conversa.
 
-## Criar mapas e objetos (beta 0.8)
+## Criar mapas e objetos
 
-[**Baixar a beta 0.8.0-beta.7**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.8.0-beta.7) · Para voltar à estável, `rtkx update --to 0.7.0`.
+[RTKX Plus 0.8.0 | Pacote local, teste e uso com Codex](CODEX-FINAL.md)
 
 Mande uma foto ou uma frase. A IA escreve uma receita curta, e o seu computador desenha, compara com a foto e ajusta as medidas sem gastar tokens.
 
@@ -94,7 +96,7 @@ Nas **23 tarefas sintéticas** do `rtkx token-bench` (o200k_base, nesta versão)
 
 Por isso a skill manda ler direto arquivos com menos de 6 KiB ou um único intervalo curto. Para reproduzir: `rtkx token-bench`. Dados: [adaptive07.json](docs/data/adaptive07.json) · [Método e limites](RESULTS.md).
 
-**Na conversa inteira, a economia é menor.** Os números acima comparam só o que passa pelo RTKX. Uma conversa também paga a própria abertura, a releitura dela a cada passo, as imagens e o que a IA escreve, e nisso o RTKX não mexe. Rode `rtkx cost` para ver os tokens reais da sua última conversa do Claude Code e a parte de cada coisa. [Como ler](GUIDE.md#custo-real-da-conversa)
+**Na conversa inteira, a economia é menor.** Os números acima comparam só o que passa pelo RTKX. Uma conversa também paga a própria abertura, a releitura dela a cada passo, as imagens e o que a IA escreve. `rtkx slim` tira da abertura o que a pasta nunca usou, e as imagens de cena chegam menores. O texto que a IA escreve e a releitura do que já foi dito continuam. Rode `rtkx cost` para ver os tokens reais da sua última conversa do Claude Code e a parte de cada coisa. [Como ler](GUIDE.md#custo-real-da-conversa)
 
 **A sua economia** · Com `--memory local --meter o200k_base`, rode `rtkx savings` (todo o histórico) ou `rtkx savings local 7` (últimos 7 dias). O resultado mostra tokens economizados, porcentagem, consumo e a operação que mais gasta, com tokens por chamada. O painel 3D mostra o mesmo em **Consumo**, na lista **Onde os tokens vão**. É uma estimativa local: cada captura conta como fonte, inclusive releituras, e não é a fatura. Nada disso sai do seu computador.
 

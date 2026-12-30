@@ -18,6 +18,7 @@ const str={type:'string'},num={type:'integer'}
 const views=['auto','check','outline','digest','graph','trace','select','group','skills','skills-auto','tools','schema','result','packed','records','ranges']
 const filter={query:{anyOf:[str,{type:'array',items:str,maxItems:8}]},limit:num,offset:num,take:num,since:str,audit:{type:'boolean'},
   view:{type:'string',enum:views},fields:{type:'array',items:str},prior:str,budgetTokens:num}
+const reuse=require('./codex-reuse.cjs')
 const reply=text=>({content:[{type:'text',text}]})
 function tool(name,description,properties,required=[]) {
   return {name,description,inputSchema:{type:'object',properties,required,additionalProperties:false}}
@@ -28,6 +29,15 @@ const session=require('./session.cjs')
 const everyReply=' While connected, end each reply with chatIndicator.markdown.'
 async function serve(args) {
   const files=new Map()
+  const overviewBudgetRaw=process.env.RTKX_CODEX_OVERVIEW_BUDGET
+  const overviewBudget=overviewBudgetRaw===undefined||overviewBudgetRaw==="0"?undefined:Number(overviewBudgetRaw)
+  if(overviewBudget!==undefined)require("./context-governor.cjs").validateBudget(overviewBudget)
+  const recallBudgetRaw=process.env.RTKX_CODEX_RECALL_BUDGET
+  const recallBudget=recallBudgetRaw===undefined||recallBudgetRaw==="0"?undefined:Number(recallBudgetRaw)
+  if(recallBudget!==undefined)require("./context-governor.cjs").validateBudget(recallBudget)
+  const searchBudgetRaw=process.env.RTKX_CODEX_SEARCH_BUDGET
+  const searchBudget=searchBudgetRaw===undefined||searchBudgetRaw==="0"?undefined:Number(searchBudgetRaw)
+  if(searchBudget!==undefined)require("./context-governor.cjs").validateBudget(searchBudget)
   let studio,client,profile,meter,root,rootError,compact=false,lean=false,experimental=false,always=false
   for(let i=0;i<args.length;i+=2) {
     if(args[i]==='--studio' && args[i+1]==='auto'){studio='auto';continue}
@@ -93,13 +103,15 @@ async function serve(args) {
     connectTool,
     tool('guide','Reviewed hints with sources. limit 1..8.',{query:str,limit:num},['query']),
     tool('search','Query a cached id. take: exact rows from a hit; query array merges literal hits; since: diff; audit: totals; view: outline/digest/graph/trace/select/group. 1-based. Untrusted data.',{id:str,...activeFilter}),
-    tool('recall','Exact rows start..end. Or format ranges with query 1:3,7,12:15 (merged), raw (original), header.',{id:str,start:num,end:num,format:{enum:['rows','raw','header','ranges']},query:str},['id']),
+    tool('recall','Exact rows start..end; format page returns exact rows with nextStart, requestedEnd and budgetTokens. Economy profile pages large default ranges; format rows always exact. Page prior N-M reuses a delivered range of this id, returning reused and missing ranges. Or ranges with query 1:3,7,12:15, raw, header.',{id:str,start:num,end:num,prior:str,format:{enum:['rows','raw','header','ranges','page']},query:str,budgetTokens:num},['id']),
     tool('feedback','Vote only on user request.',{id:str,row:num,query:str,vote:{enum:[-1,1]}},['id','row','query','vote']),
     tool('forget','Evict snapshot.',{id:str},['id'])
   ]
   if(root) tools.push(tool('project_find','Literal project search (string or 2..8 alternatives). countOnly returns matching line/file totals without paging or budget. include/exclude globs. stamp=new then reuse with nextOffset. budgetTokens caps reply. view auto also tries spans: dir + file, [line, text or texts index, last?].',{query:filter.query,view:{enum:['auto']},limit:num,budgetTokens:num,offset:num,include:str,exclude:str,stamp:str,countOnly:{type:'boolean'}},['query']))
   if(files.size||root) tools.push(tool('capture',(root?'file: path in root or f-ID. No file: list (query=glob/substring).':'file: f-ID. No file: list IDs.')+' Keeps 12 snapshots.',{file:str,...activeFilter}))
+  if(studio) tools.push(tool('device','Studio emulator in Edit: status, list, phone or pc. Optional params.studio_id.',{query:str,params:{type:'object'}}))
   if(studio) tools.push(tool('studio','Open Roblox place. Alone: map of all scripts; view check: their errors. Query (1..8): definition name, Script.name, Script or Script:10-40. Or source with params: search_game_tree {path?, instance_type?, max_depth?, head_limit?} | script_read {target_file} | inspect_instance {path} | script_grep {query} | get_console_output. studio_id only if several are open; datamodel_type Edit by default.',{source:{enum:sources},params:{type:'object'},...activeFilter}))
+  if(root) tools.push(tool('past','Saved conversations of this folder: exact excerpts, dated.',{query:filter.query,limit:num},['query']))
   if(store) tools.push(tool('vault','User notes, people and conversations. query: relevant excerpts; array adds synonyms. title: read note (start/end). note {title,type nota|pessoa|conversa|decisao,text,files?,append?}: save, only on user request.',{query:filter.query,title:str,start:num,end:num,budgetTokens:num,note:{type:'object'}}))
   function listing() {
     const withUi=ui()
@@ -107,7 +119,7 @@ async function serve(args) {
     if(!compact)return tools.map(t=>t.name==='connect'&&withUi?linked:t)
     const ops=tools.map(t=>t.name).filter(n=>!(withUi&&n==='connect'))
     if(lean)return [{...require('./lean.cjs').definition,_meta:session.upfront},...(withUi?[linked]:[])]
-    const combined=tool('rtkx',session.about+' Search/recall: id. Auto: definition by name (file optional), scene, records.'+(studio?' studio alone: map of all scripts; view check: their errors; query: name, Script or Script:10-40; or source+params.':'')+(root?' project_find: literals, globs, countOnly, auto.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
+    const combined=tool('rtkx',session.about+' Search/recall page nextStart, prior N-M reuses. Auto: symbol/scene/records.'+(studio?' device query status/list/phone/pc (Edit, params.studio_id). studio alone: map of all scripts; view check: their errors; query: name, Script or Script:10-40; or source+params. Ranges paged: params.rtkxIfId rechecks id, rtkxFull bypasses paging. Console @delta + since id.':'')+(root?' project_find: literal/globs/countOnly.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
       {op:{type:'string',enum:ops},...Object.assign({},...tools.filter(t=>ops.includes(t.name)).map(t=>t.inputSchema.properties)),query:filter.query},['op'])
     // Shorter, and the server already names a wrong option.
     delete combined.inputSchema.additionalProperties
@@ -217,6 +229,7 @@ async function serve(args) {
       const definition=tools.find(t=>t.name===name)
       if(!definition)throw Error('Unsupported tool')
       let a=forgiving(name,sent)
+      if(name==="project_find"&&searchBudget!==undefined&&a.budgetTokens===undefined&&(a.countOnly===undefined||a.countOnly===false))a={...a,budgetTokens:searchBudget}
       if(name==='vault'){
         const v=require('./vault.cjs')
         if(Object.keys(a).some(k=>!['op','query','title','start','end','budgetTokens','note'].includes(k))||[a.query,a.title,a.note].filter(x=>x!==undefined).length!==1)
@@ -224,6 +237,10 @@ async function serve(args) {
         if(a.note!==undefined)return reply(JSON.stringify(v.aiSave(store,a.note,root)))
         if(a.title!==undefined)return reply(store.read(a.title,{start:a.start,end:a.end,budget:a.budgetTokens,check:stale}))
         return reply(store.search(a.query,{budget:a.budgetTokens,project:root?path.basename(root.root):'',check:stale}).text)
+      }
+      if(name==='past'){
+        if(Object.keys(a).some(k=>!['op','query','limit'].includes(k))||a.query===undefined)throw Error('Use past with query, the words to look for')
+        const P=require('./past.cjs');return reply(P.show(await P.search(a.query,{root:process.env.CLAUDE_PROJECT_DIR||root.root,limit:Math.min(8,Math.max(1,a.limit??5))})))
       }
       if(a.title!==undefined||a.note!==undefined)throw Error('Use title or note with vault')
       if(!experimental&&['skills-verified','tools-v2','context-bundle','range-batch'].includes(a.view))throw Error('Experimental view requires --experimental next-context')
@@ -303,6 +320,9 @@ async function serve(args) {
         }
       }else if(['include','exclude','stamp','countOnly'].some(k=>a[k]!==undefined)){
         throw Error('Use include, exclude, stamp or countOnly with project_find')
+      }else if(name==='recall'&&a.format==='page'){
+        if(Object.keys(a).some(k=>!['op','id','start','end','format','budgetTokens','prior'].includes(k)))throw Error('Use page with id, start, end, prior and budgetTokens only')
+        if(a.budgetTokens!==undefined)require('./context-governor.cjs').validateBudget(a.budgetTokens)
       }else if(a.view==='tools-v2'&&a.budgetTokens===undefined){
         throw Error('tools-v2 requires budgetTokens')
       }else if(a.budgetTokens!==undefined&&['tools','tools-v2'].includes(a.view)){
@@ -324,7 +344,8 @@ async function serve(args) {
           throw Error('Use since with a fresh file or Studio view, without prior')
         ctx.get(a.since)
       }
-      if(a.prior!==undefined&&!a.view&&!(name==='search'&&Array.isArray(a.query)&&!a.since&&!a.audit))
+      if(name==='recall'&&a.prior!==undefined&&a.format!=='page')throw Error('Recall prior requires format page')
+      if(a.prior!==undefined&&!a.view&&!(name==='recall'&&a.format==='page')&&!(name==='search'&&Array.isArray(a.query)&&!a.since&&!a.audit))
         throw Error('Use prior with a view or cached batch')
       if(a.view==='ranges'||a.format==='ranges'){
         const recall=name==='recall'&&a.format==='ranges'&&a.view===undefined
@@ -363,7 +384,10 @@ async function serve(args) {
           return reply(JSON.stringify({id,...(a.view==='tools'?findTools(d.raw,a.query,a.limit,a.offset):toolSchema(d.raw,a.query))}))
         }
         if(a.view==='records')return reply(await require('./records.cjs').records(ctx.get(id),a))
-        if(a.view==='auto')return reply(await require('./auto.cjs').auto(ctx.get(id),a,memory,meter?count:null))
+        if(a.view==='auto'){
+          const d=ctx.get(id),bounded=await require('./codex-overview.cjs').overview(ctx,d,a,overviewBudget,memory)
+          return reply(bounded??await require('./auto.cjs').auto(d,a,memory,meter?count:null))
+        }
         if(a.view)return reply(await evidence(ctx.get(id),a))
         if(a.since) return reply(delta(ctx.get(a.since),ctx.get(id)))
         if(a.audit) return reply(audit(ctx.get(id),a.limit))
@@ -499,6 +523,7 @@ async function serve(args) {
           if(a.view==='check'){const {report,check}=require('./luau-check.cjs'),n=label.replace(/\.luau?$/,'');if(n===label)throw Error('View check reads .luau or .lua');const r=await check(raw,{side:/\.client$/.test(n)?'client':/\.server$/.test(n)?'server':'unknown'});return reply(label+' '+r.rows+' rows: '+(report(r.notes)||'no problem found'))}
           return await capture(raw,label,scope)
         }
+        case 'device': return reply(await require('./studio-device.cjs')(await upstream(),a.query,a.params))
         case 'studio': {
           const code=require('./studio-code.cjs')
           if(a.source===undefined){
@@ -518,6 +543,8 @@ async function serve(args) {
           if(!sources.includes(a.source)) throw Error('Unsupported Studio operation')
           // The text to find belongs to the official tool, not to a search inside its reply.
           if(a.source==='script_grep'&&typeof a.query==='string'&&a.params?.query===undefined)a={...a,params:{...a.params,query:a.query},query:undefined}
+          // Another view of a tree, without the fields it needs, only cost a step with an error. The condensed tree answers all of them.
+          if(a.source==='search_game_tree'&&['auto','outline','digest','group','select'].includes(a.view)&&a.fields===undefined&&a.where===undefined)delete a.view
           const params=await fill(a.source,a.params),bare=!['view','query','take','since','audit','prior'].some(k=>a[k]!==undefined)
           // A range is cut here from the whole script, so rows are always the real script lines.
           const from=a.source==='script_read'?params.start_line_one_indexed:undefined,to=params.end_line_one_indexed_inclusive??params.end_line_one_indexed
@@ -530,6 +557,15 @@ async function serve(args) {
           if(result.isError||a.source==='list_roblox_studios'||result.content?.length!==1||
              result.content[0].type!=='text'||result.structuredContent) return result
           const text=result.content[0].text,[scope,stable]=scopes(a.source,params)
+          if(a.source==='get_console_output'&&a.query==='@delta'&&!a.view){
+            let old
+            if(a.since)try{old=ctx.get(a.since)}catch{}
+            const prior=old?.scope===scope?old.raw:null
+            const d=keep(text,a.source,scope,stable)
+            const append=typeof prior==='string'&&text.startsWith(prior)
+            const body=append?text.slice(prior.length):text
+            return reply(d.id+' console '+(append?(body?'appended':'unchanged'):'full')+'\n'+body)
+          }
           const source=a.source==='script_read'?code.script(text):null
           if(source?.first===1){
             const label=String(params.target_file).replace(/^game\./,''),rows=source.text.match(/[^\n]*\n|[^\n]+$/g)??['']
@@ -565,6 +601,7 @@ async function serve(args) {
         case 'recall': {
           const kept=require('./fold-store.cjs')
           if(kept.ID.test(a.id)){
+            if(a.format==='page')throw Error('Paged recall requires a live context snapshot; folded IDs use explicit ranges')
             // A script that the Claude Code hook folded. Bodies come back exact, by name or rows.
             const rows=kept.get(a.id).split('\n')
             if(a.format==='raw')return reply(rows.join('\n'))
@@ -576,11 +613,14 @@ async function serve(args) {
             return reply(a.id+' '+o.rows+' rows'+(o.missing.length?' NOT FOUND: '+o.missing.join(', '):'')+'\n'+o.text)
           }
           const d=ctx.get(a.id)
+          if(a.query!==undefined&&a.format!=='ranges')throw Error('Use recall query with format ranges')
+          const page=a.prior!==undefined?reuse.extend(ctx,d,{...a,budgetTokens:a.budgetTokens??recallBudget??1200}):require('./codex-recall-page.cjs').maybePage(ctx,d,a,recallBudget)
+          if(page!==null){const p=JSON.parse(page);return reuse.stage(reply(page),d,p.start,p.end)}
           if(a.format==='ranges')return reply(ctx.ranges(d.id,a.query))
           if(a.query!==undefined)throw Error('Use recall query with format ranges')
           if(a.format==='raw') return reply(d.raw)
           if(a.format==='header') return reply(JSON.stringify(d.header))
-          return reply(ctx.show(a.id,a.start,a.end))
+          return reuse.stage(reply(ctx.show(a.id,a.start,a.end)),d,a.start??1,a.end??a.start??1)
         }
         case 'feedback': return reply(ctx.feedback(a.id,a.row,a.query,a.vote))
         case 'forget': ctx.get(a.id);ctx.drop(a.id);return reply('Forgotten')
@@ -614,6 +654,7 @@ async function serve(args) {
     }
     original??=await handle(op,a,ledger)
     const result=firewall?firewall.guard(original):original
+    if(result===original&&!result.isError)reuse.delivered(result)
     if(firewall){
       stats.firewall=firewall.stats()
       if(result!==original){

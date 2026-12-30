@@ -61,17 +61,36 @@ async function server(t){
   await c.connect(new StdioClientTransport({command:process.execPath,args:[path.join(__dirname,'rtkx.cjs'),'mcp','--tools','compact','--studio',launcher(home,{scripts:job.scripts})],env:{...process.env,HOME:home,USERPROFILE:home,RTKX_NO_UPDATE_CHECK:'1'},stderr:'ignore'}))
   t.after(()=>c.close());return {home,call:async a=>{const r=await c.callTool({name:'rtkx',arguments:a});return r.content[0].text}}
 }
+test('Studio default paging restores both long source and numeric tables exactly through the same snapshot',async t=>{
+  const {call}=await server(t)
+  for(const name of ['Machines','Moves']){
+    const raw=source(name),lines=raw.split('\n'),query=name+':1-'+lines.length
+    const first=await call({op:'studio',query})
+    const m=/^(\w+) .+ rows 1-(\d+) of (\d+)\. PARTIAL; search id or recall (\d+)-(\d+);/.exec(first)
+    assert.ok(m,first.slice(0,125))
+    const [,id,stop,total,next,end]=m
+    assert.equal(+total,lines.length);assert.equal(+next,+stop+1);assert.equal(+end,+total)
+    assert(+stop<=100&&+stop<+total)
+    const shown=first.split('\n').slice(1).join('\n')
+    assert.equal(shown,lines.slice(0,+stop).join('\n'))
+    const tail=await call({op:'recall',id,start:+next,end:+total,format:'rows'})
+    assert.equal(shown+'\n'+tail,raw)
+    assert.equal(await call({op:'recall',id,format:'raw'}),raw)
+    const unchanged=await call({op:'studio',query,params:{rtkxIfId:id}})
+    assert(unchanged.startsWith(id+' ')&&unchanged.includes('unchanged; recall 1-'+total))
+  }
+})
 test('a long script comes in replies that Claude Code keeps in the conversation, and nothing is lost',async t=>{
   const {call}=await server(t),all=source('Machines'),rows=all.split('\n').length
-  const one=await call({op:'studio',query:'Machines:1-'+rows}),next=/NEXT, in another call: (Machines:\d+-\d+)/.exec(one)[1];assert.ok(one.length<49000,one.length)
-  const two=await call({op:'studio',query:next});assert.equal((one.split('\n').slice(1).join('\n')+'\n'+two.split('\n').slice(1).join('\n')).trim(),all.trim())
-  const many=await call({op:'studio',query:'Harbor:1-700, Market:1-500, Weather:1-200, Harbor:1-20'});assert.ok(many.length<50500,many.length);assert.ok(many.includes('NOT SENT, one reply holds 47000 characters. Ask in another call: Market:1-500'));assert.ok(many.includes('Weather rows 1-200'))
+  const one=await call({op:'studio',params:{rtkxFull:true},query:'Machines:1-'+rows}),next=/NEXT, in another call: (Machines:\d+-\d+)/.exec(one)[1];assert.ok(one.length<49000,one.length)
+  const two=await call({op:'studio',params:{rtkxFull:true},query:next});assert.equal((one.split('\n').slice(1).join('\n')+'\n'+two.split('\n').slice(1).join('\n')).trim(),all.trim())
+  const many=await call({op:'studio',params:{rtkxFull:true},query:'Harbor:1-700, Market:1-500, Weather:1-200, Harbor:1-20'});assert.ok(many.length<50500,many.length);assert.ok(many.includes('NOT SENT, one reply holds 47000 characters. Ask in another call: Market:1-500'));assert.ok(many.includes('Weather rows 1-200'))
   assert.match(await call({op:'studio',query:'Traffic.applyDoor0,Traffic.checkLamp1'}),/function Traffic\.applyDoor0[\s\S]*function Traffic\.checkLamp1/)
 })
 test('the whole of a data script names its tables, and a range is exact',async t=>{
-  const {call}=await server(t),all=source('Moves').split('\n'),r=await call({op:'studio',query:'Moves:1-'+all.length})
+  const {call}=await server(t),all=source('Moves').split('\n'),r=await call({op:'studio',params:{rtkxFull:true},query:'Moves:1-'+all.length})
   assert.ok(r.length<all.join('\n').length*.75);const [from,to]=/exact rows: Moves:(\d+)-(\d+)/.exec(r).slice(1).map(Number)
-  assert.equal((await call({op:'studio',query:'Moves:'+from+'-'+to})).split('\n').slice(1).join('\n').trimEnd(),all.slice(from-1,to).join('\n'))
+  assert.equal((await call({op:'studio',params:{rtkxFull:true},query:'Moves:'+from+'-'+to})).split('\n').slice(1).join('\n').trimEnd(),all.slice(from-1,to).join('\n'))
   for(const name of all.join('\n').match(/^Moves\.\w+(?= = \{)/gm))assert.ok(r.includes(name),name)
 })
 test('opened again nearly whole three times: from then on the script comes whole at once, without row numbers',async t=>{

@@ -16,7 +16,7 @@ function render(r,{at,limit=8}={}){
   const lists=Object.entries(r.opening).filter(([,n])=>n>=500).sort((a,b)=>b[1]-a[1])
   out.push('Abriu com '+say(r.openedWith)+' tokens antes do primeiro passo'+(lists.length?': '+lists.map(([n,t])=>(n==='skills'&&r.skills?r.skills.count+' skills':LISTS[n])+' '+say(t)).join(', ')+', o resto é do próprio Claude Code':'')+'.')
   const idle=(r.skills?.by??[]).filter(g=>g.plugin&&!r.skillsUsed.some(u=>u.startsWith(g.plugin+':'))&&g.tokens>=300)
-  if(idle.length)out.push('Plugins com skills que esta conversa não usou: '+idle.slice(0,5).map(g=>g.plugin+' ('+g.skills+' skills, '+say(g.tokens)+')').join(', ')+'. Desligar em /plugin os que este projeto não usa deixa cada conversa mais leve.')
+  if(idle.length)out.push('Plugins com skills que esta conversa não usou: '+idle.slice(0,5).map(g=>g.plugin+' ('+g.skills+' skills, '+say(g.tokens)+')').join(', ')+'. Para desligar só nesta pasta: rtkx slim.')
   if(r.readAgain.length)out.push('Scripts pedidos inteiros mais de uma vez: '+r.readAgain.slice(0,8).map(x=>x.name+(x.times>2?' ('+x.times+' vezes)':'')).join(', ')+'.')
   if(r.saved)out.push('O RTKX evitou cerca de '+say(r.saved.tokens)+' tokens novos no mesmo período: '+pc(r.saved.percent)+' do que seriam os tokens novos.')
   out.push('Estimativa feita neste computador, pelos preços públicos de cada tipo de token. Não é a sua fatura nem o limite do seu plano.')
@@ -48,7 +48,7 @@ async function command(args,{home,cwd=process.cwd(),root}={}){
   const r=join(all)
   // The usage profile keeps days, not conversations: the two are compared only over the same days.
   if(days)try{
-    const s=JSON.parse(require('./savings.cjs').command(['local',String(days),'--json'],root)),f=require('./fold-store.cjs').totals({home,days}),saved=Math.max(0,s.saved)*r.tokenizer+Math.max(0,f.before-f.after)/3.4*r.tokenizer
+    const s=JSON.parse(require('./savings.cjs').command(['local',String(days),'--json'],root)),f=require('./fold-store.cjs').totals({home,days}),looks=require('./look.cjs').totals({home,days}).tokens,saved=looks+Math.max(0,s.saved)*r.tokenizer+Math.max(0,f.before-f.after)/3.4*r.tokenizer
     if(saved>0)r.saved={tokens:Math.round(saved),percent:Math.round(1000*saved/(saved+r.newTokens))/10}
   }catch{}
   return json?JSON.stringify(r)+'\n':render(r,{at:list[0].at})

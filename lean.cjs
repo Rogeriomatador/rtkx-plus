@@ -16,6 +16,7 @@ const usage={
   recall:'recall {id,start,end | format raw}: exact text',
   studio:'studio {}: map of all scripts; {view:"check"}: their errors; {query}: code by name; {source,params,view?}: list_roblox_studios first; then search_game_tree, inspect_instance, script_read, script_grep, get_console_output with params.studio_id. The returned id works as file',
   vault:'vault {query | title | note}: user notes; save note only on user request',
+  past:'past {query}: what was said or done before in this folder, exact excerpts with dates',
   guide:'guide {query}: hints',
   feedback:'feedback {id,row,query,vote}: only on user request',
   forget:'forget {id}'

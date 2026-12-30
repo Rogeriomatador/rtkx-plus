@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.8.0 - 2026-12-30
+
+Versão local com análise por operação, avisos opcionais, cache de contagem por turno, páginas com limites configuráveis, reuso de linhas por recibo e relatório de comparação entre sessões. O comando `codex-check` verifica o fluxo local sem abrir uma sessão de modelo. Consulte [CODEX-FINAL.md](CODEX-FINAL.md).
+
+## 0.8.0-beta.8 · Economia para qualquer trabalho
+
+Até aqui o RTKX economizava em leituras específicas. Esta versão corta partes que toda conversa paga: a releitura dela a cada passo, a abertura, as imagens e passos a mais.
+
+### Novo
+- **Três ajudantes no Claude Code.** O `rtkx install` deixa os três prontos, e a IA principal chama quando compensa. `rtkx helpers off` desliga.
+  - **`rtkx-work`** faz um trabalho longo inteiro com o mesmo modelo da conversa, a partir de um resumo do que é para fazer. Ele começa quase vazio, então os passos dele não releem a conversa. Quem quiser gastar menos ainda pode escolher outro modelo com `rtkx helpers --work sonnet`.
+  - **`rtkx-read`** só lê e procura, com um modelo que custa 1/40 do Opus 5.6 por token. Responde com o caminho, a linha e o texto copiado.
+  - **`rtkx-test`** roda o jogo aberto no Roblox Studio com o modelo barato: inicia, clica, lê o console, olha a tela e para. A IA principal recebe só o que quebrou e onde.
+- **Nenhum erro escondido.** O RTKX compara a resposta do testador com o console. Erro novo que ficou de fora, “passou” com erro, jogo que nem foi iniciado ou que ficou rodando voltam para ele corrigir. Se mesmo assim faltar algo, a linha exata do erro chega sozinha à conversa principal. O que já estava no console antes do teste não conta. Fora do jogo rodando, o testador só pode olhar: o RTKX barra o que mudaria o lugar.
+- **Peças aprovadas.** Quando você disser que algo ficou bom, a IA guarda o código exato com um nome: `rtkx piece add NOME`. Em outra conversa ou outro jogo, `rtkx piece use NOME` coloca o script pronto no Studio ou numa pasta, sem a IA escrever de novo. Nada entra sozinho, e usar uma peça nunca substitui o que já existe.
+- **Material pronto para o ajudante de trabalho.** Antes de ele começar, o RTKX procura sozinho, sem IA, os nomes que estão no resumo e entrega o código exato de cada um, com a linha e os lugares onde aparece. Funciona nos arquivos do projeto e no lugar aberto do Roblox Studio, e tem limite de 3.500 tokens. Se nada combinar, não manda nada.
+- **Contador de leitura.** Quando um pedido já trouxe mais de 25 mil tokens de leitura para a conversa principal, a IA recebe uma linha, uma vez, para passar o resto ao leitor barato.
+- **Conferência das respostas do leitor.** Antes de a resposta chegar à IA principal, o RTKX compara cada linha copiada com o arquivo ou com o que o leitor recebeu. Linha trocada, valor da linha vizinha, script de nome parecido que ficou de fora e número sem prova voltam para o leitor corrigir. O que ele não consegue corrigir chega marcado como `UNCHECKED`.
+- **Lembrete na hora certa.** Quando chega um pedido numa conversa com mais de 150 mil tokens, a IA recebe uma linha com o tamanho dela e a partir de quantos passos vale a pena passar o trabalho ao ajudante.
+- **Nota da última conversa.** Uma conversa nova na mesma pasta começa sabendo o que foi pedido, quais arquivos mudaram e o que ficou faltando, em cerca de 200 tokens. A nota sai do registro que o Claude Code já guarda no computador: a IA não gasta nada para escrever. `rtkx last` mostra a versão completa, e `RTKX_NO_LAST=1` desliga.
+- **Busca nas conversas salvas.** Quando falta um detalhe numa conversa nova, ou depois de um resumo automático, a IA procura no registro que o Claude Code já guarda desta pasta e recebe só os trechos originais, com data e quem disse. São cerca de 300 tokens por resposta. O que foi decidido por último vem primeiro. Se não achar, ela é avisada para não adivinhar. Também por comando: `rtkx past "PALAVRAS"`.
+  - Nenhuma IA resume ou reescreve o texto, nada sai do computador e conversas de outras pastas não entram. Senhas, chaves e códigos de acesso conhecidos vêm escondidos.
+  - Um trecho de tabela traz os nomes das colunas, e um item de lista traz o título. Assim “ainda não testei” não vira “testei”.
+- **`rtkx slim`.** Mostra os plugins, conectores e skills que abrem com cada conversa e esta pasta nunca usou, com o peso de cada um. `--apply` desliga só nesta pasta, pelos ajustes oficiais do Claude Code, e `--undo` volta ao que era. Também funciona pedindo “deixe as conversas mais leves”: a IA mostra a lista e espera o seu sim.
+- **Imagens no tamanho certo.** Renders, capturas de cena e imagens recém-criadas chegam sem a borda lisa e no tamanho que o detalhe pede. Letras pequenas não encolhem, e arte em pixel encolhe sem perder nenhum quadradinho. Vale também para imagens geradas por outros conectores. A imagem inteira fica a uma leitura de distância.
+- **Só o que mudou.** Se só um pedaço mudou desde a última imagem, vem só ele. Se nada mudou, vem uma linha.
+- **O render já traz a imagem.** No Blender, a IA não precisa de outro passo para abrir o arquivo que acabou de criar.
+- **Registros e listas longas de qualquer ferramenta** perdem só as linhas repetidas. Código e arquivos lidos ficam exatos.
+- **Aviso de conversa longa,** uma vez por conversa, no fim de um trabalho, quando ela passa de 250 mil tokens. Desse tamanho em diante, uma conversa nova compensa depois de uns dez passos num assunto novo, ou logo de início na volta de uma pausa de mais de uma hora. O aviso é para a pessoa e não gasta tokens.
+
+### Corrigido
+- **Árvore de objetos do Studio** pedida em outro formato respondia com erro e custava um passo. Agora responde com a árvore.
+- **`rtkx cost`** agora conta as imagens pela regra atual dos modelos. Antes, uma imagem grande aparecia com um terço do peso.
+
+### O que nenhuma ferramenta local corta
+As instruções do próprio Claude Code e do aplicativo na conversa principal, o raciocínio da IA e o código novo que ela escreve. Em trabalhos curtos, um ajudante gasta mais do que economiza, e por isso não é chamado.
+
 ## 0.8.0-beta.7 · Economia medida na conversa inteira e criação mais fiel à foto
 
 A economia que o RTKX mostrava comparava só com ler tudo por inteiro. Esta versão mede a conversa toda, com o cache, e corta o que mais pesava nas leituras do Roblox Studio.

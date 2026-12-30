@@ -49,3 +49,7 @@ test('with several Studios the session must be named',async t=>{
   assert.equal(without.error,true)
   assert.match((await call({query:'setTarget',params:{studio_id:'b'}})).text,/rows 5-8/)
 })
+test('a tree asked in a view that needs fields still answers with the tree',async t=>{
+  const call=await open(t,{scripts})
+  for(const view of ['group','select','digest','outline','auto'])assert.ok(!(await call({source:'search_game_tree',params:{path:'game',max_depth:2},view})).error,view)
+})

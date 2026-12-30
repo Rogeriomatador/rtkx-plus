@@ -82,7 +82,7 @@ test('hook settings keep everything else, repeat without copies and leave no tra
   const mine={theme:'dark',hooks:{Stop:[{hooks:[{type:'command',command:'a'}]}],PostToolUse:[{matcher:'Edit',hooks:[{type:'command',command:'lint'}]}]}}
   const hook={command:'C:\\Program Files\\nodejs\\node.exe',args:['C:\\x y\\hook.cjs','compact','rtkx-aviso']},before=JSON.stringify(mine,null,2)+'\n'
   const on=setHook(before,hook),data=JSON.parse(on)
-  assert.equal(data.hooks.PostToolUse.length,2);assert.deepEqual(data.hooks.PostToolUse[1].hooks[0],{type:'command',...hook,timeout:10});assert.equal(data.hooks.SessionStart[0].matcher,'compact|clear')
+  assert.equal(data.hooks.PostToolUse.length,2);assert.deepEqual(data.hooks.PostToolUse[1].hooks[0],{type:'command',...hook,timeout:10});assert.equal(data.hooks.SessionStart[0].matcher,'startup|compact|clear')
   assert.equal(setHook(on,hook),on);assert.equal(setHook(on,null),before)
   assert.equal(JSON.parse(setHook(on,{...hook,args:['/new/hook.cjs','lean','rtkx-aviso']})).hooks.PostToolUse.length,2,'a new path replaces the old one')
   assert.equal(setHook(setHook('',hook),null),'{}\n');assert.equal(setHook(before,null),before)

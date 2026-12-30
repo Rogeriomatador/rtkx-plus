@@ -1,5 +1,5 @@
 {
-  "version": "0.8.0-beta.7",
+  "version": "0.8.0",
   "encoding": "o200k_base",
   "synthetic": true,
   "instructionsBaseline": "a330b30670b2c6a0bbf66bb5d8eda5ba60bda56f",
@@ -128,8 +128,8 @@
       "id": "compact-tools",
       "scope": "beta2-discovery",
       "baselineTokens": 333,
-      "candidateTokens": 338,
-      "savedTokens": -5
+      "candidateTokens": 340,
+      "savedTokens": -7
     },
     {
       "id": "connect-prompt",
@@ -234,8 +234,8 @@
       "id": "skill",
       "scope": "beta2-instructions",
       "baselineTokens": 1111,
-      "candidateTokens": 402,
-      "savedTokens": 709
+      "candidateTokens": 429,
+      "savedTokens": 682
     }
   ]
 }

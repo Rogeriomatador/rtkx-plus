@@ -1,5 +1,7 @@
 # RTKX Plus
 
+Ao receber “Conecte ao RTKX Plus”, tente o MCP primeiro. Se estiver ausente no Windows x64 e houver autorização para instalar, siga [CONECTAR.md](CONECTAR.md) para baixar a prévia oficial, conferir o SHA-256 e configurar o aplicativo escolhido. Essa prévia inclui o Node. Use o terminal do computador de destino. Se o chat não tiver acesso local, forneça o link do guia e explique como abrir CONECTAR.cmd. Diferencie cadastro, teste do servidor e conexão observada no cliente.
+
 “Conecte ao RTKX Plus” → descubra e chame `connect {"video":true,"usage":true}` ou `rtkx` com `"op":"connect"` e os mesmos parâmetros. Informe versão, root ou arquivos e uso reais. Separe o estado do Studio. Exiba o clipe uma vez após sucesso. Preserve erros. Com mcp ok, mostre `chatIndicator.markdown` uma vez e siga usando o RTKX em todas as mensagens seguintes, sem esperar novo pedido. Se vier `update` ou `skill`, avise a pessoa e só rode o comando se ela pedir. Sem MCP, confira `rtkx --version`. Instalação solicitada segue README, Node 24+ e só fontes autorizadas. CLI local não confirma conexão remota.
 
 ## Leitura

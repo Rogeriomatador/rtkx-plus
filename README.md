@@ -4,6 +4,16 @@
 
 # RTKX Plus
 
+## Conecte ao RTKX Plus
+
+**Windows x64** · [Guia de instalação para IAs](CONECTAR.md) · [Baixar a prévia V8 com Node incluído](https://github.com/Rogeriomatador/rtkx-plus/releases/download/efficiency-v8-win-x64/RTKX-Plus-V8-Windows-x64.zip)
+
+Cole este pedido em uma IA com terminal autorizado no seu computador.
+
+> Conecte ao RTKX Plus de https://github.com/Rogeriomatador/rtkx-plus. Se faltar, instale a prévia V8 neste aplicativo seguindo o CONECTAR.md. Confira o SHA-256 e teste a conexão.
+
+Sem terminal na IA, extraia o ZIP e abra **CONECTAR.cmd**. Escolha Claude Desktop, Claude Code, Codex, Cursor ou Gemini CLI. Reabra o aplicativo e autorize a conexão se solicitado. A instalação estável continua disponível abaixo.
+
 ### [Ver o vídeo de conexão](https://github.com/Rogeriomatador/rtkx-plus/releases/latest/download/rtkx-connected.mp4) · [Testes no Windows e Linux](https://github.com/Rogeriomatador/rtkx-plus/actions/workflows/check.yml?query=branch%3Artkx%2Ftoken-adaptation-v07)
 
 Com esta versão instalada, peça **Conecte ao RTKX Plus** no chat do seu computador. Com `video: true`, o MCP devolve o vídeo e o endereço do painel 3D. A IA mostra o endereço quando você pedir. O player depende do cliente. Se o chat bloquear o botão, abra o endereço retornado em `dashboard` no mesmo computador. Mantenha o MCP ligado e evite compartilhar o endereço. Para abrir pelo terminal, use `rtkx dashboard local` com o nome do seu perfil.

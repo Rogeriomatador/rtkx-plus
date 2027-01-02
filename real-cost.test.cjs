@@ -128,6 +128,29 @@ test('after a summary the scripts read whole are named once, in a few tokens',as
 })
 test('a heavy opening is told to the person once a day, and a light one never',t=>{
   const home=temp(t),file=talk(path.join(home,'a.jsonl')),e={session_id:'one',transcript_path:file},o={home,now:Date.UTC(2026,11,27,12)}
-  assert.match(heavy(e,o),/abriu com 120 mil tokens antes do seu pedido, com 31 skills/);assert.equal(heavy(e,o),null);assert.equal(heavy({...e,session_id:'two'},o),null);assert.equal(heavy(e,{home,now:o.now+86400000}),null,'the same conversation is told once');assert.match(heavy({...e,session_id:'three'},{home,now:o.now+86400000}),/120 mil/)
+  assert.match(heavy(e,o),/primeira chamada.*120\.002 tokens de entrada .*120\.000 gravados, 2 diretos.*31 skills/);assert.equal(heavy(e,o),null);assert.equal(heavy({...e,session_id:'two'},o),null);assert.equal(heavy(e,{home,now:o.now+86400000}),null,'the same conversation is told once');assert.match(heavy({...e,session_id:'three'},{home,now:o.now+86400000}),/120\.002 tokens/)
   const light=temp(t);assert.equal(heavy({session_id:'l',transcript_path:talk(path.join(light,'b.jsonl'),{opened:30000})},{home:light}),null);assert.equal(heavy({...e,agent_id:'x'},{home:light}),null)
+})
+
+test('opening separates direct input, cache reads and writes without changing the default result',t=>{
+  const home=temp(t),file=path.join(home,'start.jsonl')
+  const row=(usage,model='model')=>({type:'assistant',message:{model,usage}})
+  const entries=[{attachment:{type:'skill_listing',skillCount:23}},
+    row({input_tokens:89000},'<synthetic>'),{...row({input_tokens:99999}),isSidechain:true},
+    row({input_tokens:-1}),row({input_tokens:'wrong'}),row({input_tokens:0}),
+    row({input_tokens:7,cache_read_input_tokens:50000,cache_creation_input_tokens:30005}),
+    row({input_tokens:4})]
+  fs.writeFileSync(file,'broken\n'+entries.map(e=>JSON.stringify(e)).join('\r\n'))
+  assert.deepEqual(T.opening(file),{tokens:80012,skills:23})
+  assert.deepEqual(T.opening(file,undefined,true),{tokens:80012,skills:23,read:50000,write:30005,direct:7})
+  const msg=heavy({session_id:'first',transcript_path:file},{home})
+  assert.match(msg,/80\.012.*50\.000 lidos do cache, 30\.005 gravados, 7 diretos.*23 skills/)
+  assert.doesNotMatch(msg,/antes do seu pedido|relê tudo/)
+})
+test('opening stays bounded and accepts a direct-only first call at the warning threshold',t=>{
+  const home=temp(t),file=path.join(home,'start.jsonl')
+  fs.writeFileSync(file,JSON.stringify({type:'assistant',message:{usage:{input_tokens:80000}}}))
+  assert.equal(T.opening(file,10),null)
+  assert.deepEqual(T.opening(file,undefined,true),{tokens:80000,skills:0,read:0,write:0,direct:80000})
+  assert.match(heavy({session_id:'first',transcript_path:file},{home}),/80\.000 diretos/)
 })

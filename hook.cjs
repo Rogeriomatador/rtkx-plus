@@ -120,19 +120,20 @@ async function remember(input){
   return list.length?'RTKX: scripts read whole before this summary: '+list.join(', ')+'. Do not read them whole again to change a part. rtkx '+
     JSON.stringify({op:'studio',query:list.at(-1)+'.NAME'})+' gives the exact code of a function, several names in one call, and '+JSON.stringify({op:'studio',query:list.at(-1)})+' the list of its functions.':null
 }
-// Once a day, for the person and not for the model: how heavy the conversation was before the first request.
+// Once a day, for the person and not for the model: how heavy the conversation was including the first request.
 const HEAVY=80000
 function heavy(input,{home=os.homedir(),now=Date.now()}={}){
   if(typeof input.transcript_path!=='string'||input.agent_id)return null
   const mark=path.join(home,'.rtkx','heavy.txt'),today=day(now),key=today+' '+String(input.session_id??'').slice(0,8)
   let last='';try{last=fs.readFileSync(mark,'utf8')}catch{}
   if(last.startsWith(today)||last.includes(key.slice(11)))return null
-  const o=require('./transcript.cjs').opening(input.transcript_path)
+  const o=require('./transcript.cjs').opening(input.transcript_path,undefined,true)
   if(!o)return null
   fs.mkdirSync(path.dirname(mark),{recursive:true,mode:0o700})
   if(o.tokens<HEAVY){fs.writeFileSync(mark,'- '+key.slice(11),{mode:0o600});return null}
   fs.writeFileSync(mark,key,{mode:0o600})
-  return 'RTKX: esta conversa já abriu com '+Math.round(o.tokens/1000)+' mil tokens antes do seu pedido'+(o.skills?', com '+o.skills+' skills listadas':'')+'. Cada passo relê tudo isso, e o RTKX não consegue diminuir. Para ver o que pesa: rtkx cost'
+  const fmt=x=>x.toLocaleString('pt-BR')
+  return 'RTKX: primeira chamada, incluindo seu pedido, com '+fmt(o.tokens)+' tokens de entrada ('+fmt(o.read)+' lidos do cache, '+fmt(o.write)+' gravados, '+fmt(o.direct)+' diretos).'+(o.skills?' '+o.skills+' skills listadas.':'')+' Isso mede contexto, não custo.'
 }
 async function answer(input,{mode='compact',...o}={}){
   if(input.hook_event_name==='SessionStart'){

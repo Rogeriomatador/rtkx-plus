@@ -123,7 +123,7 @@ function report({calls,items,scripts,model,skills,lists={},used=[],cost}){
     readAgain:Object.entries(again).filter(([,n])=>n>1).map(([name,times])=>({name,times})),weight:Math.round(total),tokenizer:Math.round(k*100)/100}
 }
 // Only the beginning of the file: what the first call of the conversation carried.
-function opening(file,bytes=4194304){
+function opening(file,bytes=4194304,details=false){
   let text
   const fd=fs.openSync(file,'r')
   try{const b=Buffer.alloc(Math.min(bytes,fs.fstatSync(fd).size));fs.readSync(fd,b,0,b.length,0);text=b.toString('utf8')}finally{fs.closeSync(fd)}
@@ -133,7 +133,11 @@ function opening(file,bytes=4194304){
     let e;try{e=JSON.parse(line)}catch{continue}
     if(e.attachment?.type==='skill_listing')skills=Math.max(skills,e.attachment.skillCount??0)
     const u=e.type==='assistant'&&!e.isSidechain&&e.message?.usage
-    if(u){const n=(u.cache_creation_input_tokens??0)+(u.cache_read_input_tokens??0)+(u.input_tokens??0);if(n)return {tokens:n,skills}}
+    if(!u||/synthetic/.test(e.message.model??''))continue
+    const {cache_read_input_tokens:read=0,cache_creation_input_tokens:write=0,input_tokens:direct=0}=u
+    if(![read,write,direct].every(n=>Number.isSafeInteger(n)&&n>=0))continue
+    const tokens=read+write+direct
+    if(tokens)return details?{tokens,skills,read,write,direct}:{tokens,skills}
   }
   return null
 }

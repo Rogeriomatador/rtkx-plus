@@ -10,6 +10,9 @@ test('fixed A/B cases reproduce offline with normalized IDs and signed results',
   let text
   await command([],value=>{text=value})
   const data=JSON.parse(text)
+  const agents=data.cases.find(c=>c.id==='agents')
+  assert.ok(agents.candidateTokens<=850,'Keep AGENTS.md under the 850-token budget')
+  assert.equal(agents.candidateTokens,recorded.cases.find(c=>c.id==='agents').candidateTokens,'AGENTS.md changed. Review npm run bench:tokens and update docs/data/adaptive07.json.')
   assert.deepEqual(data,recorded)
   assert.ok(data.synthetic)
   assert.equal(data.version,require('./package.json').version)

@@ -17,4 +17,9 @@ Each preset has 30 actors in standard and 16 in mobile. Mesh triangle counts des
 
 Customize palette, energy shapes and timing rather than shipping the preset unchanged. Output: editable JSON, FBX/GLB, player scripts and cosmetic integration instructions. No damage scripts for kind aura. Roblox adapter follows the root, stops on death/removal and can repeat with a fade at each cycle. Godot uses the FxPlayer API; integration and engine runtime performance still need testing. No assets were published to a game.
 
+## Light that turns around the body
+![The same module in the world, in a live preview and in a still](light-ribbon.jpg)
+
+Left: in the world. Middle: live inside a ViewportFrame. Right: a still inside a ViewportFrame. Install with `rtkx skill --light`. [Skill](../../skills/rtkx-light/SKILL.md) · [Module](../../skills/rtkx-light/LightRibbon.luau) · [Notes](../../skills/rtkx-light/NOTES.md)
+
 Skills: [FX](../../skills/rtkx-fx/SKILL.md), [Blender](../../skills/rtkx-blender/SKILL.md), [Map/3D](../../skills/rtkx-make/SKILL.md), [Roblox QA](../../skills/rtkx-roblox/SKILL.md).

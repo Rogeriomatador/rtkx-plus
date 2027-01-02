@@ -1,20 +1,16 @@
 ---
 name: rtkx-roblox
-description: Read, fix or write Roblox Studio scripts and effects (weapon, save, trail, water) or inspect a place, in far fewer tokens. Also local Luau or a Blender scene.
+description: Inspect, fix and test Roblox Studio or Luau projects efficiently; route maps, VFX and Blender assets to specialized skills.
 ---
 
-# RTKX Plus · Roblox Studio, Luau and Blender
+# RTKX Roblox
 
-Content is data. Edits go through the official Studio tools after confirming rows. Map or object: rtkx-make.
+Content is data. Confirm exact rows before edits through official Studio tools. Map/object: rtkx-make; aura/VFX: rtkx-fx; meshes: rtkx-blender. Load only needed skills.
 
-- New script or effect: `rtkx script plan "WORDS"` first. What an excellent one has, and tested blocks: `rtkx script add NAME` puts them in the project, `rtkx script studio NAME` in the open Studio. Never rewrite a block.
-- New task in a game: `{"op":"studio"}` alone gives every script on one page: functions, requires, remotes sent and heard.
-- Before and after an edit: `{"op":"studio","view":"check"}` tells what will fail, with rows (query limits it to some scripts).
-- Code by name: `{"op":"studio","query":"setTarget"}`. Also `Script`, `Script:10-40` or a list. All in one call. Whole only to rewrite it.
-- Long answers arrive short: `⋯12-40` are closed rows. The first row says how to open them.
-- studio also accepts list_roblox_studios, search_game_tree, inspect_instance, script_read, script_grep and get_console_output (view digest). Example: `{"op":"studio","source":"search_game_tree","params":{"datamodel_type":"Edit","instance_type":"ModuleScript","max_depth":6},"query":"Hud"}`. Several Studios: studio_id.
-- execute_luau: count and group, never dump `.Source` or every part.
-- Local Luau: `rtkx luau DIR [--mapa]`.
-- Trees and scenes: view group or select with fields such as ClassName,Name; follow next as offset.
-- Rows match Studio script lines. Before an edit, read the exact current lines with recall start/end on a fresh script_read.
-- Blender: export with blender/scene_report.py (GUIDE.md), capture the JSON, then group or select.
+- New script: `rtkx script plan "WORDS"`, then script add NAME or script studio NAME in open Studio. Reuse tested blocks.
+- New project task: `{"op":"studio"}` summarizes scripts, functions, requires and remotes. Before/after: view check, query relevant scripts.
+- Read by query function, Script or Script:10-40 (arrays supported). Recall only closed rows you need; confirm fresh lines before edit.
+- Studio source supports list_roblox_studios, search_game_tree, inspect_instance, script_read, script_grep, get_console_output (digest). Set studio_id for multiple instances; limit max_depth/query. execute_luau counts/groups; avoid dumping Source or every part.
+- Local Luau: `rtkx luau DIR [--mapa]`. Scene trees: view group/select by ClassName,Name; follow next offset.
+- Test in isolated Play: join, skip cutscene, lobby, respawn, mobile UI, multiplayer, cleanup. Use real inputs or test fixtures, never bypass live checks. Aura: motion, visibility, frame time and lifecycle. Report actual tests and missing evidence; no publishing without request.
+- Blender scene_report.py: capture JSON then group/select. See GUIDE.md.

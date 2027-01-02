@@ -161,7 +161,7 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
   return {done,failed,flags:used,dry}
 }
 // Reading in fewer tokens, and making things. The other skills are installed only by name.
-const SKILLS=['rtkx','rtkx-make'],skillText=k=>fs.readFileSync(path.join(__dirname,'skills',k,'SKILL.md'),'utf8')
+const SKILLS=['rtkx','rtkx-make','rtkx-fx','rtkx-blender'],skillText=k=>fs.readFileSync(path.join(__dirname,'skills',k,'SKILL.md'),'utf8')
 // A settings file that cannot be read never stops the registration: the reminder is optional.
 function hook(c,entry,{home,dry,log}){
   try{

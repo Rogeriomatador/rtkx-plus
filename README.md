@@ -281,3 +281,7 @@ Projeto de [Rogeriomatador](https://github.com/Rogeriomatador) e RTKX Contributo
 ### Experimental task recovery
 
 Optional hybrid task checkpoints and durable effect tracking: see [gateway documentation](gateway/README.md#hybrid-task-memory-stage-8-optional). Not enabled by default.
+
+### Aura Forge e Blender
+
+[Galeria de auras originais com renders reais, receitas e instruções](docs/auras/README.md). Use `rtkx fx aura NAME FILE.json void mobile` para iniciar um efeito cosmético; skills especializadas carregam sob demanda.

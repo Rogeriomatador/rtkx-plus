@@ -39,6 +39,7 @@ export type Effect = {
 export type Options = {
 	from: Vector3, to: Vector3, height: number?, startedAt: number?,
 	point: ((string) -> Vector3?)?,
+	follow: (() -> Vector3?)?,
 	onCue: ((string, number, Vector3) -> ())?, onDone: ((ended: boolean) -> ())?, scene: boolean?,
 }
 -- The places that anchors use: from the hand to the target, and the parts of the body.
@@ -479,6 +480,14 @@ local function step()
 	for i = #running, 1, -1 do
 		local run = running[i]
 		local t = now - run.start
+		if run.options.follow and not run.stopped then
+			local ok, place = pcall(run.options.follow)
+			if ok and typeof(place) == "Vector3" and place.Magnitude < math.huge then
+				run.root = CFrame.new(place) * run.root.Rotation
+			else
+				run.stopped = true
+			end
+		end
 		while not run.stopped and run.effect.cues[run.cue] and t >= run.effect.cues[run.cue].at do
 			local cue = run.effect.cues[run.cue]
 			run.cue += 1
@@ -521,6 +530,9 @@ end
 
 -- Starts an effect and returns the functions that stop it and that skip its scene.
 function FxPlayer.play(effect: Effect, options: Options): (() -> (), () -> ())
+	if options.follow then
+		assert(not effect.body and not effect.camera and not effect.screen and not options.point and #effect.cues == 0 and (effect.path.hit - effect.path.cast).Magnitude < 1e-3 and (options.to - options.from).Magnitude < 1e-3, "follow requires an in-place cosmetic effect")
+	end
 	local unit = options.height or 5
 	local flat = (options.to - options.from) * Vector3.new(1, 0, 1)
 	local x = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.xAxis

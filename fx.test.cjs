@@ -371,3 +371,25 @@ if(process.env.RTKX_BLENDER&&process.env.RTKX_GODOT){
     assert.doesNotMatch(text,/SCRIPT ERROR|Parse Error|FAIL/,text);assert.match(text,/LIVE 0 bad, scenes left: 0/)
   })
 }
+
+
+test('aura presets are deterministic, cosmetic and mobile is smaller',()=>{
+ const {generate,THEMES}=require('./fx/aura.cjs')
+ for(const theme of Object.keys(THEMES)){
+  const r=generate('TestAura',theme), base=fx.compile(r), mobile=fx.compile(generate('TestAura',theme,'mobile'))
+  assert.deepEqual(base,fx.compile(generate('TestAura',theme)))
+  assert.equal(base.kind,'aura');assert.equal(base.cues.length,0)
+  assert.ok(mobile.actors.length<base.actors.length)
+  assert.equal(base.shots.length,3)
+  assert.throws(()=>fx.compile({...r,cues:[{name:'Hit',at:1}]}),/cosmetic/)
+  assert.throws(()=>fx.compile({...r,path:{...r.path,hit:[1,0,0]}}),/cosmetic/)
+ }
+ assert.throws(()=>generate('TestAura','wrong'),/theme/)
+ assert.throws(()=>generate('TestAura','solar','wrong'),/quality/)
+})
+test('aura CLI creates a recipe without overwriting user files',t=>{
+ const f=path.join(temp(t),'aura.json')
+ fx.command(['aura','TestAura',f,'void','mobile'])
+ assert.equal(fx.compile(JSON.parse(fs.readFileSync(f,'utf8'))).kind,'aura')
+ assert.throws(()=>fx.command(['aura','TestAura',f]),/EEXIST/)
+})

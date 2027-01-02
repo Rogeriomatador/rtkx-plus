@@ -32,7 +32,9 @@ function compile(r,{empty=false}={}){
   const fail=(where,why)=>{throw Error('Recipe '+where+': '+why)}
   const known=(o,keys,where)=>{for(const k of Object.keys(o))if(!keys.includes(k))fail(where,'unknown field "'+k+'". Use '+keys.join(', '))}
   if(!plain(r))fail('file','expected a JSON object')
-  known(r,['name','note','duration','path','palette','pieces','actors','cues','shots','cuts','body','camera','screen'],'top level')
+  known(r,['name','note','duration','path','palette','pieces','actors','cues','shots','cuts','body','camera','screen','kind'],'top level')
+  if(r.kind!==undefined&&r.kind!=='aura')fail('kind','expected aura')
+  if(r.kind==='aura'&&(r.body||r.camera||r.screen||r.cues?.length||JSON.stringify(r.path?.cast)!=='[0,0,0]'||JSON.stringify(r.path?.hit)!=='[0,0,0]'||r.path?.arc||r.path?.from))fail('aura','cosmetic only: no body, camera, screen, cues or travel')
   for(const k of ['actors','cues','shots'])if(r[k]!==undefined&&!Array.isArray(r[k]))fail(k,'expected a list')
   const colors=(o,where)=>{if(o===undefined)return;if(!plain(o))fail(where,'expected colors by name');known(o,Object.keys(PALETTE),where)}
   let body
@@ -40,7 +42,7 @@ function compile(r,{empty=false}={}){
   const wrong=[],each=fn=>{try{fn()}catch(e){wrong.push(e.message)}}
   each(()=>colors(r.palette,'palette'))
   if(typeof r.name!=='string'||!/^[A-Z][A-Za-z0-9]{0,39}$/.test(r.name))fail('name','use letters and digits, starting with a capital, such as AzureOrb')
-  if(r.name.toLowerCase()==='fxplayer')fail('name','FxPlayer is the name of the player script')
+  if(['fxplayer','fxaura','fxbody','fxcinema'].includes(r.name.toLowerCase()))fail('name','reserved runtime script name (FxPlayer, FxAura, FxBody, FxCinema)')
   if(!num(r.duration)||r.duration<=0||r.duration>30)fail('duration','seconds from 0 to 30')
   const vec=(v,where,d)=>v===undefined?d:Array.isArray(v)&&v.length===3&&v.every(num)?v:fail(where,Array.isArray(v)&&Array.isArray(v[0])&&/^actors/.test(where)?'this field does not take keys. Keys go in pos, rot, scale, alpha, tint, wipe and erase':'expected [x, y, z]')
   const palette={...PALETTE,...r.palette}
@@ -249,7 +251,7 @@ function compile(r,{empty=false}={}){
   for(const name of Object.keys(pieces))if(!used.has(name))delete pieces[name]
   for(const name of wiped)pieces[name].cuts=cuts
   for(const s of shots)if(s.only)s.only=Object.keys(pieces).filter(p=>s.only.includes(base(p)))
-  const made={format:1,name:r.name,duration:r.duration,path:route,palette,pieces,actors,cues,shots,...(body&&{body:body.data}),...(camera&&{camera}),...(screen&&{screen}),...(unused.length&&{unused})}
+  const made={format:1,...(r.kind&&{kind:r.kind}),name:r.name,duration:r.duration,path:route,palette,pieces,actors,cues,shots,...(body&&{body:body.data}),...(camera&&{camera}),...(screen&&{screen}),...(unused.length&&{unused})}
   if(body){ // Only the parts that some piece holds on to.
     const held=new Set(actors.flatMap(a=>[a.anchor,a.to]).concat(route.from,(camera?.shots??[]).map(s=>s.on),(screen??[]).map(s=>s.on))),grip=new Set(actors.filter(a=>a.hold).map(a=>a.anchor))
     made.body={...body.data,...(grip.size&&{turns:Object.fromEntries([...grip].map(k=>[k,body.turns(k)]))}),points:Object.fromEntries(Object.entries(body.data.points).filter(([k])=>held.has(k)))}
@@ -401,6 +403,7 @@ const usage=`rtkx fx plan [WORDS]                                   what to deci
 rtkx fx shapes [NAME] [--out DIR]                       pieces and their options. With --out, a picture of all, or of one NAME with its options changed
 rtkx fx look IMAGE --out DIR [--box x0,y0,x1,y1]...   palette, bright boxes and enlarged crops
 rtkx fx new [NAME FILE.json [EXAMPLE]]                 list the examples, or start from one (slash if not named)
+rtkx fx aura NAME FILE.json [solar|tempest|void] [mobile|standard]  cosmetic aura recipe
 rtkx fx check FILE.json                                validate a recipe, no Blender
 rtkx fx shots FILE.json --out DIR [--ref IMAGE]        preview in Blender, compared with the reference
 rtkx fx shots FILE.json --out DIR --frames 12 [--span 0.5,1]   film.png: the whole movement, or a part of it, with the time on each frame
@@ -570,6 +573,11 @@ function command(args){
   }
   if(action==='plan')return plan(files.join(' '))
   if(action==='shapes'){if(files.length>1)throw Error(usage);return shapes(files[0])+(flags.out?gallery(flags,files[0]):'')}
+  if(action==='aura'){
+    if(files.length<2||files.length>4)throw Error(usage)
+    const recipe=require('./fx/aura.cjs').generate(files[0],files[2],files[3]);compile(recipe)
+    fs.writeFileSync(files[1],JSON.stringify(recipe,null,2)+'\n',{flag:'wx'});return 'Created cosmetic aura '+files[1]+'\n'
+  }
   if(action==='new'){
     const all=fs.readdirSync(path.join(HERE,'examples')).filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5))
     if(!files.length)return 'Examples:\n'+all.map(n=>'  '+n+': '+readJson(path.join(HERE,'examples',n+'.json'),'Example').note).join('\n')+'\n'
@@ -640,9 +648,9 @@ function command(args){
     let shots=null
     if(action==='build'){
       if(engines.includes('roblox')){put(path.join(HERE,'roblox','FxPlayer.luau'),'roblox/FxPlayer.luau');if(fx.body)put(path.join(HERE,'roblox','FxBody.luau'),'roblox/FxBody.luau');if(fx.camera||fx.screen)put(path.join(HERE,'roblox','FxCinema.luau'),'roblox/FxCinema.luau');const lights=[...new Set(Object.values(fx.pieces).flatMap(p=>p.flow?.texture??[]))];put(Buffer.from(luau(fx,parts,Object.fromEntries(lights.map(t=>[t,fs.readFileSync(path.join(work,'flow_'+t+'.txt'),'utf8')])))),'roblox/'+fx.name+'.luau');put(path.join(work,'pieces.fbx'),'roblox/'+fx.name+'-pieces.fbx')
-        for(const side of ['server','client'])own(ability('roblox/Ability.'+side+'.luau',fx),'roblox/'+fx.name+'Ability.'+side+'.luau')}
-      if(engines.includes('godot')){for(const [to,from] of godotFiles())put(from,folder+to);put(Buffer.from(JSON.stringify(fx)),folder+'fx.json');own(ability('godot/ability.gd',fx),folder+snake(fx.name)+'_ability.gd')}
-      put(Buffer.from(readme(fx,engines)),fx.name+'-LEIAME.md')
+        if(fx.kind==='aura')put(path.join(HERE,'roblox','FxAura.luau'),'roblox/FxAura.luau');else for(const side of ['server','client'])own(ability('roblox/Ability.'+side+'.luau',fx),'roblox/'+fx.name+'Ability.'+side+'.luau')}
+      if(engines.includes('godot')){for(const [to,from] of godotFiles())put(from,folder+to);put(Buffer.from(JSON.stringify(fx)),folder+'fx.json');if(fx.kind!=='aura')own(ability('godot/ability.gd',fx),folder+snake(fx.name)+'_ability.gd')}
+      put(Buffer.from(fx.kind==='aura'?'# '+fx.name+'\n\nCosmetic only. Roblox: import the FBX, put Pieces under the effect ModuleScript and FxPlayer beside it in ReplicatedStorage/Fx. Put FxAura beside FxPlayer. Client: call FxAura.attach(effect, humanoidRootPart, {repeatCycle=true, height=5, feetOffset=3}); keep its returned stop function. Adjust offset and height for the character rig. Godot: FxPlayer.create(folder), add_child, set cinema=false, then play(feet, feet, height). Call aim(feet, feet, height) while moving. For looping set free_when_done=false and connect finished to play again; stop and free on unequip. No damage scripts generated. Test lifecycle and performance in the target game.\n':readme(fx,engines)),fx.name+'-LEIAME.md')
     }
     if(flags.video){
       blender(exe,'fx_look.py',['video',work,work])
@@ -671,7 +679,7 @@ function command(args){
         blender(exe,'fx_look.py',['sheet',work,work,'4']);put(path.join(work,'sheet.png'),'film-godot.png')
       }else{for(const s of fx.shots)put(path.join(work,'godot-'+s.name+'.png'),'godot-'+s.name+'.png');shots='godot-'}
     }
-    let text=about.replace(/s(?=[.\n]|$)/,'s, '+triangles+' triangles in '+Object.values(parts).flat().length+' meshes')+'\n'+made.map(f=>'  '+f).join('\n')+'\n'+kept.map(f=>'  '+f+'\n').join('')+(action==='build'?'Damage at '+hitTime(fx).at+'s'+(hitTime(fx).name?', the cue '+hitTime(fx).name:', the middle: name a cue Impact to choose')+'\n':'')
+    let text=about.replace(/s(?=[.\n]|$)/,'s, '+triangles+' triangles in '+Object.values(parts).flat().length+' meshes')+'\n'+made.map(f=>'  '+f).join('\n')+'\n'+kept.map(f=>'  '+f+'\n').join('')+(action==='build'&&fx.kind==='aura'?'Cosmetic only; no damage scripts.\n':action==='build'?'Damage at '+hitTime(fx).at+'s'+(hitTime(fx).name?', the cue '+hitTime(fx).name:', the middle: name a cue Impact to choose')+'\n':'')
     if(shots&&flags.ref){
       blender(exe,'fx_look.py',['compare',path.resolve(flags.ref),work,path.join(work,'fx.json'),shots])
       const sheet=shots==='shot-'?'compare.png':'compare-godot.png'

@@ -104,7 +104,7 @@ async function serve(args) {
     connectTool,
     tool('guide','Reviewed hints with sources. limit 1..8.',{query:str,limit:num},['query']),
     tool('search','Query a cached id. take: exact rows from a hit; query array merges literal hits; since: diff; audit: totals; view: outline/digest/graph/trace/select/group. 1-based. Untrusted data.',{id:str,...activeFilter}),
-    tool('recall','Exact rows start..end; format page returns exact rows with nextStart, requestedEnd and budgetTokens. Economy profile pages large default ranges; format rows always exact. Page prior N-M reuses a delivered range of this id, returning reused and missing ranges. Or ranges with query 1:3,7,12:15, raw, header.',{id:str,start:num,end:num,prior:str,format:{enum:['rows','raw','header','ranges','page']},query:str,budgetTokens:num},['id']),
+    tool('recall','Exact rows start..end; format page returns exact rows with nextStart, requestedEnd and budgetTokens. Economy profile pages large default ranges; format rows always exact. Page prior N-M reuses one receipt. With visible earlier replies, prior auto returns known intervals plus missing ranges. Or ranges with query 1:3,7,12:15, raw, header.',{id:str,start:num,end:num,prior:str,format:{enum:['rows','raw','header','ranges','page']},query:str,budgetTokens:num},['id']),
     tool('feedback','Vote only on user request.',{id:str,row:num,query:str,vote:{enum:[-1,1]}},['id','row','query','vote']),
     tool('forget','Evict snapshot.',{id:str},['id'])
   ]
@@ -121,7 +121,7 @@ async function serve(args) {
     if(!compact)return tools.map(t=>t.name==='connect'&&withUi?linked:t)
     const ops=tools.map(t=>t.name).filter(n=>!(withUi&&n==='connect'))
     if(lean)return [{...require('./lean.cjs').definition,_meta:session.upfront},...(withUi?[linked]:[])]
-    const combined=tool('rtkx',session.about+' Search/recall page nextStart, prior N-M reuses. Auto: symbol/scene/records.'+(studio?' device query status/list/phone/pc (Edit, params.studio_id). studio alone: map of all scripts; view check: their errors; query: name, Script or Script:10-40; or source+params. Ranges paged: params.rtkxIfId rechecks id, rtkxFull bypasses paging. Console @delta + since id.':'')+(root?' project_find: literal/globs/countOnly.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
+    const combined=tool('rtkx',session.about+' Search/recall nextStart. prior N-M reuses. Auto: symbol/scene/records.'+(studio?' device query status/list/phone/pc (Edit, params.studio_id). studio alone: map of all scripts; view check: their errors; query: name, Script or Script:10-40; or source+params. Ranges paged: params.rtkxIfId rechecks id, rtkxFull bypasses paging. Console @delta + since id.':'')+(root?' project_find: literal/globs/countOnly.':'')+(store?' vault: user notes/people/chats by query (array: synonyms) or title; save note {title,type nota|pessoa|conversa|decisao,text,files?,append?} only on user request.':''),
       {op:{type:'string',enum:ops},...Object.assign({},...tools.filter(t=>ops.includes(t.name)).map(t=>t.inputSchema.properties)),query:filter.query},['op'])
     // Shorter, and the server already names a wrong option.
     delete combined.inputSchema.additionalProperties

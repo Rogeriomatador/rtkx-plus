@@ -23,6 +23,7 @@ function delivered(reply){
 }
 
 function extend(ctx,d,{start=1,end=start,prior,budgetTokens=1200}){
+ if(prior==='auto')return autoPage(ctx,d,{start,end,budgetTokens})
  validateBudget(budgetTokens)
  if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>d.rows.length)
   throw Error('Invalid inclusive range')
@@ -55,4 +56,57 @@ function extend(ctx,d,{start=1,end=start,prior,budgetTokens=1200}){
  }
  return best
 }
-module.exports={stage,delivered,extend}
+// Only reuse rows this client has already received for this exact live snapshot.
+// The caller opts in when it still has those replies in context.
+function autoPage(ctx,d,{start=1,end=start,budgetTokens=1200}){
+ validateBudget(budgetTokens)
+ const plain=()=>makePage(ctx,d,{start,end,budgetTokens})
+ if(d.type!=='lines'||!sent.has(d))return plain()
+ if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>d.rows.length)
+  throw Error('Invalid inclusive range')
+ const spans=[]
+ for(const [a,b] of [...sent.get(d)].map(s=>s.split('-').map(Number)).sort((x,y)=>x[0]-y[0])){
+  const lo=Math.max(start,a),hi=Math.min(end,b)
+  if(lo>hi)continue
+  const last=spans.at(-1)
+  if(last&&lo<=last[1]+1)last[1]=Math.max(last[1],hi)
+  else spans.push([lo,hi])
+ }
+ if(!spans.length)return plain()
+ // Bound work by NEW rows, even if the cached interval is very large.
+ let cursor=start,remaining=128
+ for(const [lo,hi] of spans){
+  if(lo-cursor>remaining)break
+  remaining-=lo-cursor
+  cursor=hi+1
+ }
+ const max=Math.min(end,cursor+remaining-1)
+ if(max<spans[0][0])return plain()
+ function render(stop){
+  let at=start
+  const ranges=[],known=[]
+  for(const [lo,hi] of spans){
+   if(lo>stop)break
+   if(at<lo)ranges.push([at,lo-1,ctx.show(d.id,at,lo-1)])
+   known.push([lo,Math.min(hi,stop)])
+   at=hi+1
+  }
+  if(at<=stop)ranges.push([at,stop,ctx.show(d.id,at,stop)])
+  return JSON.stringify({id:d.id,start,end:stop,requestedEnd:end,complete:stop===end,
+   ...(stop<end?{nextStart:stop+1}:{}),known,ranges})
+ }
+ let left=spans[0][1],right=max,best=render(left)
+ if(tokenCount(best)>budgetTokens)return plain()
+ while(left<right){
+  const mid=Math.ceil((left+right)/2),candidate=render(mid)
+  if(tokenCount(candidate)<=budgetTokens){best=candidate;left=mid}else right=mid-1
+ }
+ if(end-start<128&&ctx.show(d.id,start,end).length<=65536){
+  try{
+   const full=plain()
+   if(JSON.parse(full).end>=left&&tokenCount(full)<=tokenCount(best)+6)return full
+  }catch(e){if(!/Single row/.test(e.message))throw e}
+ }
+ return best
+}
+module.exports={stage,delivered,extend,autoPage}

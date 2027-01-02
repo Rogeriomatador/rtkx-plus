@@ -820,3 +820,9 @@ blender -b --factory-startup --python-exit-code 1 -P marfim/studio.py
 ```
 
 O primeiro script Blender gera Galeria.blend, Galeria.png e duas versões da espada em GLB. O segundo reimporta os modelos para conferir detalhes e verso. O extrator aceita outras receitas estáticas. Ajuste materiais, escala e câmeras nos scripts para outras composições.
+
+## Releitura de trechos sobrepostos na 0.9.2
+
+Com as respostas anteriores ainda visíveis, use `{"op":"recall","args":{"id":"ID","start":1,"end":100,"format":"page","prior":"auto","budgetTokens":1200}}` no perfil lean. O servidor reúne até 32 intervalos entregues daquele documento. A resposta pode trazer text ou known (pares inclusivos de linhas já disponíveis) e ranges (início, fim, texto novo). Siga nextStart até complete. Depois de compactação, troca de agente ou perda do histórico, omita prior. Para atualizar dados do disco use capture novamente. O modo raw continua disponível.
+
+Medição reproduzível com node --test codex-reuse.test.cjs. Em um arquivo sintético de 100 linhas, já entregues 1–50 e 52–100, a releitura lean custou 132 tokens contra 3.773 para a página normal (o200k_base, pedido e texto de resposta). Exclui leituras iniciais, instruções, modelo e cobrança. Com pouca sobreposição, pedir diretamente as linhas desejadas pode custar menos.

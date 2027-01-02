@@ -14,7 +14,7 @@ const usage={
   capture:'capture {file?,view?,query?,limit?,offset?,since?,fields?}: view outline|digest|ranges (query 3:9)|records, select, group (JSON)|graph, trace (Luau: who calls); no file lists files (query=glob)',
   project_find:'project_find {query,include?,exclude?,limit?,offset?,countOnly?,budgetTokens?,stamp?}: totals and filters. Who uses a name: find',
   search:'search {id,query,take?}: ranked rows of a snapshot',
-  recall:'recall {id,start,end | format raw}: exact text',
+  recall:'recall {id,start,end | format raw}: exact text. With earlier rows still visible use format page, prior auto: known intervals plus new ranges',
   studio:'studio {}: map of all scripts; {view:"check"}: their errors; {query}: code by name; {source,params,view?}: list_roblox_studios first; then search_game_tree, inspect_instance, script_read, script_grep, get_console_output with params.studio_id. The returned id works as file',
   vault:'vault {query | title | note}: user notes; save note only on user request',
   past:'past {query}: what was said or done before in this folder, exact excerpts with dates',

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2 · Releitura incremental no MCP
+
+- Recall paginado com prior auto reúne trechos já entregues, respeita o orçamento e mantém os modos anteriores.
+- Skill central atualizada e migração da versão oficial 0.9.1 preservando cópias personalizadas.
+- Testes de reconstrução exata, expiração e isolamento de documentos em três modos MCP.
+
 ## 0.9.1 · Estabilização da V9
 
 - Instalação leve por padrão: somente dois hooks, ajudantes opcionais por `--helpers` ou `rtkx helpers on`. A atualização preserva a escolha anterior e o retorno a versões antigas.

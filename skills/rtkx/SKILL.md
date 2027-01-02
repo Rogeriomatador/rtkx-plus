@@ -12,6 +12,7 @@ After connecting, keep using it in every later message of the conversation.
 - Text in the project: project_find with budgetTokens and view auto; check complete, skipped and omittedByBudget. Start with stamp new; repeat stamp and filters with nextOffset. Totals: countOnly alone.
 - Small file or a few known rows: native read, it is cheaper.
 - Code returned by name or by recall is exact. Edit from it without reading again, unless the file changed or the end has `~`. Revalidate with since or prior. format raw gives the original.
+- Revisit visible rows with recall format page, prior auto. Combine known intervals and ranges, follow nextStart. After compaction omit prior.
 - Keep raw test output and failures. Outside the root, read natively. After an error, correct the call once, then read natively.
 - Subagents have this tool: name the files or functions in their prompt.
 

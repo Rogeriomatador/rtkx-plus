@@ -173,7 +173,7 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
 }
 // Reading in fewer tokens, and making things. The other skills are installed only by name.
 const SKILLS=['rtkx','rtkx-make','rtkx-fx','rtkx-blender'],skillText=k=>fs.readFileSync(path.join(__dirname,'skills',k,'SKILL.md'),'utf8')
-const LEGACY_SKILLS={rtkx:new Set(['6c9354487b1cdeeaf147d86e9288d3f46fdb7a00b202093f12cb406a2f683468','cdd7c35858bce1a89c89317468c196d860feb82dc95d9b832740ef470278d845','8c689bfc6657c92d6554c07942067a0ebf585f030be12d3633e89c8ced3dec88']),'rtkx-fx':new Set(['648be2902fbeb8817c8efd0cb4e0527bb9af7eaf7638c7a47790dafda032e880'])}
+const LEGACY_SKILLS={rtkx:new Set(['1400e06fbda7f82b546338987d185c54b8210aca020852045b248a3c7b4ebd6a','6c9354487b1cdeeaf147d86e9288d3f46fdb7a00b202093f12cb406a2f683468','cdd7c35858bce1a89c89317468c196d860feb82dc95d9b832740ef470278d845','8c689bfc6657c92d6554c07942067a0ebf585f030be12d3633e89c8ced3dec88']),'rtkx-fx':new Set(['648be2902fbeb8817c8efd0cb4e0527bb9af7eaf7638c7a47790dafda032e880'])}
 function syncSkill(c,k,home,log=()=>{}){
   const file=path.join(c.skills,k,'SKILL.md'),next=skillText(k)
   const hash=s=>require('node:crypto').createHash('sha256').update(s).digest('hex')

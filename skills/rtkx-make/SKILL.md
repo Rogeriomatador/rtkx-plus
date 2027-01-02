@@ -13,6 +13,6 @@ Stage changes; ask only about blocked decisions or live edits.
 4. `rtkx make draw NAME.js`: inspect render, fix largest difference, repeat. With photo: `rtkx make fit NAME.js` adjusts values; kit detail for missing detail.
 5. `rtkx make build NAME.js`: script and models.gltf; import once, rerun script. Weak phones: --phone. Use kit bake for textured standalone meshes. Check scale, collisions, navigation and actual import.
 6. Compare photo and Studio: `rtkx make compare NAME.js`. Record reference, recipe, previews, export and test evidence. See docs/mapas.
-7. For later changes edit recipe, not individual parts. Read targeted output only. `rtkx make live --open` optional; studio, --light and --terrain only on request.
+7. For later changes edit recipe, not individual parts. Read targeted output only. `rtkx make live --open`, in the background, optional; studio, --light and --terrain only on request.
 
 Wind/trails: rtkx-fx or rtkx script plan. Blender assets: rtkx-blender.

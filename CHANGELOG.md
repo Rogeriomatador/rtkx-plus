@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 · Consolidação V9
+
+- Distribuição Windows x64 com Node e dependências, verificação SHA-256 e atualização explícita que preserva outros servidores e backups.
+- Perfil de instalação leve, sem novos ajudantes automáticos. Diagnóstico de abertura e cache, orçamento de evidência e leitura paginada.
+- Comandos de diagnóstico, checkpoints, pesquisa local de conversas, peças reutilizáveis e medições Codex. QA adaptativo local mediante autorização.
+- Aura Forge, três estilos originais, perfil móvel, skill Blender e registros verificáveis de reconstrução 3D.
+- Unifica melhorias públicas e locais com testes de regressão; mantém leitura legada de intervalos Studio exata. Skills personalizadas são preservadas.
+- Limites: redução de contexto não equivale a cobrança; instalações em outros PCs e clientes, gameplay e FPS dependem de testes reais.
+
 ## 0.8.0-beta.7 · Economia medida na conversa inteira e criação mais fiel à foto
 
 A economia que o RTKX mostrava comparava só com ler tudo por inteiro. Esta versão mede a conversa toda, com o cache, e corta o que mais pesava nas leituras do Roblox Studio.

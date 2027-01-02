@@ -8,7 +8,9 @@ const fs = require('node:fs')
 const crypto = require('node:crypto')
 const bytes = Buffer.byteLength
 const digest = data => crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
-const help = `rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--no-hook] [--root DIR]  register this version and check it
+const help = `rtkx doctor [--studio]          MCP and development checks
+rtkx task list | resume ID | save ID REV < JSON   project checkpoints
+rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--no-hook] [--no-helpers] [--root DIR]  register this version and check it
 rtkx uninstall [CLIENT]...     remove the registration, reminder and skill; notes stay
 rtkx hook [on|off]             automatic saving in Claude Code: folded Studio scripts, reminder after large reads
 rtkx make plan|photo|kit|draw|fit|build|studio|live ...  objects and maps from a photo or a few words; rtkx make shows how
@@ -60,8 +62,19 @@ rtkx contribute CARD.json [--submit]   local preview or public GitHub issue
 rtkx community-bench [--submit]        fixed synthetic benchmark, optional public issue
 rtkx dashboard [PROFILE]             local usage graph (default local)
 rtkx savings [PROFILE] [DAYS] [--budget N] [--json]  usage and optional advisory token budget
+rtkx helpers [on|off] [--work inherit|sonnet]  the cheap reader and the worker of Claude Code
+rtkx last  what the last conversation of this folder did, and what was left
+rtkx past "WORDS" [--days N] [--limit N]  exact excerpts of the saved conversations of this folder, newest first
+rtkx piece [add NAME --studio PATH|--from FILE --about WORDS | use NAME --into PATH|--to FOLDER | find | show | drop]  approved things, to use again
+rtkx slim [--apply | --undo] [--keep NAME]  plugins and skills this folder never used, off only here; shows first
 rtkx cost [--days N] [--json]       real tokens of the last Claude Code conversation: opening, cache, each tool, RTKX
 rtkx cost --startup [--json]        opening diagnostics and estimated skill description savings for this project
+rtkx codex-cost [--file JSONL | --session ID] [--json] [--all]
+rtkx codex-prepare --out NEW_DIRECTORY --project PROJECT
+rtkx codex-compare --before SESSION_ID --after SESSION_ID
+rtkx codex-waste [--file JSONL | --session ID] [--output-bytes N] [--json]
+rtkx codex-audit [--file JSONL | --session ID] [--json] [--bytes-only]
+rtkx codex-budget [--hook-config | --profile-preview balanced|strict]
 rtkx token-bench [--brief]             local synthetic cases, never submits
 rtkx outline FILE [LIMIT]       symbols with row ranges, any language
 rtkx auto FILE [SYMBOL]        compact records, code outline, log digest or a definition by name
@@ -441,7 +454,10 @@ async function inspect([cmd,file,arg,opt,...extra]){
   return JSON.stringify({encoding:'o200k_base',source,request,page,total:request+page,
     saved:source-request-page,next:JSON.parse(result).next??null,scope:'First page only. Excludes discovery, tools and model.'},null,2)
 }
-if(require.main===module && ['auto','records','graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
+if(require.main===module)require('./runtime-env.cjs')
+if(require.main===module && ['doctor','task'].includes(process.argv[2])){
+  require('./maintenance.cjs').main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1})
+}else if(require.main===module && ['auto','records','graph','trace','imports','measure','outline','digest'].includes(process.argv[2])) {
   inspect(process.argv.slice(2)).then(console.log).catch(e=>{console.error(errorText(e,process.argv[2]));process.exitCode=1})
 } else if(require.main===module && ['mcp-route','mcp-route-compact'].includes(process.argv[2])) {
   require('./mcp-router.cjs').routedBatch(process.argv.slice(3),{compact:process.argv[2]==='mcp-route-compact'}).then(summary=>{
@@ -476,6 +492,19 @@ if(require.main===module && ['auto','records','graph','trace','imports','measure
   require('./update.cjs').command(process.argv.slice(3)).catch(e=>{console.error(e.message);process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='symbol') {
   symbol(process.argv.slice(3)).then(s=>console.log(s)).catch(e=>{console.error(errorText(e,'symbol'));process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='helpers') {
+  try{require('./install.cjs').helpersCommand(process.argv.slice(3))}catch(e){console.error('rtkx:',errorText(e,'helpers'));process.exitCode=1}
+} else if(require.main===module && process.argv[2]==='last') {
+  try{process.stdout.write(require('./handoff.cjs').command(process.argv.slice(3)))}catch(e){console.error('rtkx:',errorText(e,'last'));process.exitCode=1}
+} else if(require.main===module && process.argv[2]==='past') {
+  require('./past.cjs').command(process.argv.slice(3)).then(s=>process.stdout.write(s)).catch(e=>{console.error('rtkx:',errorText(e,'past'));process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='piece') {
+  require('./pieces.cjs').command(process.argv.slice(3)).then(s=>process.stdout.write(s)).catch(e=>{console.error('rtkx:',errorText(e,'piece'));process.exitCode=1})
+} else if(require.main===module && process.argv[2]==='slim') {
+  require('./slim.cjs').command(process.argv.slice(3)).then(s=>process.stdout.write(s)).catch(e=>{console.error('rtkx:',errorText(e,'slim'));process.exitCode=1})
+} else if(require.main===module && ['codex-cost','codex-budget','codex-audit','codex-waste','codex-prepare','codex-compare'].includes(process.argv[2])) {
+  const name=process.argv[2]
+  require('./'+name+'.cjs').command(process.argv.slice(3)).then(s=>process.stdout.write(s)).catch(e=>{console.error('rtkx:',errorText(e,name));process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='cost') {
   require('./cost.cjs').command(process.argv.slice(3)).then(s=>process.stdout.write(s)).catch(e=>{console.error('rtkx:',errorText(e,'cost'));process.exitCode=1})
 } else if(require.main===module && process.argv[2]==='setup') {

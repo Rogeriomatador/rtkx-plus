@@ -156,8 +156,9 @@ function digest(d,a={}) {
   if(d.type!=='lines')throw Error('Digest reads text snapshots')
   const {limit=60,offset=0}=a
   if(!Number.isInteger(limit)||limit<1||limit>400||!Number.isInteger(offset)||offset<0)throw Error('Invalid digest page')
-  const groups=[], first=new Map()
-  let blank=0
+  const groups=[]
+  let blank=0,unlabelled=0
+  const unmarked=[]
   d.rows.forEach((row,i)=>{
     const s=row.replace(/\r?\n$/,'')
     if(!s.trim()){blank++;return}
@@ -167,10 +168,12 @@ function digest(d,a={}) {
       groups.push({start:i+1,end:i+1,count:1,text:s,flag:true})
       return
     }
+    const unknown=!/^(?:\[[^\]]{1,40}\d\]|\d[\d:T.Z+-]*(?: \d[\d:.]*)?)?\s*\[?(?:info|debug|notice|verbose|success|pass|ok)\b/i.test(plain.trimStart())
+    if(unknown)unlabelled++
     const key=template(s), last=groups.at(-1)
     if(last&&last.key===key&&last.end===i){last.end=i+1;last.count++;return}
-    groups.push({key,start:i+1,end:i+1,count:1,text:s.trim(),flag:flag.test(clean(s)),again:first.get(key)})
-    if(!first.has(key))first.set(key,i+1)
+    groups.push({key,start:i+1,end:i+1,count:1,text:s.trim(),flag:flag.test(clean(s))})
+    if(unknown)unmarked.push(groups.at(-1))
   })
   const flagged=groups.filter(g=>g.flag)
   let chosen=groups
@@ -179,6 +182,7 @@ function digest(d,a={}) {
     // Keep every flagged group, then the opening and closing groups for context.
     // With diagnostics present, a few ordinary rows are enough to show where the log starts and ends.
     const keep=new Set(flagged),cap=flagged.length?Math.min(limit,flagged.length+6):limit
+    if(cap-keep.size>=3&&unmarked.length)keep.add(unmarked[Math.floor(unmarked.length/2)])
     for(let k=0;keep.size<cap&&k<groups.length;k++){keep.add(groups[k]);if(keep.size<cap)keep.add(groups[groups.length-1-k])}
     chosen=groups.filter(g=>keep.has(g))
     omitted=groups.length-chosen.length
@@ -189,10 +193,12 @@ function digest(d,a={}) {
   const head=d.id+' digest '+d.rows.length+' rows→'+groups.length+' groups'+(blank?' blank='+blank:'')+
     ' flagged='+flagged.length+(flagged.length?' at '+flagged.slice(0,12).map(g=>g.start).join(','):'')+
     (omitted?' omitted='+omitted+' (offset pages in order)':'')+' · recall id start end for exact text'
-  const out=[head,...page.map(g=>{
+  const visible=new Map()
+  const out=[head+(omitted&&unlabelled?' unlabelled='+unlabelled:''),...page.map(g=>{
     const span=g.start===g.end?''+g.start:g.start+'-'+g.end
-    if(g.again&&!g.flag)return span+(g.count>1?' ×'+g.count:'')+' ↺'+g.again
     if(g.flag)return span+' ! '+g.text
+    if(visible.has(g.key))return span+(g.count>1?' ×'+g.count:'')+' ↺'+visible.get(g.key)
+    visible.set(g.key,g.start)
     return span+(g.count>1?' ×'+g.count:'')+' '+clip(g.text,140)
   })].join('\n')
   // Without repetition a digest only adds row numbers. Send the original instead.

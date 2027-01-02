@@ -103,7 +103,7 @@ test('install turns the reminder on, --no-hook and uninstall take it back, a str
   install(flags,o);install(['claude'],{...o,remove:true});assert.ok(!on())
   assert.ok(!fs.existsSync(path.join(home,'.claude','skills','rtkx')),'the untouched skill leaves too')
   install(flags,o);const skill=path.join(home,'.claude','skills','rtkx','SKILL.md');fs.appendFileSync(skill,'mine')
-  install(flags,o);assert.doesNotMatch(fs.readFileSync(skill,'utf8'),/mine$/)
+  install(flags,o);assert.match(fs.readFileSync(skill,'utf8'),/mine$/,'custom skill remains active')
   const saved=path.join(home,'.rtkx','backups','cadastros');assert.ok(fs.readdirSync(saved).some(f=>/SKILL\.md$/.test(f)&&/mine$/.test(fs.readFileSync(path.join(saved,f),'utf8'))),'a changed skill is kept in the backups')
   fs.appendFileSync(skill,'mine');fs.writeFileSync(settings,'{// mine\n}')
   const r=install(flags.slice(0,1),{...o,remove:true});assert.deepEqual(r.failed,[])

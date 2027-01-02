@@ -1,36 +1,39 @@
-# Conecte ao RTKX Plus
+# Conecte ao RTKX Plus 0.9.0
 
-No Windows x64, o pacote V8 inclui Node.js 24 e as dependências. Requer Windows com tar.exe e um cliente compatível instalado. Prévia da comunidade sobre 0.8.0-beta.9, separada da versão estável. O cliente pode solicitar autorização ou reinicialização. Um chat com acesso só à web consegue orientar a instalação. A execução precisa de terminal autorizado no computador de destino.
+Windows x64: pacote inclui Node.js e dependências. Não exige administrador, npm ou alterar a política PowerShell. Chats sem terminal local podem orientar, mas não instalar.
 
-## Pedido para copiar
+> Conecte ao RTKX Plus de https://github.com/Rogeriomatador/rtkx-plus. Se faltar, autorizo baixar e instalar a 0.9.0 neste aplicativo conforme CONECTAR.md. Verifique o SHA-256 e teste o MCP. Preserve configurações.
 
-> Conecte ao RTKX Plus de https://github.com/Rogeriomatador/rtkx-plus. Se faltar, autorizo baixar e instalar a prévia V8 para este aplicativo no meu PC conforme CONECTAR.md. Verifique o SHA-256 e teste o MCP. Preserve outras configurações.
+1. Tente o MCP connect ou rtkx com op connect primeiro. Informe a versão, escopo e Studio separadamente. Não reinstale se estiver atualizado.
+2. Com autorização do usuário, baixe o ZIP e seu SHA-256 da release oficial. Use cliente explícito: desktop (Claude Desktop), claude (Claude Code), codex, cursor, gemini ou auto (exige apenas um detectado).
+3. Em computador já cadastrado, use upgrade com confirmação do usuário; install recusa substituir cadastro anterior. O modo inicial evita novos ajudantes e hooks desnecessários. Use rtkx helpers on se desejado.
 
-## Para a IA com acesso ao terminal local
-
-1. Procure primeiro a ferramenta MCP `connect` ou `rtkx` com `{"op":"connect"}`. Se responder, informe a versão e o estado do Studio. Não reinstale. Se o cliente já tiver um cadastro, verifique a configuração e o caminho antes de alterá-lo.
-2. Se o usuário autorizou a instalação e o Windows for x64, use o bloco PowerShell abaixo. Selecione o cliente deste usuário. Os nomes são `desktop` (Claude Desktop), `claude` (Claude Code), `codex`, `cursor` e `gemini` (Gemini CLI). Use `auto` quando houver apenas um cliente detectável. Para vários, use o solicitado. Sem indicação clara, confirme qual usar.
-3. O instalador registra o servidor no perfil do usuário. Permite acesso ao texto do projeto aberto e memória local. O Claude Code recebe hooks de economia. A integração opcional com o Roblox Studio depende do MCP oficial. Preserve erros e não desative proteções.
+PowerShell:
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-$cliente = 'auto'
-$dir = Join-Path ([IO.Path]::GetTempPath()) ('rtkx-' + [guid]::NewGuid())
+$ErrorActionPreference='Stop'
+$cliente='auto'
+$acao='install' # use upgrade se autorizado a atualizar RTKX existente
+$dir=Join-Path ([IO.Path]::GetTempPath()) ('rtkx-'+[guid]::NewGuid())
 New-Item -ItemType Directory -Path $dir | Out-Null
-$zip = Join-Path $dir 'RTKX.zip'
-$url = 'https://github.com/Rogeriomatador/rtkx-plus/releases/download/efficiency-v8-win-x64/RTKX-Plus-V8-Windows-x64.zip'
+$url='https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.9.0/RTKX-Plus-0.9.0-Windows-x64.zip'
+$zip=Join-Path $dir 'RTKX.zip'
 Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
-if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne 'E9D7805FA5DEBAE85904E971D7E33D2448210AC3C97375FF51DA7208BF624E17') { throw 'SHA-256 incorreto. Pare aqui.' }
+Invoke-WebRequest -UseBasicParsing -Uri ($url+'.sha256') -OutFile ($zip+'.sha256')
+$sha=((Get-Content ($zip+'.sha256') -Raw).Trim() -split '\s+')[0]
+if($sha -notmatch '^[0-9a-fA-F]{64}$' -or (Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha){throw 'SHA-256 incorreto. Pare aqui.'}
 Expand-Archive -LiteralPath $zip -DestinationPath $dir
-$pasta = Join-Path $dir 'RTKX-Plus'
-$node = Join-Path $pasta 'node.exe'
-$setup = Join-Path $pasta 'setup.cjs'
+$pasta=Join-Path $dir 'RTKX-Plus'
+$node=Join-Path $pasta 'node.exe'
+$setup=Join-Path $pasta 'setup.cjs'
 & $node $setup list
-& $node $setup $cliente install
-if ($LASTEXITCODE -ne 0) { throw 'Cadastro incompleto. Confira o cliente e a mensagem anterior.' }
+& $node $setup $cliente $acao
+if($LASTEXITCODE -ne 0){throw 'Falha na instalação. Confira a mensagem anterior.'}
 & $node $setup $cliente check
-if ($LASTEXITCODE -ne 0) { throw 'Falha no teste local.' }
+if($LASTEXITCODE -ne 0){throw 'Falha no teste local.'}
 ```
 
-4. Ao receber OK, informe que o servidor local respondeu. Reabra o aplicativo se necessário e confirme a conexão pelo próprio cliente com `connect`. Informe separadamente se o Roblox Studio está conectado.
-5. Sem terminal, [baixe a prévia](https://github.com/Rogeriomatador/rtkx-plus/releases/download/efficiency-v8-win-x64/RTKX-Plus-V8-Windows-x64.zip), extraia tudo e abra **CONECTAR.cmd**. Para outros sistemas consulte a instalação estável no README.
+4. Reinicie o aplicativo, abra nova conversa e confirme a conexão pelo MCP. O Studio é uma integração separada.
+5. Sem terminal: [baixe o ZIP](https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.9.0/RTKX-Plus-0.9.0-Windows-x64.zip), extraia tudo e abra CONECTAR.cmd. Verifique o checksum pela release oficial. Em outros sistemas consulte README.
+
+Não compartilhe configurações privadas. Se houver bloqueio de segurança, verifique a origem do pacote; não desative proteções.

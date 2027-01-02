@@ -8,7 +8,7 @@ function clients(home,env=process.env){
     process.platform==='darwin'?path.join(home,'Library','Application Support','Claude'):path.join(home,'.config','Claude')
   const codex=env.CODEX_HOME||path.join(home,'.codex'),claude=env.CLAUDE_CONFIG_DIR
   return {
-    claude:{name:'Claude Code',file:claude?path.join(claude,'.claude.json'):path.join(home,'.claude.json'),marks:[claude||path.join(home,'.claude')],extra:{type:'stdio'},skills:path.join(claude||path.join(home,'.claude'),'skills'),hooks:path.join(claude||path.join(home,'.claude'),'settings.json')},
+    claude:{name:'Claude Code',file:claude?path.join(claude,'.claude.json'):path.join(home,'.claude.json'),marks:[claude||path.join(home,'.claude')],extra:{type:'stdio'},skills:path.join(claude||path.join(home,'.claude'),'skills'),agents:path.join(claude||path.join(home,'.claude'),'agents'),hooks:path.join(claude||path.join(home,'.claude'),'settings.json')},
     codex:{name:'Codex',file:path.join(codex,'config.toml'),marks:[codex],toml:true,skills:path.join(codex,'skills')},
     cursor:{name:'Cursor',file:path.join(home,'.cursor','mcp.json'),marks:[path.join(home,'.cursor')]},
     // Not automatic: these folders can exist without the client, or the client has no project folder.
@@ -41,7 +41,15 @@ const ours=h=>h?.type==='command'&&Array.isArray(h.args)&&h.args.at(-1)===MARK
 // The help inside Claude Code: after reads, and after a compaction. hook null removes it and leaves no empty group behind.
 const EVENTS={
   PostToolUse:{matcher:'^(?:Read|Bash|PowerShell|mcp__.+__(?:script_read|execute_luau|get_console_output|search_game_tree|inspect_instance))$',timeout:10},
-  SessionStart:{matcher:'compact|clear',timeout:5}
+  SessionStart:{matcher:'compact|clear',timeout:5},
+  // The helpers: when a request arrives in a heavy conversation, and when the cheap reader delivers its answer.
+  UserPromptSubmit:{timeout:5},
+  SubagentStop:{matcher:'^rtkx-(?:read|test)$',timeout:10},
+  PreToolUse:{matcher:'^(?:Agent|Task|SubagentHandback)$',timeout:10},
+  // At the end of a job, once, for the person: when a new conversation costs less.
+  Stop:{timeout:5},
+  // What the worker needs to begin goes with its brief.
+  SubagentStart:{matcher:'^rtkx-work$',timeout:15}
 }
 function setHook(text,hook){
   let data
@@ -54,7 +62,7 @@ function setHook(text,hook){
   for(const [event,o] of Object.entries(EVENTS)){
     const had=data.hooks[event]??[]
     const kept=had.map(g=>mine(g)?{...g,hooks:g.hooks.filter(h=>!ours(h))}:g).filter(g=>!Array.isArray(g?.hooks)||g.hooks.length||had.includes(g))
-    if(hook)kept.push({matcher:o.matcher,hooks:[{type:'command',command:hook.command,args:hook.args,timeout:o.timeout}]})
+    if(hook&&(!hook.leanHooks||['PostToolUse','SessionStart','Stop'].includes(event)))kept.push({...(o.matcher&&{matcher:o.matcher}),hooks:[{type:'command',command:hook.command,args:hook.args,timeout:o.timeout}]})
     data.hooks[event]=kept
     if(!kept.length)delete data.hooks[event]
   }
@@ -110,7 +118,7 @@ function save(file,text,home){
     if(old===text)return false
     const dir=path.join(home,'.rtkx','backups','cadastros')
     fs.mkdirSync(dir,{recursive:true,mode:0o700})
-    fs.writeFileSync(path.join(dir,Date.now()+'-'+path.basename(file)),old,{mode:0o600})
+    fs.writeFileSync(path.join(dir,Date.now()+'-'+randomUUID()+'-'+path.basename(file)),old,{mode:0o600})
   }
   fs.mkdirSync(path.dirname(target),{recursive:true})
   const temp=target+'.rtkx-'+randomUUID()
@@ -125,10 +133,11 @@ function defaults(){
 }
 function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
   const names=[],flags=[],all=clients(home)
-  let dry=false,hooks=true
+  let dry=false,hooks=true,withHelpers=true
   for(let i=0;i<argv.length;i++){
     if(argv[i]==='--dry-run')dry=true
     else if(argv[i]==='--no-hook')hooks=false
+    else if(argv[i]==='--no-helpers')withHelpers=false
     else if(argv[i].startsWith('--')){if(argv[i+1]===undefined)throw Error('Falta o valor de '+argv[i]);flags.push(argv[i],argv[++i])}
     else if(Object.hasOwn(all,argv[i]))names.push(argv[i])
     else throw Error('Clientes: '+Object.keys(all).join(', '))
@@ -151,17 +160,62 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
       const text=c.toml?setToml(before,entry):setJson(before,entry,c.extra)
       const changed=dry?text!==before:save(c.file,text,home)
       if(!dry&&!remove&&c.skills){
-        for(const k of SKILLS)save(path.join(c.skills,k,'SKILL.md'),skillText(k),home) // A changed copy goes to the backups first.
+        for(const k of SKILLS)syncSkill(c,k,home,log)
+        if(c.agents&&hooks&&withHelpers)helpers(c,home) // Without the hook nobody compares the answers of the reader.
       }
       done.push(key)
       log((dry?'[simulação] ':'')+c.name+': '+(remove?'cadastro removido':changed?'cadastrado':'já estava em dia')+' · '+c.file)
-      if(!remove&&c.hooks)hook(c,hooks?{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),mode,MARK]}:null,{home,dry,log})
+      if(!remove&&c.hooks)hook(c,hooks?{leanHooks:!withHelpers,command:stableNode(),args:[path.join(__dirname,'hook.cjs'),used[used.lastIndexOf('--tools')+1]==='compact'?'compact':'lean',MARK]}:null,{home,dry,log})
     }catch(e){failed.push(key);log(c.name+': não alterado. '+e.message+'. Arquivo: '+c.file)}
   }
   return {done,failed,flags:used,dry}
 }
 // Reading in fewer tokens, and making things. The other skills are installed only by name.
 const SKILLS=['rtkx','rtkx-make','rtkx-fx','rtkx-blender'],skillText=k=>fs.readFileSync(path.join(__dirname,'skills',k,'SKILL.md'),'utf8')
+function syncSkill(c,k,home,log=()=>{}){
+  const file=path.join(c.skills,k,'SKILL.md'),next=skillText(k)
+  const hash=s=>require('node:crypto').createHash('sha256').update(s).digest('hex')
+  const stamp=path.join(home,'.rtkx','skill-revisions',hash(file))
+  if(fs.existsSync(file)){
+    const old=fs.readFileSync(file,'utf8')
+    if(old!==next&&hash(old)!=='6c9354487b1cdeeaf147d86e9288d3f46fdb7a00b202093f12cb406a2f683468'&&(!fs.existsSync(stamp)||fs.readFileSync(stamp,'utf8')!==hash(old))){
+      const dir=path.join(home,'.rtkx','backups','cadastros')
+      fs.mkdirSync(dir,{recursive:true,mode:0o700})
+      const backup=path.join(dir,hash(old)+'-'+k+'-SKILL.md')
+      if(!fs.existsSync(backup))fs.writeFileSync(backup,old,{flag:'wx',mode:0o600})
+      log('Skill personalizada preservada: '+file)
+      return false
+    }
+  }
+  const changed=save(file,next,home)
+  fs.mkdirSync(path.dirname(stamp),{recursive:true,mode:0o700})
+  if(!fs.existsSync(stamp)||fs.readFileSync(stamp,'utf8')!==hash(next))save(stamp,hash(next),home)
+  return changed
+}
+// The helpers of Claude Code. One that the person changed (another model, other tools) stays as it is.
+const HELPERS=['rtkx-read','rtkx-work','rtkx-test'],SENT=path.join('.rtkx','helpers.json')
+const sum=t=>require('node:crypto').createHash('sha256').update(t.replaceAll('\r\n','\n')).digest('hex').slice(0,16)
+const helperText=n=>require('./helpers.cjs').text(n,stableNode())
+const sent=home=>{try{return JSON.parse(fs.readFileSync(path.join(home,SENT),'utf8'))??{}}catch{return {}}}
+function helpers(c,home){
+  const old=sent(home),now={...old};let changed=false
+  if(old.off)return false
+  for(const n of HELPERS){
+    const f=path.join(c.agents,n+'.md'),t=helperText(n);let have=null;try{have=fs.readFileSync(f,'utf8')}catch{}
+    if(have!==null&&sum(have)!==sum(t)&&sum(have)!==old[n])continue
+    if(save(f,t,home))changed=true
+    now[n]=sum(t)
+  }
+  save(path.join(home,SENT),JSON.stringify(now)+'\n',home);return changed
+}
+function dropHelpers(c,home,{dry,log}={}){
+  if(!c.agents)return
+  const old=sent(home)
+  for(const n of HELPERS){
+    const f=path.join(c.agents,n+'.md')
+    try{const h=sum(fs.readFileSync(f,'utf8'));if(h!==old[n]&&h!==sum(helperText(n)))continue;if(!dry){fs.rmSync(f);if(!fs.readdirSync(c.agents).length)fs.rmdirSync(c.agents)}log?.((dry?'[simulação] ':'')+c.name+': ajudante removido · '+f)}catch{}
+  }
+}
 // A settings file that cannot be read never stops the registration: the reminder is optional.
 function hook(c,entry,{home,dry,log}){
   try{
@@ -174,6 +228,7 @@ function hook(c,entry,{home,dry,log}){
 // Uninstall takes back the reminder and the skill, when the skill is still the copy that came with this version.
 function clean(c,o){
   if(c.hooks)hook(c,null,o)
+  dropHelpers(c,o.home,o)
   if(!c.skills)return
   for(const k of SKILLS){
     const dir=path.join(c.skills,k),file=path.join(dir,'SKILL.md')
@@ -197,7 +252,7 @@ function refreshSkills({home=os.homedir()}={}){
         if(next!==text)save(c.hooks,next,home)
       }
     }catch{}
-    if(fs.existsSync(target)&&SKILLS.map(k=>save(path.join(c.skills,k,'SKILL.md'),skillText(k),home)).some(Boolean))done.push(c.name)
+    if(fs.existsSync(target)&&SKILLS.map(k=>syncSkill(c,k,home)).concat(c.agents&&c.hooks&&fs.existsSync(c.hooks)&&fs.readFileSync(c.hooks,'utf8').includes('"'+MARK+'"')?helpers(c,home):false).some(Boolean))done.push(c.name)
   }
   return done
 }
@@ -205,7 +260,7 @@ function refreshSkills({home=os.homedir()}={}){
 // An older version is about to take this place. It would leave alone, and even break on, what only this version knows: the
 // reminder after a compaction, the Studio names of the hook and the second skill. Called before, it gives the work for after.
 function stepBack({home=os.homedir()}={}){
-  const make=skillText('rtkx-make')
+  const make=skillText('rtkx-make'),old=sent(home),drop=HELPERS.map(n=>[path.join(clients(home).claude.agents,n+'.md'),old[n]])
   return ()=>{for(const c of Object.values(clients(home))){
     try{
       const text=c.hooks&&fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):''
@@ -215,6 +270,7 @@ function stepBack({home=os.homedir()}={}){
         save(c.hooks,JSON.stringify(data,null,2)+'\n',home)
       }
     }catch{}
+    for(const [f,h] of drop)try{if(sum(fs.readFileSync(f,'utf8'))===h)fs.rmSync(f)}catch{}
     if(c.skills)try{const dir=path.join(c.skills,'rtkx-make'),f=path.join(dir,'SKILL.md');if(fs.readFileSync(f,'utf8')===make){fs.rmSync(f);if(!fs.readdirSync(dir).length)fs.rmdirSync(dir)}}catch{}
   }}
 }
@@ -234,6 +290,19 @@ function hookCommand([word,...rest],{home=os.homedir(),log=console.log}={}){
   const f=require('./fold-store.cjs').totals({home,days:7}),n=x=>Math.round(x/3.4/100)*100
   log('Scripts do Studio encurtados: '+f.folds+(f.folds?', de cerca de '+n(f.before).toLocaleString('pt-BR')+' para '+n(f.after).toLocaleString('pt-BR')+' tokens, sem contar o que foi aberto depois':'')+'.')
 }
+// rtkx helpers [on|off] [--work inherit|opus|sonnet|haiku]: the helpers of Claude Code.
+function helpersCommand(argv,{home=os.homedir(),log=console.log}={}){
+  const [word,...rest]=argv[0]?.startsWith('--')?[undefined,...argv]:argv,c=clients(home).claude,file=n=>path.join(c.agents,n+'.md')
+  if(![undefined,'on','off'].includes(word)||rest.length&&(rest.length!==2||rest[0]!=='--work'||!/^(?:inherit|opus|sonnet|haiku|claude-[\w.-]{1,60})$/.test(rest[1])))throw Error('rtkx helpers [on|off] [--work inherit|sonnet|opus|haiku]')
+  if(word==='off'){dropHelpers(c,home,{log});save(path.join(home,SENT),'{"off":true}\n',home);log('Ajudantes desligados. Vale na próxima conversa.');return}
+  if(word==='on'){const s=sent(home);delete s.off;save(path.join(home,SENT),JSON.stringify(s)+'\n',home);helpers(c,home)}
+  if(rest.length){
+    if(!fs.existsSync(file('rtkx-work')))throw Error('Ligue antes: rtkx helpers on')
+    save(file('rtkx-work'),fs.readFileSync(file('rtkx-work'),'utf8').replace(/^model:.*$/m,'model: '+rest[1]),home)
+  }
+  for(const n of HELPERS){let t='';try{t=fs.readFileSync(file(n),'utf8')}catch{}
+    log(n+': '+(t?'ligado, modelo '+(/^model:\s*(.*)$/m.exec(t)?.[1]??'da conversa').replace('inherit','igual ao da conversa'):'desligado')+' · '+{'rtkx-read':'lê e procura, não muda nada','rtkx-work':'faz um trabalho longo a partir de um resumo','rtkx-test':'roda o jogo no Studio e conta o que quebrou'}[n])}
+}
 async function command(argv,remove=false){
   const r=install(argv,{remove})
   if(r.failed.length)process.exitCode=1
@@ -248,4 +317,4 @@ async function command(argv,remove=false){
     if(r.flags.includes('auto')&&r.flags[r.flags.indexOf('--root')+1]==='auto')console.log('Ele poderá ler os arquivos de texto do projeto aberto em cada sessão. Para limitar: rtkx install --root PASTA')
   }finally{await client.close()}
 }
-module.exports={install,command,hookCommand,refreshSkills,clients,setJson,setToml,setHook,stableNode,stepBack}
+module.exports={install,command,hookCommand,helpersCommand,helpers,dropHelpers,HELPERS,refreshSkills,clients,setJson,setToml,setHook,stableNode,stepBack}

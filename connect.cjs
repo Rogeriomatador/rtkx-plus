@@ -1,7 +1,7 @@
 'use strict'
 const {Client}=require('@modelcontextprotocol/sdk/client/index.js')
 const {StdioClientTransport}=require('@modelcontextprotocol/sdk/client/stdio.js')
-module.exports=async args=>{
+module.exports=async (args=[],silent=false)=>{
   const config=JSON.parse(require('./rtkx.cjs').run(['config',...args]))
   const client=new Client({name:'rtkx-check',version:require('./package.json').version})
   try{
@@ -20,6 +20,7 @@ module.exports=async args=>{
       const i=args.lastIndexOf('--memory')
       if(i>=0)status.dashboardCommand='rtkx dashboard '+args[i+1]
     }
+    if(silent)return status
     console.log('RTKX Plus '+status.rtkx+' conectado via MCP local.')
     console.log(JSON.stringify(status,null,2))
     if(status.studio.error)process.exitCode=1

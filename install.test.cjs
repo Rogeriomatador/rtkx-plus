@@ -69,3 +69,16 @@ test('new registrations default to lean and permit explicit compact compatibilit
     assert.ok(hooks.PostToolUse.flatMap(x=>x.hooks).some(x=>x.args?.includes(mode)&&x.args.includes('rtkx-aviso')))
   }
 })
+
+
+test('light install skips helper definitions and heavy hook events but keeps user hooks', t=>{
+ const home=fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-light-'));t.after(()=>fs.rmSync(home,{recursive:true,force:true}))
+ fs.mkdirSync(path.join(home,'.claude'))
+ const file=path.join(home,'.claude','settings.json')
+ const user={type:'command',command:'my-hook'}
+ fs.writeFileSync(file,JSON.stringify({hooks:{UserPromptSubmit:[{hooks:[user]}]}}))
+ const result=install(['claude','--no-helpers'],{home,log:()=>{}})
+ assert.deepEqual(result.failed,[]);assert.equal(fs.existsSync(path.join(home,'.claude','agents')),false)
+ const hooks=JSON.parse(fs.readFileSync(file,'utf8')).hooks
+ assert.deepEqual(hooks.UserPromptSubmit,[{hooks:[user]}]);assert.ok(hooks.PostToolUse);assert.ok(!hooks.SubagentStart)
+})

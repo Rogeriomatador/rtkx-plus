@@ -10,11 +10,11 @@ const reread=model=>REREAD.find(([p])=>p.test(model))?.[1]??.1
 const folder=home=>path.join(process.env.CLAUDE_CONFIG_DIR||path.join(home??os.homedir(),'.claude'),'projects')
 const slug=dir=>path.resolve(dir).replace(/[^A-Za-z0-9]/g,'-')
 // Newest conversation of a project folder, or of any project.
-function newest({home,project,days=0,now=Date.now()}={}){
+function newest({home,project,days=0,now=Date.now(),min=2000}={}){
   const base=folder(home),dirs=project?[slug(project)]:(()=>{try{return fs.readdirSync(base)}catch{return []}})(),all=[]
   for(const d of dirs){
     let names=[];try{names=fs.readdirSync(path.join(base,d))}catch{}
-    for(const f of names)if(f.endsWith('.jsonl'))try{const s=fs.statSync(path.join(base,d,f));if(s.size>2000&&(!days||now-s.mtimeMs<days*86400000))all.push({file:path.join(base,d,f),at:s.mtimeMs})}catch{}
+    for(const f of names)if(f.endsWith('.jsonl'))try{const s=fs.statSync(path.join(base,d,f));if(s.size>min&&(!days||now-s.mtimeMs<days*86400000))all.push({file:path.join(base,d,f),at:s.mtimeMs})}catch{}
   }
   return all.sort((a,b)=>b.at-a.at)
 }
@@ -185,4 +185,16 @@ function startup(file,{count=require('./token-counter.cjs').tokenCount}={}){
   const groups=[...plugins.values()].sort((a,b)=>b.simulatedSavings-a.simulatedSavings||a.group.localeCompare(b.group))
   return {usage,visible,listed,limited,groups,simulatedSavings:groups.reduce((n,g)=>n+g.simulatedSavings,0),estimate:'local-tokenizer; row-wise name-only simulation, not provider billing or measured savings'}
 }
-module.exports={read,report,opening,startup,scriptsRead,newest,whole,reread,folder,slug,picture,STUDIO}
+function context(file,bytes=262144){
+  const fd=fs.openSync(file,'r');let text
+  try{const size=fs.fstatSync(fd).size,b=Buffer.alloc(Math.min(bytes,size));fs.readSync(fd,b,0,b.length,size-b.length);text=b.toString('utf8')}finally{fs.closeSync(fd)}
+  for(const line of text.split('\n').reverse()){
+    if(line.includes('"compact_boundary"'))try{if(JSON.parse(line).subtype==='compact_boundary')return 0}catch{}
+    if(!line.includes('"usage"')||!line.includes('"assistant"'))continue
+    let e;try{e=JSON.parse(line)}catch{continue}
+    const u=e.type==='assistant'&&!e.isSidechain&&!/synthetic/.test(e.message?.model??'')&&e.message?.usage
+    if(u)return (u.cache_creation_input_tokens??0)+(u.cache_read_input_tokens??0)+(u.input_tokens??0)
+  }
+  return 0
+}
+module.exports={context,read,report,opening,startup,scriptsRead,newest,whole,reread,folder,slug,picture,STUDIO}

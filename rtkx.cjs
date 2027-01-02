@@ -10,7 +10,7 @@ const bytes = Buffer.byteLength
 const digest = data => crypto.createHash('sha256').update(data).digest('hex').slice(0,16)
 const help = `rtkx doctor [--studio]          MCP and development checks
 rtkx task list | resume ID | save ID REV < JSON   project checkpoints
-rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--no-hook] [--no-helpers] [--root DIR]  register this version and check it
+rtkx install [claude|codex|cursor|gemini|desktop]... [--dry-run] [--no-hook] [--helpers] [--no-helpers] [--root DIR]  register this version and check it
 rtkx uninstall [CLIENT]...     remove the registration, reminder and skill; notes stay
 rtkx hook [on|off]             automatic saving in Claude Code: folded Studio scripts, reminder after large reads
 rtkx make plan|photo|kit|draw|fit|build|studio|live ...  objects and maps from a photo or a few words; rtkx make shows how

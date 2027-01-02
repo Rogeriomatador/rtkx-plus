@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 · Estabilização da V9
+
+- Instalação leve por padrão: somente dois hooks, ajudantes opcionais por `--helpers` ou `rtkx helpers on`. A atualização preserva a escolha anterior e o retorno a versões antigas.
+- Benchmark de descoberta de skills agora verifica a skill Blender especializada, em vez da antiga skill Roblox genérica.
+- Corrige regressões detectadas na CI da 0.9.0.
+
 ## 0.9.0 · Consolidação V9
 
 - Distribuição Windows x64 com Node e dependências, verificação SHA-256 e atualização explícita que preserva outros servidores e backups.

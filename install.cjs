@@ -62,7 +62,7 @@ function setHook(text,hook){
   for(const [event,o] of Object.entries(EVENTS)){
     const had=data.hooks[event]??[]
     const kept=had.map(g=>mine(g)?{...g,hooks:g.hooks.filter(h=>!ours(h))}:g).filter(g=>!Array.isArray(g?.hooks)||g.hooks.length||had.includes(g))
-    if(hook&&(!hook.leanHooks||['PostToolUse','SessionStart','Stop'].includes(event)))kept.push({...(o.matcher&&{matcher:o.matcher}),hooks:[{type:'command',command:hook.command,args:hook.args,timeout:o.timeout}]})
+    if(hook&&(!hook.leanHooks||['PostToolUse','SessionStart'].includes(event)))kept.push({...(o.matcher&&{matcher:o.matcher}),hooks:[{type:'command',command:hook.command,args:hook.args,timeout:o.timeout}]})
     data.hooks[event]=kept
     if(!kept.length)delete data.hooks[event]
   }
@@ -133,10 +133,11 @@ function defaults(){
 }
 function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
   const names=[],flags=[],all=clients(home)
-  let dry=false,hooks=true,withHelpers=true
+  let dry=false,hooks=true,withHelpers=false
   for(let i=0;i<argv.length;i++){
     if(argv[i]==='--dry-run')dry=true
     else if(argv[i]==='--no-hook')hooks=false
+    else if(argv[i]==='--helpers')withHelpers=true
     else if(argv[i]==='--no-helpers')withHelpers=false
     else if(argv[i].startsWith('--')){if(argv[i+1]===undefined)throw Error('Falta o valor de '+argv[i]);flags.push(argv[i],argv[++i])}
     else if(Object.hasOwn(all,argv[i]))names.push(argv[i])
@@ -172,13 +173,14 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
 }
 // Reading in fewer tokens, and making things. The other skills are installed only by name.
 const SKILLS=['rtkx','rtkx-make','rtkx-fx','rtkx-blender'],skillText=k=>fs.readFileSync(path.join(__dirname,'skills',k,'SKILL.md'),'utf8')
+const LEGACY_SKILLS={rtkx:new Set(['6c9354487b1cdeeaf147d86e9288d3f46fdb7a00b202093f12cb406a2f683468','cdd7c35858bce1a89c89317468c196d860feb82dc95d9b832740ef470278d845','8c689bfc6657c92d6554c07942067a0ebf585f030be12d3633e89c8ced3dec88']),'rtkx-fx':new Set(['648be2902fbeb8817c8efd0cb4e0527bb9af7eaf7638c7a47790dafda032e880'])}
 function syncSkill(c,k,home,log=()=>{}){
   const file=path.join(c.skills,k,'SKILL.md'),next=skillText(k)
   const hash=s=>require('node:crypto').createHash('sha256').update(s).digest('hex')
   const stamp=path.join(home,'.rtkx','skill-revisions',hash(file))
   if(fs.existsSync(file)){
     const old=fs.readFileSync(file,'utf8')
-    if(old!==next&&hash(old)!=='6c9354487b1cdeeaf147d86e9288d3f46fdb7a00b202093f12cb406a2f683468'&&(!fs.existsSync(stamp)||fs.readFileSync(stamp,'utf8')!==hash(old))){
+    if(old!==next&&!LEGACY_SKILLS[k]?.has(hash(old.replaceAll('\r\n','\n')))&&(!fs.existsSync(stamp)||fs.readFileSync(stamp,'utf8')!==hash(old))){
       const dir=path.join(home,'.rtkx','backups','cadastros')
       fs.mkdirSync(dir,{recursive:true,mode:0o700})
       const backup=path.join(dir,hash(old)+'-'+k+'-SKILL.md')
@@ -248,11 +250,11 @@ function refreshSkills({home=os.homedir()}={}){
     try{
       const text=c.hooks&&fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):''
       if(text.includes('"'+MARK+'"')){
-        const next=setHook(text,{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),/"--tools",\s*"lean"/.test(fs.existsSync(c.file)?fs.readFileSync(c.file,'utf8'):'')?'lean':'compact',MARK]})
+        const next=setHook(text,{leanHooks:!helperHooks(text),command:stableNode(),args:[path.join(__dirname,'hook.cjs'),/"--tools",\s*"lean"/.test(fs.existsSync(c.file)?fs.readFileSync(c.file,'utf8'):'')?'lean':'compact',MARK]})
         if(next!==text)save(c.hooks,next,home)
       }
     }catch{}
-    if(fs.existsSync(target)&&SKILLS.map(k=>syncSkill(c,k,home)).concat(c.agents&&c.hooks&&fs.existsSync(c.hooks)&&fs.readFileSync(c.hooks,'utf8').includes('"'+MARK+'"')?helpers(c,home):false).some(Boolean))done.push(c.name)
+    if(fs.existsSync(target)&&SKILLS.map(k=>syncSkill(c,k,home)).concat(c.agents&&c.hooks&&fs.existsSync(c.hooks)&&helperHooks(fs.readFileSync(c.hooks,'utf8'))?helpers(c,home):false).some(Boolean))done.push(c.name)
   }
   return done
 }
@@ -279,7 +281,7 @@ function hookCommand([word,...rest],{home=os.homedir(),log=console.log}={}){
   const c=clients(home).claude,text=fs.existsSync(c.hooks)?fs.readFileSync(c.hooks,'utf8'):''
   if(word){
     const lean=/"--tools",\s*"lean"/.test(fs.existsSync(c.file)?fs.readFileSync(c.file,'utf8'):'')
-    const next=setHook(text,word==='on'?{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),lean?'lean':'compact',MARK]}:null)
+    const next=setHook(text,word==='on'?{leanHooks:!HELPERS.some(n=>fs.existsSync(path.join(c.agents,n+'.md')))||sent(home).off===true,command:stableNode(),args:[path.join(__dirname,'hook.cjs'),lean?'lean':'compact',MARK]}:null)
     if(next!==text)save(c.hooks,next,home)
     log('Economia automática no Claude Code '+(word==='on'?'ligado':'desligado')+' · '+c.hooks)
     return
@@ -291,11 +293,21 @@ function hookCommand([word,...rest],{home=os.homedir(),log=console.log}={}){
   log('Scripts do Studio encurtados: '+f.folds+(f.folds?', de cerca de '+n(f.before).toLocaleString('pt-BR')+' para '+n(f.after).toLocaleString('pt-BR')+' tokens, sem contar o que foi aberto depois':'')+'.')
 }
 // rtkx helpers [on|off] [--work inherit|opus|sonnet|haiku]: the helpers of Claude Code.
+function helperHooks(text){
+  try{return (JSON.parse(text.replace(/^\uFEFF/,'')).hooks?.UserPromptSubmit??[]).some(g=>g.hooks?.some(ours))}catch{return false}
+}
+function changeHelperHooks(c,home,on){
+  if(!c.hooks||!fs.existsSync(c.hooks))return
+  const text=fs.readFileSync(c.hooks,'utf8')
+  try{const entry=JSON.parse(text.replace(/^\uFEFF/,'')).hooks?.PostToolUse?.flatMap(g=>g.hooks??[]).find(ours)
+    if(entry)save(c.hooks,setHook(text,{...entry,leanHooks:!on}),home)
+  }catch{}
+}
 function helpersCommand(argv,{home=os.homedir(),log=console.log}={}){
   const [word,...rest]=argv[0]?.startsWith('--')?[undefined,...argv]:argv,c=clients(home).claude,file=n=>path.join(c.agents,n+'.md')
   if(![undefined,'on','off'].includes(word)||rest.length&&(rest.length!==2||rest[0]!=='--work'||!/^(?:inherit|opus|sonnet|haiku|claude-[\w.-]{1,60})$/.test(rest[1])))throw Error('rtkx helpers [on|off] [--work inherit|sonnet|opus|haiku]')
-  if(word==='off'){dropHelpers(c,home,{log});save(path.join(home,SENT),'{"off":true}\n',home);log('Ajudantes desligados. Vale na próxima conversa.');return}
-  if(word==='on'){const s=sent(home);delete s.off;save(path.join(home,SENT),JSON.stringify(s)+'\n',home);helpers(c,home)}
+  if(word==='off'){dropHelpers(c,home,{log});changeHelperHooks(c,home,false);save(path.join(home,SENT),'{"off":true}\n',home);log('Ajudantes desligados. Vale na próxima conversa.');return}
+  if(word==='on'){const s=sent(home);delete s.off;save(path.join(home,SENT),JSON.stringify(s)+'\n',home);helpers(c,home);changeHelperHooks(c,home,true)}
   if(rest.length){
     if(!fs.existsSync(file('rtkx-work')))throw Error('Ligue antes: rtkx helpers on')
     save(file('rtkx-work'),fs.readFileSync(file('rtkx-work'),'utf8').replace(/^model:.*$/m,'model: '+rest[1]),home)

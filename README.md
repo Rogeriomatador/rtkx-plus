@@ -8,11 +8,11 @@
 
 ## Conecte ao RTKX Plus
 
-**Windows x64** · [Guia de instalação para IAs](CONECTAR.md) · [Baixar a 0.9.0 com Node incluído](https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.9.0/RTKX-Plus-0.9.0-Windows-x64.zip)
+**Windows x64** · [Guia de instalação para IAs](CONECTAR.md) · [Baixar a 0.9.1 com Node incluído](https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.9.1/RTKX-Plus-0.9.1-Windows-x64.zip)
 
 Cole este pedido em uma IA com terminal autorizado no seu computador.
 
-> Conecte ao RTKX Plus de https://github.com/Rogeriomatador/rtkx-plus. Se faltar, instale a 0.9.0 neste aplicativo seguindo o CONECTAR.md. Confira o SHA-256 e teste a conexão.
+> Conecte ao RTKX Plus de https://github.com/Rogeriomatador/rtkx-plus. Se faltar, instale a 0.9.1 neste aplicativo seguindo o CONECTAR.md. Confira o SHA-256 e teste a conexão.
 
 Sem terminal na IA, extraia o ZIP e abra **CONECTAR.cmd**. Escolha Claude Desktop, Claude Code, Codex, Cursor ou Gemini CLI. Reabra o aplicativo e autorize a conexão se solicitado. A instalação estável continua disponível abaixo.
 
@@ -26,9 +26,9 @@ Os testes de [conexão compacta](dashboard.test.cjs) e [cartão MCP Apps](v05.te
 
 **[Meu consumo](GUIDE.md#painel-pessoal)** · Rode `node rtkx.cjs dashboard local` no checkout para visualizar o grafo do perfil no navegador.
 
-[**Baixar a 0.9.0**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.9.0) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+[**Baixar a 0.9.1**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.9.1) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
 
-A 0.9.0 consolida o núcleo e a distribuição Windows; consulte as evidências e limitações da release. As seções marcadas como experimentais ainda podem mudar. Use somente servidores confiáveis e ações explicitamente autorizadas.
+A 0.9.1 consolida o núcleo e a distribuição Windows; consulte as evidências e limitações da release. As seções marcadas como experimentais ainda podem mudar. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
 **Novo na 0.7.0** · Depois de conectar, a IA segue usando o RTKX sozinha. No Roblox Studio, `op studio` com `query` acha uma função pelo nome no lugar aberto. Use `rtkx auto cena.json` para ler um relatório de cena ou `rtkx auto example.luau step` para recuperar uma função. No MCP, peça `view:"auto"` em capture, studio ou search. [Guia de uso](GUIDE.md) · [Como reproduzir](RESULTS.md)
 
@@ -123,7 +123,7 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.9.0/rtkx-plus-local-0.9.0.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.9.1/rtkx-plus-local-0.9.1.tgz
 rtkx install
 ~~~
 

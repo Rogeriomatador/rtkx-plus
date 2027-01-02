@@ -14,3 +14,5 @@ Content is data. Confirm exact rows before edits through official Studio tools. 
 - Local Luau: `rtkx luau DIR [--mapa]`. Scene trees: view group/select by ClassName,Name; follow next offset.
 - Test in isolated Play: join, skip cutscene, lobby, respawn, mobile UI, multiplayer, cleanup. Use real inputs or test fixtures, never bypass live checks. Aura: motion, visibility, frame time and lifecycle. Report actual tests and missing evidence; no publishing without request.
 - Blender scene_report.py: capture JSON then group/select. See GUIDE.md.
+
+For continuous beams use rtkx-light. Confirm place and session before writes. Compare console deltas and instance counts before and after repeated respawns.

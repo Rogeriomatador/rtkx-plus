@@ -8,11 +8,11 @@
 
 ## Conecte ao RTKX Plus
 
-**Windows x64** · [Guia de instalação para IAs](CONECTAR.md) · [Baixar a 0.9.2 com Node incluído](https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.9.2/RTKX-Plus-0.9.2-Windows-x64.zip)
+**Windows x64** · [Guia de instalação para IAs](CONECTAR.md) · [Baixar a 0.9.3 com Node incluído](https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.9.3/RTKX-Plus-0.9.3-Windows-x64.zip)
 
 Cole este pedido em uma IA com terminal autorizado no seu computador.
 
-> Conecte ao RTKX Plus de https://github.com/Rogeriomatador/rtkx-plus. Se faltar, instale a 0.9.2 neste aplicativo seguindo o CONECTAR.md. Confira o SHA-256 e teste a conexão.
+> Conecte ao RTKX Plus de https://github.com/Rogeriomatador/rtkx-plus. Se faltar, instale a 0.9.3 neste aplicativo seguindo o CONECTAR.md. Confira o SHA-256 e teste a conexão.
 
 Sem terminal na IA, extraia o ZIP e abra **CONECTAR.cmd**. Escolha Claude Desktop, Claude Code, Codex, Cursor ou Gemini CLI. Reabra o aplicativo e autorize a conexão se solicitado. A instalação estável continua disponível abaixo.
 
@@ -26,9 +26,9 @@ Os testes de [conexão compacta](dashboard.test.cjs) e [cartão MCP Apps](v05.te
 
 **[Meu consumo](GUIDE.md#painel-pessoal)** · Rode `node rtkx.cjs dashboard local` no checkout para visualizar o grafo do perfil no navegador.
 
-[**Baixar a 0.9.2**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.9.2) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
+[**Baixar a 0.9.3**](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.9.3) · Consulte vários trechos por chamada, compacte JSONL e revalide leituras após edições. [23 comparações reproduzíveis](RESULTS.md). [Medições e limites](RESULTS.md) · [Beta anterior](https://github.com/Rogeriomatador/rtkx-plus/releases/tag/v0.7.0-beta.1)
 
-A 0.9.2 consolida o núcleo e a distribuição Windows; consulte as evidências e limitações da release. As seções marcadas como experimentais ainda podem mudar. Use somente servidores confiáveis e ações explicitamente autorizadas.
+A 0.9.3 consolida o núcleo e a distribuição Windows; consulte as evidências e limitações da release. As seções marcadas como experimentais ainda podem mudar. Use somente servidores confiáveis e ações explicitamente autorizadas.
 
 **Novo na 0.7.0** · Depois de conectar, a IA segue usando o RTKX sozinha. No Roblox Studio, `op studio` com `query` acha uma função pelo nome no lugar aberto. Use `rtkx auto cena.json` para ler um relatório de cena ou `rtkx auto example.luau step` para recuperar uma função. No MCP, peça `view:"auto"` em capture, studio ou search. [Guia de uso](GUIDE.md) · [Como reproduzir](RESULTS.md)
 
@@ -123,7 +123,7 @@ Conecte uma vez e a IA passa a ler menos sem perder precisão. Em vez de receber
 Precisa do [Node.js 24](https://nodejs.org) ou superior, no Windows, Linux ou macOS. No PowerShell, use `npm.cmd` e `rtkx.cmd`.
 
 ~~~sh
-npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.9.2/rtkx-plus-local-0.9.2.tgz
+npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.9.3/rtkx-plus-local-0.9.3.tgz
 rtkx install
 ~~~
 
@@ -162,7 +162,7 @@ Escolha **uma** opção de cadastro. Use os argumentos das fontes que deseja per
 | Arquivos avulsos e relatórios do Blender | `--file ui.luau --file cena.json` |
 | Skill para Claude Code | `rtkx skill` instala o guia de uso econômico em `~/.claude/skills/rtkx` |
 | Skill para Codex | `rtkx skill "$HOME/.codex/skills/rtkx"` |
-| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --godot` (Godot 4) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --fx` (criar habilidades) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
+| Skills extras (opcionais) | `rtkx skill --roblox` (Studio, Luau e Blender) · `rtkx skill --godot` (Godot 4) · `rtkx skill --economia` (relatório de economia) · `rtkx skill --fx` (criar habilidades) · `rtkx skill --light` (feixes de luz que giram e contornam, no Roblox) · `rtkx skill --all` instala todas. Cada skill extra acrescenta ~45 tokens de descrição a toda sessão. |
 
 `--memory local` guarda preferências e a economia acumulada, só com números. `--meter o200k_base` conta tokens por operação. `rtkx connect --root . --studio auto` testa tudo no terminal. [Veja como exportar uma cena e configurar as fontes](GUIDE.md).
 

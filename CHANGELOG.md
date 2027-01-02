@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.3
+
+- Nova skill opcional `rtkx-light` (`rtkx skill --light`): feixes de luz que giram e contornam um corpo, uma bola ou uma arma no Roblox, lisos no mundo e nas prévias da loja. Traz o módulo `LightRibbon.luau`, comentado, e notas com sintomas, causas, limites e medidas.
+- `rtkx skill` agora copia também os arquivos que acompanham a skill, sem trocar os que a pessoa mudou.
+- Testado no Studio em um PC. Falta testar em celular e em jogo publicado, onde a prévia depende de "Allow Mesh / Image APIs".
+- Aura, Impact, Blender orbit and Studio checks. Updated nine skills and added --blender to the skill installer.
+
 ## 0.9.2 · Releitura incremental no MCP
 
 - Recall paginado com prior auto reúne trechos já entregues, respeita o orçamento e mantém os modos anteriores.

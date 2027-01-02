@@ -1,6 +1,6 @@
 # RTKX Plus
 
-Tente o MCP primeiro. Ausente no Windows x64, com autorização, siga [CONECTAR.md](CONECTAR.md) para instalar a 0.9.2. Sem terminal local, oriente a abrir CONECTAR.cmd. Diferencie cadastro, resposta do servidor e conexão no cliente.
+Tente o MCP primeiro. Ausente no Windows x64, com autorização, siga [CONECTAR.md](CONECTAR.md) para instalar a 0.9.3. Sem terminal local, oriente a abrir CONECTAR.cmd. Diferencie cadastro, resposta do servidor e conexão no cliente.
 
 “Conecte ao RTKX Plus” → chame `connect` ou `rtkx {"op":"connect"}` sem flags. Informe versão, escopo e Studio separadamente. Mostre chatIndicator.markdown uma vez e continue usando RTKX. Só peça usage ou video quando solicitado (no lean use args). Preserve erros. Avise sobre update ou skill; execute só a pedido. Sem MCP, confira `rtkx --version`. CLI local não confirma conexão remota.
 

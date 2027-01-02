@@ -24,7 +24,7 @@ async function main(){
  let target=process.argv[2]||'menu',command=process.argv[3]||'install'
  if(target==='list'){console.log('Detectados: '+(found().join(', ')||'nenhum'));return}
  if(target==='menu'){
-  console.log('RTKX Plus 0.9.2 | Windows x64')
+  console.log('RTKX Plus 0.9.3 | Windows x64')
   Object.entries(names).forEach(([k,n],i)=>console.log(i+1,n,found().includes(k)?'(detectado)':''))
   const rl=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout})
   try{target=Object.keys(names)[Number(await rl.question('1-5 (0 cancela): '))-1];if(target)command=(await rl.question('Atualizar RTKX anterior, se existir? [s/N] ')).toLowerCase()==='s'?'upgrade':'install'}finally{rl.close()}
@@ -33,7 +33,7 @@ async function main(){
  if(target==='auto'){const f=found();if(f.length!==1)throw Error('Detectados: '+(f.join(', ')||'nenhum')+'. Escolha um cliente explicitamente.');target=f[0]}
  if(!Object.hasOwn(names,target)||!['install','upgrade','check','remove'].includes(command))throw Error('Use setup.cjs list ou setup.cjs CLIENTE install|upgrade|check|remove')
  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'manifest.json'),'utf8'))
- if(manifest.version!=='0.9.2'||hash(zip)!==manifest.appSha256||hash(process.execPath)!==manifest.nodeSha256)throw Error('Pacote alterado ou incompleto. Baixe novamente da release oficial.')
+ if(manifest.version!=='0.9.3'||hash(zip)!==manifest.appSha256||hash(process.execPath)!==manifest.nodeSha256)throw Error('Pacote alterado ou incompleto. Baixe novamente da release oficial.')
  fs.mkdirSync(base,{recursive:true})
  const dir=path.join(base,'V9-'+manifest.appSha256.slice(0,12)),node=path.join(dir,'node.exe'),cli=path.join(dir,'rtkx.cjs')
  if(!fs.existsSync(dir)){
@@ -59,7 +59,7 @@ async function main(){
  }
  if(!matches(existing(c),cli))throw Error('Cadastro nao confirmado: '+c.file)
  run(node,[cli,'connect','--tools','lean','--root',dir],dir)
- console.log('OK: '+names[target]+' cadastrado, MCP 0.9.2 respondeu localmente. Reinicie o aplicativo e confirme a conexao. Studio e uma integracao separada.')
+ console.log('OK: '+names[target]+' cadastrado, MCP 0.9.3 respondeu localmente. Reinicie o aplicativo e confirme a conexao. Studio e uma integracao separada.')
 }
 if(require.main===module)main().catch(e=>{console.error('RTKX: '+e.message);process.exitCode=1})
 module.exports={existing,matches,isRtkx}

@@ -60,6 +60,20 @@ test('skill installer keeps rtkx default and makes extra skills opt-in',t=>{
   assert.match(run(['skill','--all',all]),/rtkx-economia[\\/]SKILL\.md/,'repeat is idempotent')
 })
 
+test('a skill brings its files along and keeps the ones the person changed',t=>{
+  const target=path.join(dir(t),'light'),module=path.join(target,'LightRibbon.luau')
+  assert.match(run(['skill','--light',target]),/Skill installed/)
+  const source=fs.readFileSync(path.join(__dirname,'skills','rtkx-light','LightRibbon.luau'),'utf8')
+  assert.equal(fs.readFileSync(module,'utf8'),source)
+  assert.ok(fs.existsSync(path.join(target,'NOTES.md')))
+  fs.writeFileSync(module,'mine');run(['skill','--light',target])
+  assert.equal(fs.readFileSync(module,'utf8'),'mine')
+  // The guide names only functions that the module really has.
+  const guide=fs.readFileSync(path.join(target,'SKILL.md'),'utf8')
+  for(const name of ['Show','Destroy'])assert.ok(guide.includes(name+'()')&&source.includes('function fx.'+name+'('),name)
+  assert.ok(guide.includes('CanMesh()')&&source.includes('function LightRibbon.CanMesh('))
+})
+
 test('skills stay small: every description is paid in each session',()=>{
   for(const name of fs.readdirSync(path.join(__dirname,'skills'))){
     const text=fs.readFileSync(path.join(__dirname,'skills',name,'SKILL.md'),'utf8').replaceAll('\r\n','\n')

@@ -61,6 +61,7 @@ rtkx community-bench [--submit]        fixed synthetic benchmark, optional publi
 rtkx dashboard [PROFILE]             local usage graph (default local)
 rtkx savings [PROFILE] [DAYS] [--budget N] [--json]  usage and optional advisory token budget
 rtkx cost [--days N] [--json]       real tokens of the last Claude Code conversation: opening, cache, each tool, RTKX
+rtkx cost --startup [--json]        opening diagnostics and estimated skill description savings for this project
 rtkx token-bench [--brief]             local synthetic cases, never submits
 rtkx outline FILE [LIMIT]       symbols with row ranges, any language
 rtkx auto FILE [SYMBOL]        compact records, code outline, log digest or a definition by name

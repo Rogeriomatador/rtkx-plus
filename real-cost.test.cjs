@@ -154,3 +154,29 @@ test('opening stays bounded and accepts a direct-only first call at the warning 
   assert.deepEqual(T.opening(file,undefined,true),{tokens:80000,skills:0,read:0,write:0,direct:80000})
   assert.match(heavy({session_id:'first',transcript_path:file},{home}),/80\.000 diretos/)
 })
+
+test('startup diagnosis counts visible startup text only, simulates name-only and never returns content',async t=>{
+  const home=temp(t),file=path.join(home,'opening.jsonl')
+  const skill={type:'attachment',attachment:{type:'skill_listing',skillCount:3,content:'- art:one: long private description\n- art:two\n- core: helpful private details'}}
+  const connector={type:'attachment',attachment:{type:'mcp_instructions_delta',addedBlocks:['private connector text']}}
+  const call={type:'assistant',message:{usage:{input_tokens:5,cache_read_input_tokens:90000,cache_creation_input_tokens:10000}}}
+  fs.writeFileSync(file,[skill,connector,{...skill,isSidechain:true},call,{...connector,attachment:{...connector.attachment,addedBlocks:['after the first call']}}].map(x=>JSON.stringify(x)).join('\n'))
+  const r=T.startup(file,{count:s=>s.length})
+  assert.deepEqual(r.usage,{tokens:100005,skills:3,read:90000,write:10000,direct:5})
+  assert.equal(r.visible.connectors,'private connector text'.length)
+  assert.equal(r.listed,3)
+  assert.equal(r.groups.find(x=>x.group==='art').described,1)
+  assert.equal(r.simulatedSavings,': long private description'.length+': helpful private details'.length)
+  assert.doesNotMatch(JSON.stringify(r),/private|after the first call/)
+  const j=JSON.parse(await cost.command(['--startup','--file',file,'--json'],{home}))
+  assert.equal(j.previous,null);assert.equal(j.delta,null);assert.equal(j.usage.tokens,100005)
+  assert.doesNotMatch(await cost.command(['--startup','--file',file],{home}),/private/)
+})
+test('startup cannot mistake large or incomplete blocks for measured savings',t=>{
+  const home=temp(t),file=path.join(home,'opening.jsonl')
+  fs.writeFileSync(file,JSON.stringify({type:'attachment',attachment:{type:'skill_listing',skillCount:1,content:'x'.repeat(262145)}})+'\n')
+  assert.equal(T.startup(file),null)
+  fs.appendFileSync(file,JSON.stringify({type:'assistant',message:{usage:{input_tokens:100}}})+'\n')
+  const r=T.startup(file)
+  assert.equal(r.limited,true);assert.equal(r.simulatedSavings,0);assert.equal(r.usage.tokens,100)
+})

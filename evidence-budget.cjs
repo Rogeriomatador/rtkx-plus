@@ -4,7 +4,8 @@
 const {tokenCount}=require('./token-counter.cjs')
 const guide='rows=[id,text or zero-based index into texts]. Preserve row order and IDs.'
 const bytes=s=>Buffer.byteLength(s)
-function plan(rows,{budget,reserve=0,history=[],allowReferences=false,priorUsage=null,minSavings=1}={}){
+function plan(rows,{budget,reserve=0,history=[],allowReferences=false,priorUsage=null,minSavings=1,strategy='greedy'}={}){
+  if(!['greedy','adaptive'].includes(strategy))throw Error('Invalid budget strategy')
   if(![budget,reserve,minSavings].every(n=>Number.isSafeInteger(n)&&n>=0)||minSavings<1||reserve>budget||
      !Array.isArray(history)||history.length>128||!Array.isArray(rows)||rows.length>32)
     throw RangeError('Invalid budget or batch')
@@ -52,6 +53,25 @@ function plan(rows,{budget,reserve=0,history=[],allowReferences=false,priorUsage
   const all=encode(seen)
   if(all.total<=budget)return all
   if(!optional.length)throw RangeError('Required evidence exceeds budget')
+  // Bounded exhaustive admission for small batches. Score is the sum of
+  // optional priorities plus one per retained item. Required rows are fixed.
+  // Measure each serialized envelope, including deferred IDs and references.
+  if(strategy==='adaptive'&&optional.length<=8&&size<=8192){
+    let best=null,bestScore=-1n
+    const requiredIds=required.map(r=>r.id)
+    for(let mask=0;mask<2**optional.length;mask++){
+      const selected=new Set(requiredIds);let score=0n
+      optional.forEach((r,i)=>{if(mask&(1<<i)){selected.add(r.id);score+=BigInt(r.priority??0)+1n}})
+      if(score<bestScore)continue
+      const candidate=encode(selected)
+      if(candidate.total<=budget&&(score>bestScore||!best||candidate.total<best.total)){
+        best=candidate;bestScore=score
+      }
+    }
+    if(!best)throw RangeError('Required evidence exceeds budget')
+    return best
+  }
+
   const selected=new Set(required.map(r=>r.id))
   let best=encode(selected)
   if(best.total>budget)throw RangeError('Required evidence exceeds budget')

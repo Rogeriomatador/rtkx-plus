@@ -41,3 +41,22 @@ test('independent seeded round trips and tokenizer parity',()=>{
   assert.deepEqual(decode(p.wire),r.map(x=>[x.id,x.text]))
  }
 })
+
+test('adaptive admission keeps more combined priority than greedy under the same exact budget',()=>{
+ const r=[{id:'must',text:'required'},{id:'large',text:' alpha'.repeat(48),required:false,priority:8},
+ {id:'small1',text:' beta'.repeat(18),required:false,priority:5},{id:'small2',text:' gamma'.repeat(18),required:false,priority:5}]
+ const wire=(ids)=>JSON.stringify({rows:r.filter(x=>ids.includes(x.id)).map(x=>[x.id,x.text]),deferred:r.filter(x=>!ids.includes(x.id)).map(x=>x.id)})
+ const budget=Math.max(count(wire(['must','large'])),count(wire(['must','small1','small2'])))
+ const greedy=plan(r,{budget}),adaptive=plan(r,{budget,strategy:'adaptive'})
+ assert.deepEqual(decode(greedy.wire).map(x=>x[0]),['must','large'])
+ assert.deepEqual(decode(adaptive.wire),r.filter(x=>x.id!=='large').map(x=>[x.id,x.text]))
+ assert.equal(adaptive.tokens,count(adaptive.wire));assert.ok(adaptive.total<=budget)
+ assert.equal(plan(r,{budget,strategy:'adaptive'}).wire,adaptive.wire)
+ assert.throws(()=>plan(r,{budget,strategy:'unknown'}),/Invalid budget strategy/)
+})
+test('adaptive search uses bounded greedy fallback for larger batches',()=>{
+ const r=[{id:'must',text:'required'},...Array.from({length:9},(_,i)=>({id:String(i),text:' text'.repeat(24),required:false,priority:i}))]
+ const opts={budget:100,allowReferences:false}
+ assert.deepEqual(plan(r,{...opts,strategy:'adaptive'}),plan(r,opts))
+ assert.throws(()=>plan(r,{budget:1,strategy:'adaptive'}),/Required/)
+})

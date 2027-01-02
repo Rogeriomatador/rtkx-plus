@@ -36,10 +36,31 @@ function join(list){
     skills:list[0].skills&&{count:Math.max(...list.map(r=>r.skills?.count??0)),by:Object.values(plugins).sort((a,b)=>b.tokens-a.tokens)},skillsUsed:list.flatMap(r=>r.skillsUsed),
     parts:Object.entries(parts).map(([name,percent])=>({name,percent:Math.round(percent*10)/10})).sort((a,b)=>b.percent-a.percent),readAgain:Object.entries(again).map(([name,times])=>({name,times})),weight,tokenizer:list.reduce((n,r)=>n+r.tokenizer*r.weight,0)/weight}
 }
+function startupReport(file,cwd,home,json){
+  const list=file?[{file:path.resolve(file)}]:T.newest({home,project:cwd}).slice(0,2)
+  const current=list.length?T.startup(list[0].file):null
+  if(!current)return json?'null\n':'Sem primeira chamada registrada neste projeto.\n'
+  // Explicit files do not imply permission to inspect other conversations.
+  const prev=list.length>1?T.opening(list[1].file,undefined,true):null
+  const result={...current,previous:prev,delta:prev?current.usage.tokens-prev.tokens:null}
+  if(json)return JSON.stringify(result)+'\n'
+  const u=current.usage
+  const out=['rtkx cost --startup | primeira chamada: '+say(u.tokens)+' tokens',
+    'cache lido '+say(u.read)+' | cache gravado '+say(u.write)+' | direto '+say(u.direct),
+    'Texto visível (tokenizador local): '+Object.entries(current.visible).sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+' '+say(v)).join(', '),
+    'Skills: '+say(u.skills)+' | simulação nome-only: '+say(current.simulatedSavings)+' tokens a menos (estimativa local)']
+  for(const g of current.groups.filter(g=>g.simulatedSavings>0).slice(0,8))
+    out.push(g.group+' | '+g.described+'/'+g.skills+' descritas | ~'+say(g.simulatedSavings)+' tokens')
+  if(prev)out.push('Primeira chamada anterior: '+say(prev.tokens)+' | diferença '+(result.delta>0?'+':'')+say(result.delta)+' (sem atribuir causa).')
+  if(current.limited)out.push('Alguns blocos excederam o limite da análise de texto.')
+  out.push('Revise skills por projeto; não desative integrações necessárias. Estimativa não é cobrança.')
+  return out.join('\n')+'\n'
+}
 async function command(args,{home,cwd=process.cwd(),root}={}){
-  const json=args.includes('--json'),rest=args.filter(a=>a!=='--json'),pick=name=>{const i=rest.indexOf(name);return i<0?undefined:rest.splice(i,2)[1]}
+  const json=args.includes('--json'),startup=args.includes('--startup'),rest=args.filter(a=>a!=='--json'&&a!=='--startup'),pick=name=>{const i=rest.indexOf(name);return i<0?undefined:rest.splice(i,2)[1]}
   const daysText=pick('--days'),days=daysText===undefined?0:Number(daysText),file=pick('--file')
   if(rest.length||daysText!==undefined&&(!Number.isSafeInteger(days)||days<1||days>90))throw Error('Use cost [--days 1..90] [--file CONVERSA.jsonl] [--json]')
+  if(startup){if(daysText!==undefined||args.includes('--days')||args.includes('--file')&&!file)throw Error('Use cost --startup [--file CONVERSA.jsonl] [--json]');return startupReport(file,cwd,home,json)}
   const list=file?[{file:path.resolve(file),at:fs.statSync(file).mtimeMs}]:days?T.newest({home,days}).slice(0,60):(T.newest({home,project:cwd}).slice(0,1).length?T.newest({home,project:cwd}):T.newest({home})).slice(0,1)
   if(!list.length)return json?'null\n':'Nenhuma conversa do Claude Code encontrada em '+T.folder(home)+(days?' nos últimos '+days+' dias':'')+'\n'
   const count=require('./token-counter.cjs').tokenCount,all=[]

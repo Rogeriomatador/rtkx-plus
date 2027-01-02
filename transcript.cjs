@@ -123,15 +123,17 @@ function report({calls,items,scripts,model,skills,lists={},used=[],cost}){
     readAgain:Object.entries(again).filter(([,n])=>n>1).map(([name,times])=>({name,times})),weight:Math.round(total),tokenizer:Math.round(k*100)/100}
 }
 // Only the beginning of the file: what the first call of the conversation carried.
-function opening(file,bytes=4194304,details=false){
+function opening(file,bytes=4194304,details=false,onAttachment){
   let text
   const fd=fs.openSync(file,'r')
   try{const b=Buffer.alloc(Math.min(bytes,fs.fstatSync(fd).size));fs.readSync(fd,b,0,b.length,0);text=b.toString('utf8')}finally{fs.closeSync(fd)}
   let skills=0
   for(const line of text.split('\n')){
-    if(!line.includes('"skill_listing"')&&!line.includes('"usage"'))continue
+    if(!line.includes('"skill_listing"')&&!line.includes('"usage"')&&!(onAttachment&&line.includes('"attachment"')))continue
     let e;try{e=JSON.parse(line)}catch{continue}
+    if(e.isSidechain)continue
     if(e.attachment?.type==='skill_listing')skills=Math.max(skills,e.attachment.skillCount??0)
+    if(onAttachment&&e.type==='attachment')onAttachment(e.attachment??{})
     const u=e.type==='assistant'&&!e.isSidechain&&e.message?.usage
     if(!u||/synthetic/.test(e.message.model??''))continue
     const {cache_read_input_tokens:read=0,cache_creation_input_tokens:write=0,input_tokens:direct=0}=u
@@ -154,4 +156,33 @@ async function scriptsRead(file){
   // The client can write the boundary before or after it calls the hook.
   return list.length?[...list]:list.before??[]
 }
-module.exports={read,report,opening,scriptsRead,newest,whole,reread,folder,slug,picture,STUDIO}
+// Diagnostic only. Token counts of visible text use the local tokenizer,
+// not the provider's tokenizer, and exclude unseen system instructions.
+function startup(file,{count=require('./token-counter.cjs').tokenCount}={}){
+  const visible={},plugins=new Map()
+  let listed=0,limited=false
+  function measure(a){
+    if(!LISTS[a.type])return
+    const text=typeof a.content==='string'?a.content:[a.addedLines,a.addedBlocks,a.addedNames].find(Array.isArray)?.filter(x=>typeof x==='string').join('\n')??''
+    if(Buffer.byteLength(text)>262144){limited=true;return}
+    const kind=LISTS[a.type]
+    visible[kind]=(visible[kind]??0)+count(text)
+    if(kind!=='skills')return
+    for(const row of text.split(/\n(?=- )/)){
+      const m=/^- ([\w.-]+(?::[\w.-]+)?)(?::[ \t]|$)/.exec(row.trimEnd())
+      if(!m)continue
+      listed++
+      const group=m[1].includes(':')?m[1].split(':')[0]:'(standalone)'
+      const g=plugins.get(group)??{group,skills:0,described:0,simulatedSavings:0}
+      g.skills++
+      const saving=Math.max(0,count(row)-count('- '+m[1]))
+      if(saving){g.described++;g.simulatedSavings+=saving}
+      plugins.set(group,g)
+    }
+  }
+  const usage=opening(file,undefined,true,measure)
+  if(!usage)return null
+  const groups=[...plugins.values()].sort((a,b)=>b.simulatedSavings-a.simulatedSavings||a.group.localeCompare(b.group))
+  return {usage,visible,listed,limited,groups,simulatedSavings:groups.reduce((n,g)=>n+g.simulatedSavings,0),estimate:'local-tokenizer; row-wise name-only simulation, not provider billing or measured savings'}
+}
+module.exports={read,report,opening,startup,scriptsRead,newest,whole,reread,folder,slug,picture,STUDIO}

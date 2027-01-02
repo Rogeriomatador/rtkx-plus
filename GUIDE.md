@@ -262,6 +262,8 @@ O aviso não bloqueia, não altera e não esconde nada. Ele roda depois da leitu
 
 ## Custo real da conversa
 
+`rtkx cost --startup --json` distingue cache lido, cache gravado e entrada direta. Mostra o peso aproximado do texto visível de skills, conectores, agentes e ferramentas. A simulação por grupo calcula a redução das descrições para apenas nomes, usando o tokenizador local. Ela não altera configurações, não envia dados e não mede cobrança. A diferença entre duas primeiras chamadas da mesma pasta é observacional; modelos, tarefas e cache podem ter mudado.
+
 ~~~sh
 rtkx cost               a última conversa desta pasta, ou a mais nova do computador
 rtkx cost --days 7      todas as conversas dos últimos 7 dias

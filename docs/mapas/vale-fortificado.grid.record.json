@@ -1,0 +1,49 @@
+{
+  "schema": "rtkx-make-record-v1",
+  "action": "grid",
+  "version": "0.8.0-beta.7",
+  "recipeSha256": "cbec360c44064fbf5cf475c6f5db3cf00da1027a9f45cf12602ef75dcf3e8906",
+  "options": {
+    "phone": false,
+    "big": false,
+    "viewer": false
+  },
+  "reference": {
+    "width": 640,
+    "height": 400,
+    "rgbSha256": "ee45751ffab244685b2477991b9d03bc990105d5f438187c52d6d1c3bb5ad0fd"
+  },
+  "scope": "reference camera only; no geometric fidelity, hidden surface or Roblox runtime claim",
+  "metrics": {
+    "columns": 12,
+    "rows": 8,
+    "groups": 11,
+    "cells": 96,
+    "reliableCells": 9,
+    "meanCellError": 12.149322,
+    "worstCellError": 30.526553,
+    "meanContourPixels": 7.182162246681423
+  },
+  "artifacts": [
+    {
+      "name": "vale-fortificado.tiles.png",
+      "bytes": 230857,
+      "sha256": "64336f0c119493d3bbc95680328f28d5204d2d809cd6f468feac621d6d7c74ef"
+    },
+    {
+      "name": "vale-fortificado.grid.png",
+      "bytes": 1181259,
+      "sha256": "0b8b2b2f1515c2dd10dd330f9268dfdb94f2d0e6f2fc4dbcabffa3a32ede35d6"
+    },
+    {
+      "name": "vale-fortificado.grid.json",
+      "bytes": 61421,
+      "sha256": "8a02876bd2e749d25e74d51deda013132418d2c68b8143584efaa3d22a6f33b1"
+    },
+    {
+      "name": "vale-fortificado.view.png",
+      "bytes": 346555,
+      "sha256": "fe4a5f00c3a34496f5ad3127e7c7001f111f1042bd0351f6a7825d40134689de"
+    }
+  ]
+}

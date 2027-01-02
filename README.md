@@ -4,6 +4,8 @@
 
 # RTKX Plus
 
+[Reconstrução de mapas por referência — demonstração e registros](docs/mapas/README.md) · [Ateliê WebGL offline](https://rogeriomatador.github.io/rtkx-plus/mapas/vale-fortificado.atelier.html)
+
 ## Conecte ao RTKX Plus
 
 **Windows x64** · [Guia de instalação para IAs](CONECTAR.md) · [Baixar a prévia V8 com Node incluído](https://github.com/Rogeriomatador/rtkx-plus/releases/download/efficiency-v8-win-x64/RTKX-Plus-V8-Windows-x64.zip)

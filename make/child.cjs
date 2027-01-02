@@ -55,6 +55,8 @@ function job(j){
     }
     say.push('True only from the camera of the photo. Hidden faces use '+(scene.look.extendTextures?'estimated textures or plain colors':'plain colors')+'. Not for Roblox: use build')
     say.push(model.report.triangles+' triangles, '+model.report.textures+' textures')
+    const R=require('./record.cjs'),record=R.record(j,place,files,{triangles:model.report.triangles,textures:model.report.textures,projection:R.compareRGB(place,picture)})
+    files.push(file(stem+'.bake.record.json',Buffer.from(JSON.stringify(record,null,2)+'\n')))
     return {files,text:say.join('\n')}
   }
   if(j.action==='zoom'){
@@ -80,6 +82,8 @@ function job(j){
     say.push('Grid '+data.columns+' x '+data.rows+', '+data.groups.length+' groups, '+data.pins.length+' pins. Largest differences, column and row from the top left:')
     for(const c of data.cells.slice(0,6))say.push('  '+(c.x+1)+','+(c.y+1)+' error '+Math.round(c.error)+(Math.abs(c.bias)>4?', drawing '+(c.bias>0?'lighter':'darker')+' by '+Math.round(Math.abs(c.bias)):'')+(Math.abs(c.detail)>1.5?', '+(c.detail>0?'more':'less')+' detail than the photo':'')+(c.match.reliable?', move it '+near(c.match.dx)+' px right and '+near(c.match.dy)+' px down'+(c.match.scale!==1?', size x'+c.match.scale:''):''))
     for(const p of data.pins.filter(p=>p.delta>p.tolerance).slice(0,6))say.push('  pin '+p.name+' is '+near(p.delta)+' px away')
+    const R=require('./record.cjs'),record=R.record(j,place,files,R.gridMetrics(data))
+    files.push(file(stem+'.grid.record.json',Buffer.from(JSON.stringify(record,null,2)+'\n')))
     say.push('  To look at, only if the words are not enough: '+stem+'.tiles.png ('+tokens(tiles)+' tokens) worst parts, '+stem+'.grid.png ('+tokens(sheet)+') perspective and error, '+stem+'.view.png ('+tokens(preview)+') the drawing')
     return {files,text:say.join('\n')}
   }

@@ -1,0 +1,44 @@
+{
+  "schema": "rtkx-make-record-v1",
+  "action": "bake",
+  "version": "0.8.0-beta.7",
+  "recipeSha256": "cbec360c44064fbf5cf475c6f5db3cf00da1027a9f45cf12602ef75dcf3e8906",
+  "options": {
+    "phone": true,
+    "big": false,
+    "viewer": true
+  },
+  "reference": {
+    "width": 640,
+    "height": 400,
+    "rgbSha256": "ee45751ffab244685b2477991b9d03bc990105d5f438187c52d6d1c3bb5ad0fd"
+  },
+  "scope": "reference camera only; no geometric fidelity, hidden surface or Roblox runtime claim",
+  "metrics": {
+    "triangles": 20678,
+    "textures": 22,
+    "projection": {
+      "comparable": true,
+      "meanAbsoluteChannelError": 2.735079,
+      "differentChannels": 178509,
+      "maxChannelError": 132
+    }
+  },
+  "artifacts": [
+    {
+      "name": "vale-fortificado.baked.glb",
+      "bytes": 816612,
+      "sha256": "afc8f71f7697bf435051d42d6aa36d0e6ddf01db1ed78ceeac3ef2c26953df59"
+    },
+    {
+      "name": "vale-fortificado.baked.png",
+      "bytes": 27402,
+      "sha256": "fa5ddb0d60fa98086ec62fd48e8b0d2332879b42cb09e411ad2abcf703f5be70"
+    },
+    {
+      "name": "vale-fortificado.atelier.html",
+      "bytes": 1102176,
+      "sha256": "29d8fff1047ae5035dce9c778b5019c3de99a31816b1f2859f0e9f448a1a07f4"
+    }
+  ]
+}

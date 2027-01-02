@@ -52,6 +52,13 @@ rtkx install</pre><button id="copy" type="button">Copiar</button></div>
 <p>Na espada de teste, o contorno igual ao da imagem foi de 85% para 92% depois do ajuste automático, com a ponta afiada. A imagem pedida foi feita no Blender para o teste.</p>
 <img src="criar-torre.jpg" width="1477" height="489" loading="lazy" alt="Foto de uma torre chinesa à beira de um lago e o modelo criado a partir dela, lado a lado">
 <p>Com a foto de um lugar, a IA lê o horizonte e as medidas na própria imagem. As bordas ficaram, em média, a 1% da largura da foto. Janelas e entalhes saem mais simples que na foto.</p>
+<h3>Reconstrução por referência e ateliê offline</h3>
+<p>Nova demonstração reproduzível da Fortaleza do Vale, uma referência sintética original e uma receita alinhada à câmera. Compare a geometria, a grade de erros e a projeção da imagem. A forma oculta continua sendo estimada.</p>
+<img src="mapas/referencia.png" width="640" height="400" loading="lazy" alt="Referência sintética em duas dimensões de uma fortaleza no vale">
+<img src="mapas/vale-fortificado.png" loading="lazy" alt="Geometria original da fortaleza em vistas hero, lateral e superior">
+<img src="mapas/vale-fortificado.baked.png" width="640" height="400" loading="lazy" alt="Projeção da referência sobre a geometria na câmera original">
+<p><a href="mapas/vale-fortificado.atelier.html">Abrir ateliê 3D no navegador</a> · <a href="mapas/vale-fortificado.baked.glb">Modelo GLB</a> · <a href="mapas/vale-fortificado.grid.png">Grade de análise</a> · <a href="mapas/vale-fortificado.bake.record.json">Registro verificável</a></p>
+<p>A grade contém 96 células. A exportação leve projetada tem 20.678 triângulos e 22 texturas. A aparência nesta câmera não garante a geometria de outras vistas. <a href="https://github.com/Rogeriomatador/rtkx-plus/blob/main/docs/mapas/README.md">Receita, comandos e registros históricos de Highland, Jardim, Vigília Azul e Sol de Marfim</a>.</p>
 <p>Para experimentar a beta, instale por este comando e rode <code>rtkx install</code>. Para voltar à estável, <code>rtkx update --to 0.7.0</code>.</p>
 <pre>npm install -g --ignore-scripts https://github.com/Rogeriomatador/rtkx-plus/releases/download/v0.8.0-beta.7/rtkx-plus-local-0.8.0-beta.7.tgz</pre>
 <pre>rtkx make photo espada.jpg --tall 7

@@ -600,3 +600,26 @@ test('the tools for photos explain themselves in a few tokens and tell what a pi
   assert.ok(s.parts.length>=4);assert.ok(s.pins[0].delta<.01)
   const guide=fs.readFileSync(path.join(__dirname,'skills','rtkx-make','SKILL.md'),'utf8');assert.doesNotMatch(guide,/GUIDE\.md/,'the guide is 20 thousand tokens');assert.match(guide,/live --open`, in the background/)
 })
+
+test('grid and bake records bind inputs and outputs without absolute paths',async t=>{
+  const d=folder(t),f=path.join(d,'record.js'),ref=path.join(d,'ref.png')
+  fs.writeFileSync(ref,picture(240,200))
+  const code="photo('ref.png',{roll:8});box([6,9,6],[0,0,-15],'wall',{ry:23})"
+  fs.writeFileSync(f,code)
+  const hash=b=>require('crypto').createHash('sha256').update(b).digest('hex')
+  for(const action of ['grid','bake']){
+    await cli(d,action,f,...(action==='bake'?['--viewer']:[]))
+    const record=JSON.parse(fs.readFileSync(path.join(d,'record.'+action+'.record.json')))
+    assert.equal(record.schema,'rtkx-make-record-v1')
+    assert.equal(record.action,action)
+    assert.equal(record.recipeSha256,hash(code))
+    assert.equal(record.reference.rgbSha256,hash(im.read(ref).rgb))
+    assert.equal(record.reference.width,240)
+    assert.ok(!JSON.stringify(record).includes(JSON.stringify(d).slice(1,-1)))
+    assert.ok(record.scope.includes('no geometric fidelity'))
+    assert.ok(record.artifacts.length>=2)
+    for(const a of record.artifacts){const b=fs.readFileSync(path.join(d,a.name));assert.equal(a.bytes,b.length);assert.equal(a.sha256,hash(b))}
+    if(action==='grid'){assert.ok(record.metrics.cells>0);assert.ok(Number.isFinite(record.metrics.meanCellError))}
+    else {assert.ok(record.metrics.triangles>0);assert.equal(record.metrics.projection.comparable,true)}
+  }
+})

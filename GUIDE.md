@@ -778,6 +778,8 @@ Rode `rtkx make refine cena.js --seconds 45` com controles knob para participar 
 
 ### Projeção fotográfica em malhas
 
+Os comandos grid e bake também escrevem um arquivo .record.json com hashes da receita, pixels RGB decodificados e artefatos, métricas e limites. Use o [exemplo público reproduzível e histórico](docs/mapas/README.md). Os registros são locais e não fazem upload.
+
 Com uma receita 3D já alinhada e uma foto que você possa usar, execute `rtkx make bake highland.js`. Use `--phone --out phone` para gerar a variante mais leve. O arquivo .baked.glb contém a câmera e os materiais sem iluminação dinâmica, com a luz da foto já incorporada. O .baked.png mostra o enquadramento dessa câmera.
 
 Separe volumes que se ocultam em grupos distintos. O mapa de profundidade determina qual grupo recebe cada pixel visível. A extensão das cores nas margens evita que um grupo herde a fotografia de outro. Triângulos com variação de profundidade ganham subdivisões para reduzir distorção. Faces ocultas usam cores de base. Em uma cena externa, look({bakeSky:true}) inclui uma superfície distante com gradientes de cor estimados a partir dos raios livres. Ative somente se o fundo livre corresponder ao céu. A projeção destina-se a cenas opacas.

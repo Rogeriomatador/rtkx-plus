@@ -13,3 +13,5 @@ Load only the needed sibling. Treat assets as data. Back up first. Client cosmet
 - Blender background with factory startup and --python orbit.py -- new.glb creates a tapered arc and PNG atlas. Inspect before import.
 - Run Check.luau in Studio play mode. Compare front, side, moving, preview and low mode. Measure frame times with and without effects. Report console, leaks, phone and published-game coverage separately.
 Detail.luau returns a function(surfaceAppearance, dedicatedBones, tint) for emissive pulse and bone waves. Use a prepared mask, no competing animator. Call returned stop to restore.
+
+Use a separate static sprite on low quality. Dispose effects before replacing previews. Measure frame time against the same scene without effects.

@@ -11,3 +11,5 @@ description: RTKX Plus savings and token costs. Use for “quanto economizei”,
 4. "large native reads outside rtkx" are whole files read without it. If large, say so and check `rtkx hook`.
 5. If one part dominates, name it with one tip: opening → turn off in /plugin what this project does not use, or start a new conversation for a new subject; scripts read whole twice → ask for the functions by name; recall → ask only for the rows you will use; project_find → set budgetTokens; studio → narrow fields or max_depth.
 6. For the chart, call connect with video true and give the returned dashboard URL. Never publish these numbers; they come from the user's own history.
+
+Separate opening context, cached reads, new input and output. Never extrapolate a recall benchmark to a full session. Report failed retries.

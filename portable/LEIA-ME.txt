@@ -1,4 +1,4 @@
-RTKX Plus 0.9.2 | Windows x64
+RTKX Plus 0.9.3 | Windows x64
 Extraia tudo e abra CONECTAR.cmd. Escolha seu aplicativo. Autorize a atualizacao caso ja use RTKX. Reinicie e diga Conecte ao RTKX Plus.
 Inclui Node.js e dependencias. Nao precisa de npm, administrador ou mudanca na politica de PowerShell.
 Um chat sem terminal pode orientar, mas nao instalar. Use setup.cjs list, CLIENTE install|upgrade|check|remove com node.exe. Nao desative protecoes.

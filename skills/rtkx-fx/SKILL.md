@@ -13,3 +13,5 @@ Load only for visual effects. Start with a small recipe, not a full library scan
 4. Validate `rtkx fx check FILE.json`; preview `rtkx fx shots FILE.json --out DIR` and open main/side views. For motion use `--frames 12` or `--video`; compare against supplied reference with `--ref IMAGE`. Fix silhouette then motion then lighting.
 5. `rtkx fx build FILE.json --out DIR --engine roblox|godot|all`. Blender path via RTKX_BLENDER or --blender. Cosmetic aura exports no damage or camera control. Roblox FxAura.attach tracks the character; use returned stop on unequip, test death/respawn, repeated equip, simultaneous players and mobile. Server authorizes equipment; visual client never grants damage.
 6. Test in a separate scene, ideally against gameplay and mobile budget. Report mesh/actor counts, preview evidence and untested runtime. Never silently publish assets or change live gameplay. Do not read whole render logs; retrieve targeted error lines.
+
+For continuous Roblox ribbons and shop previews use rtkx-light. Check silhouette against bright and dark backgrounds.

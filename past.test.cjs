@@ -5,7 +5,7 @@ const {spawnSync}=require('node:child_process')
 const P=require('./past.cjs'),T=require('./transcript.cjs'),H=require('./hook.cjs')
 const fill='The boats go around the island and the lamps blink. '
 function folder(t){
-  const home=fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-past-')),root=path.join(home,'island-game'),other=path.join(home,'island game')
+  const home=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'rtkx-past-'))),root=path.join(home,'island-game'),other=path.join(home,'island game')
   fs.mkdirSync(root);fs.mkdirSync(other);t.after(()=>fs.rmSync(home,{recursive:true,force:true}))
   const dir=path.join(home,'.claude','projects',T.slug(root));fs.mkdirSync(dir,{recursive:true})
   let n=0

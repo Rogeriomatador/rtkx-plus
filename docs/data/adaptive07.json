@@ -1,5 +1,5 @@
 {
-  "version": "0.9.2",
+  "version": "0.9.3",
   "encoding": "o200k_base",
   "synthetic": true,
   "instructionsBaseline": "a330b30670b2c6a0bbf66bb5d8eda5ba60bda56f",
@@ -234,8 +234,8 @@
       "id": "skill",
       "scope": "beta2-instructions",
       "baselineTokens": 1111,
-      "candidateTokens": 408,
-      "savedTokens": 703
+      "candidateTokens": 398,
+      "savedTokens": 713
     }
   ]
 }

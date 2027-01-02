@@ -16,3 +16,5 @@ Stage changes; ask only about blocked decisions or live edits.
 7. For later changes edit recipe, not individual parts. Read targeted output only. `rtkx make live --open`, in the background, optional; studio, --light and --terrain only on request.
 
 Wind/trails: rtkx-fx or rtkx script plan. Blender assets: rtkx-blender.
+
+Match camera and scale from two landmarks before detailing. Check walkable paths, occluded areas and collisions from a second angle. Mark inferred geometry.

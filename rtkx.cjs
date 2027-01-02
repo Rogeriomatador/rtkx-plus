@@ -318,7 +318,7 @@ function run([cmd,file,arg,opt,...extra]) {
   if(cmd==='skill') {
     // rtkx install brings rtkx and rtkx-make. The others come by name: every extra skill adds its description to each session.
     const path=require('node:path')
-    const extra={'--make':'rtkx-make','--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia','--fx':'rtkx-fx','--light':'rtkx-light'}
+    const extra={'--make':'rtkx-make','--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia','--fx':'rtkx-fx','--light':'rtkx-light','--blender':'rtkx-blender'}
     const flag=file?.startsWith('--')?file:undefined,dir=flag?arg:file
     check((flag===undefined||flag==='--all'||extra[flag])&&!dir?.startsWith('--')&&opt===undefined&&(flag||arg===undefined))
     const install=(name,target)=>{

@@ -318,7 +318,7 @@ function run([cmd,file,arg,opt,...extra]) {
   if(cmd==='skill') {
     // rtkx install brings rtkx and rtkx-make. The others come by name: every extra skill adds its description to each session.
     const path=require('node:path')
-    const extra={'--make':'rtkx-make','--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia','--fx':'rtkx-fx'}
+    const extra={'--make':'rtkx-make','--bench':'rtkx-bench','--roblox':'rtkx-roblox','--godot':'rtkx-godot','--economia':'rtkx-economia','--fx':'rtkx-fx','--light':'rtkx-light'}
     const flag=file?.startsWith('--')?file:undefined,dir=flag?arg:file
     check((flag===undefined||flag==='--all'||extra[flag])&&!dir?.startsWith('--')&&opt===undefined&&(flag||arg===undefined))
     const install=(name,target)=>{
@@ -328,6 +328,8 @@ function run([cmd,file,arg,opt,...extra]) {
       if(name!=='rtkx'&&fs.existsSync(dest)){
         if(!fs.readFileSync(from).equals(fs.readFileSync(dest)))return 'Kept, differs: '+dest
       }else fs.copyFileSync(from,dest,name==='rtkx'?0:fs.constants.COPYFILE_EXCL)
+      // Files that a skill brings along, such as a ready module. A copy that the person changed stays.
+      for(const name of fs.readdirSync(path.dirname(from)))if(name!=='SKILL.md'&&!fs.existsSync(path.join(target,name)))fs.copyFileSync(path.join(path.dirname(from),name),path.join(target,name))
       return 'Skill installed: '+dest
     }
     if(flag==='--all'){

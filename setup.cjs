@@ -2,7 +2,7 @@
 const {spawnSync}=require('node:child_process')
 function registration(client,flags){
   if(!['claude','codex'].includes(client))throw Error('Use rtkx setup claude or rtkx setup codex')
-  const config=JSON.parse(require('./rtkx.cjs').run(['config','--tools','compact',...flags]))
+  const config=JSON.parse(require('./rtkx.cjs').run(['config','--tools','lean',...flags]))
   const {command,args}=config.mcpServers.rtkx
   const argv=client==='claude'?['mcp','add','--scope','user','--transport','stdio','rtkx']:['mcp','add','rtkx']
   return [client,[...argv,'--',command,...args]]

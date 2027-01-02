@@ -25,6 +25,9 @@ test('the tool loads with the session and every surface says to keep using it',a
     assert.match(status.session,/stays on for the rest of this conversation/)
     // Nothing was measured yet, so there are no counters at zero to read.
     assert.deepEqual(Object.keys(status.usage),['calls'])
+    const startup=JSON.parse((await c.callTool({name:'rtkx',arguments:{op:'connect'}})).content[0].text)
+    assert.equal(startup.mcp,'ok')
+    for(const key of ['usage','clip','dashboard'])assert.equal(startup[key],undefined,mode+': '+key)
   }
   const full=await open(t,['--root',root])
   assert.ok((await full.listTools()).tools.every(x=>!x._meta),'ten separate tools stay behind the tool search')

@@ -138,7 +138,8 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
   if(!chosen.length)throw Error('Nenhum cliente encontrado. Informe um: rtkx install claude|codex|cursor|gemini|desktop')
   // --tools alone chooses the tool format and keeps the usual sources.
   const own=flags.flatMap((f,i)=>i%2||f==='--tools'?[]:[f,flags[i+1]]),used=own.length?flags:[...defaults(),...flags]
-  const entry=remove?null:JSON.parse(require('./rtkx.cjs').run(['config','--tools','compact',...used])).mcpServers.rtkx
+  const mode=used.lastIndexOf('--tools')<0?'lean':used[used.lastIndexOf('--tools')+1]
+  const entry=remove?null:JSON.parse(require('./rtkx.cjs').run(['config','--tools',mode,...used])).mcpServers.rtkx
   if(entry)entry.command=stableNode()
   const done=[],failed=[]
   for(const key of chosen){
@@ -154,7 +155,7 @@ function install(argv,{home=os.homedir(),remove=false,log=console.log}={}){
       }
       done.push(key)
       log((dry?'[simulação] ':'')+c.name+': '+(remove?'cadastro removido':changed?'cadastrado':'já estava em dia')+' · '+c.file)
-      if(!remove&&c.hooks)hook(c,hooks?{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),used.includes('lean')?'lean':'compact',MARK]}:null,{home,dry,log})
+      if(!remove&&c.hooks)hook(c,hooks?{command:stableNode(),args:[path.join(__dirname,'hook.cjs'),mode,MARK]}:null,{home,dry,log})
     }catch(e){failed.push(key);log(c.name+': não alterado. '+e.message+'. Arquivo: '+c.file)}
   }
   return {done,failed,flags:used,dry}
@@ -240,7 +241,7 @@ async function command(argv,remove=false){
   const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StdioClientTransport}=require('@modelcontextprotocol/sdk/client/stdio.js')
   const client=new Client({name:'rtkx-install',version:require('./package.json').version})
   try{
-    const entry=JSON.parse(require('./rtkx.cjs').run(['config','--tools','compact',...r.flags])).mcpServers.rtkx
+    const entry=JSON.parse(require('./rtkx.cjs').run(['config','--tools','lean',...r.flags])).mcpServers.rtkx
     await client.connect(new StdioClientTransport({command:stableNode(),args:entry.args}))
     const status=JSON.parse((await client.callTool({name:'rtkx',arguments:{op:'connect'}})).content[0].text)
     console.log('RTKX Plus '+status.rtkx+' respondeu. Feche e abra o cliente e diga “Conecte ao RTKX Plus”.')

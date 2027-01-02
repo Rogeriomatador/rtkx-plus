@@ -1,6 +1,6 @@
 # Conecte ao RTKX Plus
 
-Chame connect {"video":true,"usage":true} ou rtkx com "op":"connect" e os mesmos parâmetros. Informe versão, escopo, uso e Studio separadamente. Após conexão, mostre o vídeo uma vez e chatIndicator.markdown uma vez. Mostre a URL de dashboard só a pedido. Se vier update ou skill, avise e só rode o comando a pedido. Preserve erros e privacidade. Nas mensagens seguintes, siga o campo session: continue no RTKX sem novo pedido.
+Para conexão, chame connect {} ou rtkx {"op":"connect"} sem flags. Informe versão, escopo e Studio separadamente. Mostre chatIndicator.markdown uma vez. Use usage ou video só a pedido (no lean, dentro de args). Preserve erros e privacidade. Avise sobre update ou skill; execute só a pedido. Siga session nas próximas mensagens.
 
 ## Prompt de vídeo para um gerador compatível
 

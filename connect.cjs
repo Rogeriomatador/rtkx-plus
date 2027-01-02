@@ -9,7 +9,7 @@ module.exports=async args=>{
     const {tools}=await client.listTools()
     const request=tools.some(t=>t.name==='connect')
       ? {name:'connect',arguments:{video:true,usage:true}}
-      : {name:'rtkx',arguments:{op:'connect',video:true,usage:true}}
+      : {name:'rtkx',arguments:tools.find(t=>t.name==='rtkx')?.inputSchema?.properties?.args?{op:'connect',args:{video:true,usage:true}}:{op:'connect',video:true,usage:true}}
     const result=await client.callTool(request)
     if(result.isError)throw Error(result.content[0].text)
     const status=JSON.parse(result.content[0].text)

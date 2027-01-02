@@ -8,7 +8,7 @@ No Windows x64, o pacote V8 inclui Node.js 24 e as dependências. Requer Windows
 
 ## Para a IA com acesso ao terminal local
 
-1. Procure primeiro a ferramenta MCP `connect` ou `rtkx` com `{"op":"connect","usage":true}`. Se responder, informe a versão e o estado do Studio. Não reinstale. Se o cliente já tiver um cadastro, verifique a configuração e o caminho antes de alterá-lo.
+1. Procure primeiro a ferramenta MCP `connect` ou `rtkx` com `{"op":"connect"}`. Se responder, informe a versão e o estado do Studio. Não reinstale. Se o cliente já tiver um cadastro, verifique a configuração e o caminho antes de alterá-lo.
 2. Se o usuário autorizou a instalação e o Windows for x64, use o bloco PowerShell abaixo. Selecione o cliente deste usuário. Os nomes são `desktop` (Claude Desktop), `claude` (Claude Code), `codex`, `cursor` e `gemini` (Gemini CLI). Use `auto` quando houver apenas um cliente detectável. Para vários, use o solicitado. Sem indicação clara, confirme qual usar.
 3. O instalador registra o servidor no perfil do usuário. Permite acesso ao texto do projeto aberto e memória local. O Claude Code recebe hooks de economia. A integração opcional com o Roblox Studio depende do MCP oficial. Preserve erros e não desative proteções.
 

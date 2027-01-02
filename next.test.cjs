@@ -103,7 +103,9 @@ test('compact stdio client verifies connection, exact recall, refresh, stats and
   assert.equal((await client.listPrompts()).prompts[0].name,'connect-rtkx')
   const prompt=(await client.getPrompt({name:'connect-rtkx'})).messages[0].content.text
   assert.match(prompt,/conexão/i)
-  assert.match(prompt,/"video":true,"usage":true/)
+  assert.match(prompt,/"op":"connect"/)
+  assert.match(prompt,/sem flags/)
+  assert.doesNotMatch(prompt,/"video":true|"usage":true/)
   assert.doesNotMatch(prompt,/gerador compatível|16:9/)
   assert.ok(require('./token-counter.cjs').tokenCount(prompt)<120)
   const view=await call('capture',{file:'f1',query:'B',take:2})

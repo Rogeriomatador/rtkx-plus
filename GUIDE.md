@@ -671,9 +671,9 @@ Range Batch, Context Bundle, Symbol/Dependency Context, Shared Evidence e Virtua
 
 Em uma cópia separada, execute `node scripts/release-check.cjs --preflight` para diagnosticar dependências. Com Node 24+, dependências instaladas e `RTKX_CONTEXT_PARSER` apontando para o TypeScript, `npm run release:check` exige uma suíte completa sem falhas e sem skips inesperados. A barreira não publica nem concede permissões. Consulte `research/STABILIZATION-STAGE22.md` para comandos, limitações e critérios de validação.
 
-## Modo lean (opcional)
+## Modo lean (instalação leve)
 
-Inicie com `rtkx config --tools lean --root PASTA` ou `rtkx install --tools lean --root PASTA`. O padrão continua sendo `compact`.
+Inicie com `rtkx config --tools lean --root PASTA` ou `rtkx install --tools lean --root PASTA`. Novas instalações usam lean por padrão. Para clientes que exigem os argumentos antigos, informe --tools compact.
 
 | Pedido | Resposta |
 |---|---|

@@ -38,7 +38,7 @@ test('install finds clients, backs up, is repeatable and leaves unreadable files
   assert.deepEqual([r.done,r.failed],[['claude','codex'],['cursor']])
   assert.equal(fs.readFileSync(path.join(home,'.cursor','mcp.json'),'utf8'),'{ // mine\n}')
   const saved=JSON.parse(fs.readFileSync(path.join(home,'.claude.json'),'utf8'))
-  assert.deepEqual(saved.projects,{});assert.equal(saved.mcpServers.rtkx.command,stableNode())
+  assert.deepEqual(saved.projects,{});assert.equal(saved.mcpServers.rtkx.command,stableNode());assert.equal(saved.mcpServers.rtkx.args.at(saved.mcpServers.rtkx.args.lastIndexOf("--tools")+1),"lean")
   assert.match(fs.readFileSync(path.join(home,'.codex','config.toml'),'utf8'),/"--root", "auto"/)
   assert.ok(fs.existsSync(path.join(home,'.claude','skills','rtkx','SKILL.md')))
   assert.equal(fs.readdirSync(path.join(home,'.rtkx','backups','cadastros')).length,1)
@@ -56,4 +56,16 @@ test('setup and install work without client programs on PATH',t=>{
     assert.equal(r.status,0,r.stderr+r.stdout);assert.match(r.stdout,/respondeu/)
   }
   assert.ok(JSON.parse(fs.readFileSync(path.join(home,'.claude.json'),'utf8')).mcpServers.rtkx)
+})
+
+test('new registrations default to lean and permit explicit compact compatibility',t=>{
+  const home=temp(t),o={home,log:()=>{}},file=path.join(home,'.claude.json')
+  for(const mode of ['lean','compact']){
+    const r=install(['claude','--root',home,...(mode==='compact'?['--tools','compact']:[])],o)
+    assert.equal(r.failed.length,0)
+    const a=JSON.parse(fs.readFileSync(file,'utf8')).mcpServers.rtkx.args
+    assert.equal(a[a.lastIndexOf('--tools')+1],mode)
+    const hooks=JSON.parse(fs.readFileSync(path.join(home,'.claude','settings.json'),'utf8')).hooks
+    assert.ok(hooks.PostToolUse.flatMap(x=>x.hooks).some(x=>x.args?.includes(mode)&&x.args.includes('rtkx-aviso')))
+  }
 })

@@ -2,7 +2,7 @@
 
 Tente o MCP primeiro. Ausente no Windows x64, com autorização, siga [CONECTAR.md](CONECTAR.md) para instalar a V8. Sem terminal local, oriente a abrir CONECTAR.cmd. Diferencie cadastro, resposta do servidor e conexão no cliente.
 
-“Conecte ao RTKX Plus” → descubra e chame `connect {"video":true,"usage":true}` ou `rtkx` com `"op":"connect"` e os mesmos parâmetros. Informe versão, root ou arquivos e uso reais. Separe o estado do Studio. Exiba o clipe uma vez após sucesso. Preserve erros. Com mcp ok, mostre `chatIndicator.markdown` uma vez e siga usando o RTKX em todas as mensagens seguintes, sem esperar novo pedido. Se vier `update` ou `skill`, avise a pessoa e só rode o comando se ela pedir. Sem MCP, confira `rtkx --version`. Instalação solicitada segue README, Node 24+ e só fontes autorizadas. CLI local não confirma conexão remota.
+“Conecte ao RTKX Plus” → chame `connect` ou `rtkx {"op":"connect"}` sem flags. Informe versão, escopo e Studio separadamente. Mostre chatIndicator.markdown uma vez e continue usando RTKX. Só peça usage ou video quando solicitado (no lean use args). Preserve erros. Avise sobre update ou skill; execute só a pedido. Sem MCP, confira `rtkx --version`. CLI local não confirma conexão remota.
 
 ## Leitura
 
